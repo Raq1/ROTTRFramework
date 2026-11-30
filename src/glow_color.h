@@ -42,4 +42,13 @@ void DrawTab();   // F8 > Glowstick
 // (v0.9.477) While a stick is kept on her belt, Lara's state control is not let into its glowstick-equip states
 // (default_to_glow_stick_equip / _spawned: the reach for the stick on her hip): CombatAir's CheckConditions hook asks.
 bool HoldBackTransition(const char* transitionName);
+
+// (v1.1.9) "In her hand" with the stick on her belt (or stowed) asks for her own reach: Lara's state control's
+// default_to_glow_stick_equip, whose state takes the stick with Item::MakeReady and holds it (Activate alone put the
+// stick in her hand bone without the holding pose, unless the state control happened to check the reach first). Any
+// thread (CombatAir's hooks):
+bool ReachPending();                               // asked, its transition not yet done
+bool ReachWhyWanted();                             // pending and no failed condition noted yet (for the log)
+bool ReachLetThrough(bool passed, const char* why);   // CheckConditions of it: true = let through (why: what failed)
+void ReachBegins();                                // DoTransition of it: the reach plays (its time to take the stick)
 }

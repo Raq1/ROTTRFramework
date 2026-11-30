@@ -24,6 +24,8 @@ using MiniDumpWriteDumpFn = BOOL (WINAPI*)(
 
 HMODULE g_trainerModule = nullptr;
 std::uint64_t g_trainerBegin = 0, g_trainerEnd = 0;   // its image (a fault in there: one of its guarded reads)
+// (v1.1.0) the framework's own faults logged too: on another build than Steam's, while its initialization runs
+volatile bool g_logOwnFaults = false;
 HMODULE g_dbgHelpModule = nullptr;
 MiniDumpWriteDumpFn g_miniDumpWriteDump = nullptr;
 LPTOP_LEVEL_EXCEPTION_FILTER g_previousUnhandledFilter = nullptr;
@@ -452,7 +454,7 @@ LONG WINAPI FirstChanceHandler(EXCEPTION_POINTERS* info) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
     if (!IsRealFault(record->ExceptionCode)) return EXCEPTION_CONTINUE_SEARCH;
     const auto address = reinterpret_cast<std::uint64_t>(record->ExceptionAddress);
-    if (address >= g_trainerBegin && address < g_trainerEnd)
+    if (address >= g_trainerBegin && address < g_trainerEnd && !g_logOwnFaults)
         return EXCEPTION_CONTINUE_SEARCH;   // the framework's own guarded reads (MemoryProbe's included)
     if (InterlockedCompareExchange(&g_inFaultHandler, 1, 0) != 0) return EXCEPTION_CONTINUE_SEARCH;
 
@@ -509,7 +511,17 @@ LONG WINAPI TrainerUnhandledExceptionFilter(EXCEPTION_POINTERS* info) {
 
 namespace CrashDiagnostics {
 void Install(HMODULE trainerModule) {
-    if (g_installed.exchange(true, std::memory_order_acq_rel)) return;
+    if (g_installed.exchange(true, std::memory_order_acq_rel)) {
+        // (v1.1.0) armed at the start on another build than Steam's: the game sets its own crash filter after that (its
+        // report, no dump: the first GOG crash in play left none), so ours is set again at the end of the start-up, the
+        // game's chained after it
+        const LPTOP_LEVEL_EXCEPTION_FILTER previous = SetUnhandledExceptionFilter(&TrainerUnhandledExceptionFilter);
+        if (previous != &TrainerUnhandledExceptionFilter) {
+            g_previousUnhandledFilter = previous;
+            Log::Detail("Crash diagnostics: the crash report set again (the game had set its own since)");
+        }
+        return;
+    }
 
     g_trainerModule = trainerModule;
     if (trainerModule) {
@@ -540,6 +552,10 @@ void Install(HMODULE trainerModule) {
     SetBreadcrumb("framework initialization");
     Log::Detailf("Crash diagnostics: armed (log=%s dump=%s MiniDumpWriteDump=%s)",
                 g_crashLogPath, g_dumpPath, g_miniDumpWriteDump ? "available" : "unavailable");
+}
+
+void SetLogOwnFaults(bool on) {
+    g_logOwnFaults = on;
 }
 
 void SetBreadcrumb(const char* text) {

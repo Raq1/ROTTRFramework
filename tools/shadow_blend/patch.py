@@ -7,6 +7,12 @@ it: 3 > 2 > 1 > 0), a filter kernel reading r0.xyz alone into r0.x, then `movc o
 Patched: the margins saved; the next farther cascade's coordinates and a weight t = saturate(1 - margin / (B * end))
 made; the kernel run a second time on those when t > 0, and r0.x = lerp(first, second, t); in the farthest cascade the
 result fades to lit (1) over its last B instead of ending in a line.
+(1.1.12) The margin in t is the depth's alone (end - depth: the hand-over a few metres out), not the game's min with the
+side's; and the blend only where the farther cascade holds the pixel by the game's own test (its margin > 0; the
+farthest: in range). The game samples a cascade only where every nearer one fails, so a farther cascade's map need not
+cover what a nearer one holds: 0.9.516 blended near a cascade's sides too, with a farther one not covering the pixel,
+whose sample read lit (the user, 1.1.10 / 1.1.11: sunlit patches on cave rock at the screen's sides with the sun's
+shadows on). The fade to lit is the farthest cascade's alone.
 
 (0.9.570) The ray tracing probe's sun shadows: the pixel's view depth kept after it is made (`div r0.x, l(1), r0.x`);
 before the output, while the marker M_RT_SUN is over 0.5, the probe's sun mask (t42: half the render size, .x the
@@ -28,6 +34,8 @@ PSSM_CONST = {1: 48, 2: 50, 3: 52}
 PSSM_DIST = 53
 M_RT_SUN = 0.7654321193695068   # (0.9.570) 1: the probe's sun mask read; 0: not (the framework writes it)
 RT_SUN_SLOT = 42                 # (0.9.570) its texture slot
+M_BLEND = 0.2000123              # (1.1.11) the blend's width as a marker: make_inc.py writes BLEND there; the framework a
+                                 # tiny one in a copy for "no blend" (t 0: each pixel's own cascade, as the game)
 # (0.9.570) the opcodes the sun mask's read needs beyond dxbc.OP
 OP2 = dict(RESINFO=61, ADD=0, AND=1, DIV=14, ENDIF=21, FRC=26, FTOU=28, GE=29, IADD=30, IF=31, LD=45, LT=49, MAD=50, MOV=54,
            MOVC=55, MUL=56)
@@ -183,7 +191,7 @@ def patch(blob):
         raise ValueError('in-range test reads another register')
     # the far margin must still be there when the flags are made
     needed, written = live_in(lines[i_far + 1:i_lt])
-    if (far, 'x') in written:
+    if any((far, c) in written for c in 'xyzw'):   # (1.1.12: all four, the depth margins kept)
         raise ValueError('far margin overwritten before the flags')
     # the kernel: after the map, before the output; the in-range test (if there) left out of its second run
     kernel = list(range(i_mad + 1, i_end))
@@ -202,16 +210,18 @@ def patch(blob):
     temps = instrs[i_temps][1]
     M, N, C, T = temps, temps + 1, temps + 2, temps + 3
     TZ = temps + 4   # (0.9.570) x: the pixel's view depth; y: the sun mask's marker
+    D = temps + 5    # (1.1.12) the depth margins end - depth: x the farthest (cascade 0), y .. w cascades 1 .. 3
     out = []
     for i, tok in enumerate(instrs):
         if i == i_temps:
-            out.append([tok[0], temps + 5])
+            out.append([tok[0], temps + 6])
             continue
         if i == first_code:   # (0.9.570)
             out.append(ins(OP2['MOV'], temp_dst(TZ, 'y'), imm(M_RT_SUN)))
         if i == i_lt:   # the margins (cascades 1..3) and the farthest's
             out.append(ins(OP['MOV'], temp_dst(M, 'xyz'), temp_src(0, 'xyzx')))
             out.append(ins(OP['MOV'], temp_dst(M, 'w'), temp_src(far, 'x')))
+            out.append(ins(OP['MOV'], temp_dst(D, 'xyzw'), temp_src(far, 'xyzw')))   # (1.1.12)
         if i == i_end:
             out.extend(blend_tail(M, N, C, T, [instrs[k] for k in kernel2]))
             out.extend(rt_sun(M, N, C, T, TZ))   # (0.9.570)
@@ -221,16 +231,20 @@ def patch(blob):
         if i == i_div:
             out.append(ins(OP2['MOV'], temp_dst(TZ, 'x'), temp_src(0, 'x')))
         if i == i_mad:
-            out.extend(next_cascade(M, N, C, T))
+            out.extend(next_cascade(M, N, C, T, D))
     new_code = dxbc.code_bytes(version, out)
     patched = dxbc.build([(t, new_code if t == code_tag else d) for t, d in chunk_list])
     marker = struct.pack('<f', M_RT_SUN)   # (0.9.570) the marker's byte offset (found once)
     if patched.count(marker) != 1:
         raise ValueError('the sun marker found %d times' % patched.count(marker))
-    return patched, dict(kernel=len(kernel), temps=(temps, temps + 5), rt=patched.index(marker))
+    blend = struct.pack('<f', M_BLEND)   # (1.1.11) the blend width's byte offset (found once)
+    if patched.count(blend) != 1:
+        raise ValueError('the blend marker found %d times' % patched.count(blend))
+    return patched, dict(kernel=len(kernel), temps=(temps, temps + 6), rt=patched.index(marker), blend=patched.index(blend))
 
-def next_cascade(M, N, C, T):
-    """After the map: T.x = the weight, T.y = a farther cascade there; N.xyz = its map coordinates (from r1.xyz)."""
+def next_cascade(M, N, C, T, D):
+    """After the map: T.x = the weight, T.y = the next farther cascade holds the pixel (1.1.12; was: one is there), C.z =
+    the chosen one is not the farthest (1.1.12); N.xyz = the farther one's map coordinates (from r1.xyz)."""
     s = []
     s.append(ins(OP['LT'], temp_dst(T, 'yzw'), imm(0.0, 0.0, 0.0, 0.0), temp_src(M, 'xxyz')))   # in cascade 1, 2, 3
     # the next farther cascade's map: 1 -> 0 (identity: Lin1.w, Const1.w), 2 -> 1, 3 -> 2
@@ -241,16 +255,20 @@ def next_cascade(M, N, C, T):
     s.append(ins(OP['MOVC'], temp_dst(C, 'xyz'), temp_src(T, 'z'), cb_src(CB, PSSM_CONST[1], 'xyzx'), temp_src(C, 'xyzx')))
     s.append(ins(OP['MOVC'], temp_dst(C, 'xyz'), temp_src(T, 'w'), cb_src(CB, PSSM_CONST[2], 'xyzx'), temp_src(C, 'xyzx')))
     s.append(ins(OP['MAD'], temp_dst(N, 'xyz'), temp_src(1, 'xyzx'), temp_src(N, 'xyzx'), temp_src(C, 'xyzx')))
-    # the chosen cascade's margin and end (0: the farthest)
-    s.append(ins(OP['MOVC'], temp_dst(C, 'x'), temp_src(T, 'y'), temp_src(M, 'x'), temp_src(M, 'w')))
-    s.append(ins(OP['MOVC'], temp_dst(C, 'x'), temp_src(T, 'z'), temp_src(M, 'y'), temp_src(C, 'x')))
-    s.append(ins(OP['MOVC'], temp_dst(C, 'x'), temp_src(T, 'w'), temp_src(M, 'z'), temp_src(C, 'x')))
+    # the chosen cascade's depth margin (1.1.12: end - depth alone, not the game's min with the side's) and end (0: the
+    # farthest)
+    s.append(ins(OP['MOVC'], temp_dst(C, 'x'), temp_src(T, 'y'), temp_src(D, 'y'), temp_src(D, 'x')))
+    s.append(ins(OP['MOVC'], temp_dst(C, 'x'), temp_src(T, 'z'), temp_src(D, 'z'), temp_src(C, 'x')))
+    s.append(ins(OP['MOVC'], temp_dst(C, 'x'), temp_src(T, 'w'), temp_src(D, 'w'), temp_src(C, 'x')))
     s.append(ins(OP['MOVC'], temp_dst(C, 'y'), temp_src(T, 'y'), cb_src(CB, PSSM_DIST, 'y'), cb_src(CB, PSSM_DIST, 'x')))
     s.append(ins(OP['MOVC'], temp_dst(C, 'y'), temp_src(T, 'z'), cb_src(CB, PSSM_DIST, 'z'), temp_src(C, 'y')))
     s.append(ins(OP['MOVC'], temp_dst(C, 'y'), temp_src(T, 'w'), cb_src(CB, PSSM_DIST, 'w'), temp_src(C, 'y')))
     s.append(ins(OP['OR'], temp_dst(C, 'z'), temp_src(T, 'y'), temp_src(T, 'z')))
-    s.append(ins(OP['OR'], temp_dst(T, 'y'), temp_src(C, 'z'), temp_src(T, 'w')))   # a farther cascade there
-    s.append(ins(OP['MUL'], temp_dst(C, 'y'), temp_src(C, 'y'), imm(BLEND)))        # the blend's width
+    s.append(ins(OP['OR'], temp_dst(C, 'z'), temp_src(C, 'z'), temp_src(T, 'w')))   # not the farthest
+    # (1.1.12) the farther one holds the pixel: chosen 3 -> 2 (T.z); 2 -> 1 (T.y); 1 -> 0 (always: in range or the output
+    # is lit anyway); the farthest: none (T.y false)
+    s.append(ins(OP['MOVC'], temp_dst(T, 'y'), temp_src(T, 'w'), temp_src(T, 'z'), temp_src(T, 'y')))
+    s.append(ins(OP['MUL'], temp_dst(C, 'y'), temp_src(C, 'y'), imm(M_BLEND)))      # the blend's width ((1.1.11) a marker)
     s.append(ins(OP['DIV'], temp_dst(C, 'x'), temp_src(C, 'x'), temp_src(C, 'y')))
     s.append(ins(OP['ADD'], temp_dst(T, 'x'), temp_src(C, 'x', neg=True), imm(1.0), sat=True))   # t
     return s
@@ -266,9 +284,10 @@ def blend_tail(M, N, C, T, kernel):
     s.extend(kernel)
     s.append(ins(OP['ADD'], temp_dst(0, 'x'), temp_src(0, 'x'), temp_src(C, 'x', neg=True)))
     s.append(ins(OP['MAD'], temp_dst(C, 'x'), temp_src(T, 'x'), temp_src(0, 'x'), temp_src(C, 'x')))
-    s.append(ins(OP['ELSE']))
+    s.append(ins(OP['ELSE']))   # (1.1.12) the fade to lit in the farthest cascade alone (C.z: not the farthest)
+    s.append(ins(OP['MOVC'], temp_dst(C, 'w'), temp_src(C, 'z'), imm(0.0), temp_src(T, 'x')))
     s.append(ins(OP['ADD'], temp_dst(0, 'x'), temp_src(C, 'x', neg=True), imm(1.0)))
-    s.append(ins(OP['MAD'], temp_dst(C, 'x'), temp_src(T, 'x'), temp_src(0, 'x'), temp_src(C, 'x')))
+    s.append(ins(OP['MAD'], temp_dst(C, 'x'), temp_src(C, 'w'), temp_src(0, 'x'), temp_src(C, 'x')))
     s.append(ins(OP['ENDIF']))
     s.append(ins(OP['MOV'], temp_dst(0, 'x'), temp_src(C, 'x')))
     return s

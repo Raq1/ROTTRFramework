@@ -22,6 +22,8 @@
 #include "custom_outfits.h"
 #include "outfit_menu_rows.h"
 #include "glow_color.h"
+#include "hair_ground.h"
+#include "cloth_level.h"     // (v1.1.17) the level inside the cloth's own solver
 #include "steam_save_cache.h"
 #include "silencer.h"
 #include "eight_weight_patch.h"   // (v0.9.606) the pipelines made during loads
@@ -32,6 +34,7 @@
 #include "render_tweaks.h"
 #include "larafm.h"
 #include "overlay.h"
+#include "viewer_text.h"    // (v1.1.1) the game's own strings (Hide hints' script notices)
 #include <optional>
 #include <Windows.h>
 #include <psapi.h>
@@ -76,23 +79,12 @@ namespace {
 
 
 
-constexpr std::uintptr_t kRvaCalculateFieldOfView   = 0x00871930ull;
+const std::uintptr_t kRvaCalculateFieldOfView   = GameBuild::Rva(0x00871930ull);
 
 
-constexpr std::uintptr_t kRvaIsGameWindowActive     = 0x00CA2DA0ull;
-constexpr std::uintptr_t kRvaGetLocalPlayer         = 0x00449F70ull;
-constexpr std::uintptr_t kRvaGetLocalPlayerInstance = 0x00403BF0ull;
-
-
-
-
-
-
-
-
-
-constexpr std::uintptr_t kRvaDualCombatProcessorAllowed = 0x006B2980ull;
-constexpr std::uintptr_t kRvaSetDualTargetingAllowed    = 0x006B6F60ull;
+const std::uintptr_t kRvaIsGameWindowActive     = GameBuild::Rva(0x00CA2DA0ull);
+const std::uintptr_t kRvaGetLocalPlayer         = GameBuild::Rva(0x00449F70ull);
+const std::uintptr_t kRvaGetLocalPlayerInstance = GameBuild::Rva(0x00403BF0ull);
 
 
 
@@ -102,9 +94,20 @@ constexpr std::uintptr_t kRvaSetDualTargetingAllowed    = 0x006B6F60ull;
 
 
 
+const std::uintptr_t kRvaDualCombatProcessorAllowed = GameBuild::Rva(0x006B2980ull);
+const std::uintptr_t kRvaSetDualTargetingAllowed    = GameBuild::Rva(0x006B6F60ull);
 
-constexpr std::uintptr_t kRvaWeaponFire                          = 0x005D70C0ull;
-constexpr std::uintptr_t kRvaWeaponFireSingle                    = 0x005D8580ull;
+
+
+
+
+
+
+
+
+
+const std::uintptr_t kRvaWeaponFire                          = GameBuild::Rva(0x005D70C0ull);
+const std::uintptr_t kRvaWeaponFireSingle                    = GameBuild::Rva(0x005D8580ull);
 
 
 
@@ -112,9 +115,9 @@ constexpr std::uintptr_t kRvaWeaponFireSingle                    = 0x005D8580ull
 // Stage 35 muzzle FX: WeaponComponent::Fire -> 0x5CEC70(weapon, weaponInstance) plays the fire FX
 // list on the weapon instance through the instance-effect starter 0x325370 (FX id lookup
 // 0x3435F0, 0x110-byte effect object); 0x2357A0 resolves an ObjectZone's FX library.
-constexpr std::uintptr_t kRvaWeaponPlayFireEffect                = 0x005CEC70ull;
-constexpr std::uintptr_t kRvaFxStartInstanceEffect               = 0x00325370ull;
-constexpr std::uintptr_t kRvaObjectZoneFxLibrary                 = 0x002357A0ull;
+const std::uintptr_t kRvaWeaponPlayFireEffect                = GameBuild::Rva(0x005CEC70ull);
+const std::uintptr_t kRvaFxStartInstanceEffect               = GameBuild::Rva(0x00325370ull);
+const std::uintptr_t kRvaObjectZoneFxLibrary                 = GameBuild::Rva(0x002357A0ull);
 constexpr std::uint8_t kWeaponPlayFireEffectSig[] = {
     0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x48,
     0x89,0x7C,0x24,0x20,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x83,0xEC,0x50,0x48,0x8B,
@@ -132,49 +135,49 @@ constexpr std::uint8_t kObjectZoneFxLibrarySig[] = {
 
 
 
-constexpr std::uintptr_t kRvaAniTrackerTranslateAnimationList    = 0x001BE2A0ull;
+const std::uintptr_t kRvaAniTrackerTranslateAnimationList    = GameBuild::Rva(0x001BE2A0ull);
 
 // Stage 36 node-level clips. Names from the internal TR2_x64_final PDB (G:\ROTTR_Modding\Symbols,
 // mapped in G:\ROTTR_Modding\re\fnmap.tsv): cdc::AnimFragmentNode (vtable 0xD14F48) ctor 0x126100
 // and Activate (vfunc[1] 0x128420) are the only callers of AnimLibraryManager::GetAnimList_NonConst
 // 0x113960 and GetKeylist 0x1146D0; Activate re-reads the clip from the list every time the node
 // becomes active (its op data is reset on Deactivate), vfunc[4] 0x12F190 is Update (every frame).
-constexpr std::uintptr_t kRvaAnimFragmentNodeVtable              = 0x00D14F48ull;
-constexpr std::uintptr_t kRvaAnimFragmentActivate                = 0x00128420ull;
+const std::uintptr_t kRvaAnimFragmentNodeVtable              = GameBuild::Rva(0x00D14F48ull);
+const std::uintptr_t kRvaAnimFragmentActivate                = GameBuild::Rva(0x00128420ull);
 constexpr std::uint8_t kAnimFragmentActivateRealSig[] = {
     0x40,0x53,0x56,0x57,0x48,0x83,0xEC,0x20,0x48,0x8B,0xF2,0x48,0x8B,0xF9,0x48,0x63,
     0x51,0x38,0x48,0x8B,0xDA,0x48,0x8B,0x06,0x48,0x83,0x3C,0xD0,0x00,0x75,0x10
 };
 // (v0.9.465: it is AnimFragmentNode::GoToTime, the vtable's slot 4 (0xD14F48 + 0x20), TR2 0x141DD0; it was only
 // checked here as "Update". Dual wield calls it to end the shot's node on the pistol that did not fire.)
-constexpr std::uintptr_t kRvaAnimFragmentUpdate                  = 0x0012F190ull;
+const std::uintptr_t kRvaAnimFragmentUpdate                  = GameBuild::Rva(0x0012F190ull);
 // the node's own time in its operational-data block (+0x60): Activate sets it to 0, GoToTime to the time asked
-constexpr std::uintptr_t kRvaAnimFragmentActivateTimeStore       = 0x001284F2ull;   // mov [rbx+60h], r15d
+const std::uintptr_t kRvaAnimFragmentActivateTimeStore       = GameBuild::Rva(0x001284F2ull);   // mov [rbx+60h], r15d
 constexpr std::uint8_t kAnimFragmentActivateTimeStoreSig[] = {0x44, 0x89, 0x7B, 0x60};
-constexpr std::uintptr_t kRvaAnimFragmentGoToTimeStore           = 0x0012F1E8ull;   // movss [rbx+60h], xmm3
+const std::uintptr_t kRvaAnimFragmentGoToTimeStore           = GameBuild::Rva(0x0012F1E8ull);   // movss [rbx+60h], xmm3
 constexpr std::uint8_t kAnimFragmentGoToTimeStoreSig[] = {0xF3, 0x0F, 0x11, 0x5B, 0x60};
 // (v0.9.573) cdc::AnimFragmentNode::Update(AnimOperationalData*, const AnimUpdateData&): the vtable's slot 7 (0xD14F48 +
 // 0x38; TR2 0x14014AE10). Once a frame per instance it takes the node's time (from the parent's sync when the update
 // data's +0x1C bit 0 is set: why a time written into the block did not last), plays the "on start" animFx (block +0x68
 // 0x20) and the others between the old and the new time; a block marked done (+0x68 bit 0) is left as it is
 // (0x1382E1: test al,1 / jne). PrePhysics (slot 9, 0x134670) then samples the clip at the block's time.
-constexpr std::uintptr_t kRvaAnimFragmentNodeUpdate              = 0x001381B0ull;
+const std::uintptr_t kRvaAnimFragmentNodeUpdate              = GameBuild::Rva(0x001381B0ull);
 constexpr std::uint8_t kAnimFragmentNodeUpdateSig[] = {
     0x4C,0x8B,0xDC,0x55,0x53,0x56,0x41,0x56,0x41,0x57,0x49,0x8D,0x6B,0xA1
 };
-constexpr std::uintptr_t kRvaAnimFragmentNodeUpdateDoneSkip      = 0x001382E1ull;   // test al,1 / jne
+const std::uintptr_t kRvaAnimFragmentNodeUpdateDoneSkip      = GameBuild::Rva(0x001382E1ull);   // test al,1 / jne
 constexpr std::uint8_t kAnimFragmentNodeUpdateDoneSkipSig[] = {0xA8, 0x01, 0x0F, 0x85};
 // (v0.9.573) WeaponComponent::UpdateLoadoutFromCursor(LoadoutType, bool) -> bool (retail 0x645440, TR2 0x14067BEC0):
 // SelectLoadout(cursor of that type) when the loadout in use (+0x580) is not it. Item::UseItem calls it on each gun
 // before firing it; dual wield calls it on the offhand once its cursors are the right pistol's.
-constexpr std::uintptr_t kRvaWeaponUpdateLoadoutFromCursor        = 0x00645440ull;
+const std::uintptr_t kRvaWeaponUpdateLoadoutFromCursor        = GameBuild::Rva(0x00645440ull);
 constexpr std::uint8_t kWeaponUpdateLoadoutFromCursorSig[] = {
     0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xEC,0x20,0x0F,
     0xBF,0x81,0x80,0x05,0x00,0x00
 };
 // InventoryComponent::ClaimResource(resourceIndex, claimer): an item made ready claims its equip
 // resources (m_equipResources[4] at +0x360 in this build) and the previous holder is put away.
-constexpr std::uintptr_t kRvaInventoryClaimResource              = 0x005BD730ull;
+const std::uintptr_t kRvaInventoryClaimResource              = GameBuild::Rva(0x005BD730ull);
 constexpr std::ptrdiff_t kInventoryEquipResourcesOffset          = 0x360;
 constexpr int kInventoryEquipResourceCount                       = 4;
 constexpr std::uint8_t kInventoryClaimResourceSig[] = {
@@ -184,8 +187,8 @@ constexpr std::uint8_t kInventoryClaimResourceSig[] = {
 // Instance::ResetPhysicalComponent(Instance*) and Instance::EnablePhysicalComponent(Instance*, bool):
 // WeaponComponent::HandlePickup (0x5F5E60) calls both, then clears the contact-collision bit of the
 // weapon's collision primitives, for every weapon the player picks up.
-constexpr std::uintptr_t kRvaInstanceResetPhysicalComponent      = 0x003EB360ull;
-constexpr std::uintptr_t kRvaInstanceEnablePhysicalComponent     = 0x003D9080ull;
+const std::uintptr_t kRvaInstanceResetPhysicalComponent      = GameBuild::Rva(0x003EB360ull);
+const std::uintptr_t kRvaInstanceEnablePhysicalComponent     = GameBuild::Rva(0x003D9080ull);
 constexpr std::uint8_t kInstanceResetPhysicalComponentSig[] = {
     0x40,0x53,0x48,0x83,0xEC,0x20,0x48,0x8B,0xD9,0xE8
 };
@@ -196,8 +199,8 @@ constexpr std::uint8_t kInstanceEnablePhysicalComponentSig[] = {
 // InventoryComponent::DecrementMaxAmmos(dtp::AmmoListItem*, u32) and cdc::NamedValue::operator=(float):
 // Item::ClearItemInstance (0x5BF170) gives back an instance's ammo capacity with the first, and
 // Item::SetInstance (0x638A70) sets the Item's weapon-count named value on the owner with the second.
-constexpr std::uintptr_t kRvaInventoryDecrementMaxAmmos          = 0x005C86E0ull;
-constexpr std::uintptr_t kRvaNamedValueAssignFloat               = 0x00104B70ull;
+const std::uintptr_t kRvaInventoryDecrementMaxAmmos          = GameBuild::Rva(0x005C86E0ull);
+const std::uintptr_t kRvaNamedValueAssignFloat               = GameBuild::Rva(0x00104B70ull);
 constexpr std::uint8_t kInventoryDecrementMaxAmmosSig[] = {
     0x45,0x85,0xC0,0x0F,0x84,0xC2,0x01,0x00,0x00,0x48,0x8B,0xC4,0x57,0x41,0x56,0x48,
     0x83,0xEC,0x68
@@ -206,12 +209,12 @@ constexpr std::uint8_t kNamedValueAssignFloatSig[] = {
     0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xEC,0x30,0x8B,
     0x01,0x48,0x8B,0xD9,0x0F,0x29,0x74,0x24
 };
-constexpr std::uintptr_t kRvaAnimListFindEntries                 = 0x00113960ull;
-constexpr std::uintptr_t kRvaAnimListGetAnimData                 = 0x001146D0ull;
-constexpr std::uintptr_t kRvaAnimDataByNumber                    = 0x015CFD50ull;
+const std::uintptr_t kRvaAnimListFindEntries                 = GameBuild::Rva(0x00113960ull);
+const std::uintptr_t kRvaAnimListGetAnimData                 = GameBuild::Rva(0x001146D0ull);
+const std::uintptr_t kRvaAnimDataByNumber                    = GameBuild::Rva(0x015CFD50ull);
 // Global anim list registry (hash map key -> list header) read by both lookups; the lookup
 // signatures below include its RIP-relative displacement.
-constexpr std::uintptr_t kRvaAnimListRegistry                    = 0x010FB790ull;
+const std::uintptr_t kRvaAnimListRegistry                    = GameBuild::Rva(0x010FB790ull);
 constexpr std::uint8_t kAnimFragmentUpdateSig[] = {
     0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,
     0x48,0x83,0xEC,0x50,0x48,0x8B,0x02,0x48,0x8B,0xF2,0x4C,0x63,0x49,0x38
@@ -225,7 +228,7 @@ constexpr std::uint8_t kAnimListGetAnimDataSig[] = {
     0x70,0xFE,0x00,0x48,0x63,0xFA,0x48,0x83,0x79,0x10,0x00,0x74,0x21
 };
 // GetAnimData tail: lea rcx, animByNumber (0x15CFD50); mov rax, [rcx + rax*8].
-constexpr std::uintptr_t kRvaAnimListGetAnimDataTableRef          = 0x00114769ull;
+const std::uintptr_t kRvaAnimListGetAnimDataTableRef          = GameBuild::Rva(0x00114769ull);
 constexpr std::uint8_t kAnimListGetAnimDataTableRefSig[] = {
     0x48,0x8D,0x0D,0xE0,0xB5,0x4B,0x01,0x48,0x8B,0x04,0xC1
 };
@@ -235,38 +238,38 @@ constexpr std::uint8_t kAnimListGetAnimDataTableRefSig[] = {
 
 
 
-constexpr std::uintptr_t kRvaItemSetInstance                     = 0x00638A70ull;
-constexpr std::uintptr_t kRvaInventorySetMultipleItemUseMode     = 0x00639790ull;
-constexpr std::uintptr_t kRvaItemUpdateMultipleWeaponFireControl = 0x00646860ull;
+const std::uintptr_t kRvaItemSetInstance                     = GameBuild::Rva(0x00638A70ull);
+const std::uintptr_t kRvaInventorySetMultipleItemUseMode     = GameBuild::Rva(0x00639790ull);
+const std::uintptr_t kRvaItemUpdateMultipleWeaponFireControl = GameBuild::Rva(0x00646860ull);
 
 
 
 
-constexpr std::uintptr_t kRvaItemUseItem                        = 0x00648FF0ull;
+const std::uintptr_t kRvaItemUseItem                        = GameBuild::Rva(0x00648FF0ull);
 
 
 
-constexpr std::uintptr_t kRvaInventoryMemberGetAttachToMarker    = 0x005DD8C0ull;
-constexpr std::uintptr_t kRvaInventoryMemberSetOwnerInstance     = 0x00639A60ull;
+const std::uintptr_t kRvaInventoryMemberGetAttachToMarker    = GameBuild::Rva(0x005DD8C0ull);
+const std::uintptr_t kRvaInventoryMemberSetOwnerInstance     = GameBuild::Rva(0x00639A60ull);
 
 
 
 
-constexpr std::uintptr_t kRvaInventoryMemberSetCapabilitiesForState = 0x00637790ull;
+const std::uintptr_t kRvaInventoryMemberSetCapabilitiesForState = GameBuild::Rva(0x00637790ull);
 
 
 
-constexpr std::uintptr_t kRvaWeaponSetLoadoutCursor            = 0x00638D20ull;
+const std::uintptr_t kRvaWeaponSetLoadoutCursor            = GameBuild::Rva(0x00638D20ull);
 
 
 
-constexpr std::uintptr_t kRvaInventoryMemberSetState             = 0x0063B250ull;
-constexpr std::uintptr_t kRvaInventoryMemberUpdateAttachment     = 0x00644E00ull;
-constexpr std::uintptr_t kRvaInventoryMemberSetUseAltAttachData  = 0x00644FA0ull;
+const std::uintptr_t kRvaInventoryMemberSetState             = GameBuild::Rva(0x0063B250ull);
+const std::uintptr_t kRvaInventoryMemberUpdateAttachment     = GameBuild::Rva(0x00644E00ull);
+const std::uintptr_t kRvaInventoryMemberSetUseAltAttachData  = GameBuild::Rva(0x00644FA0ull);
 
 
 
-constexpr std::uintptr_t kRvaInstanceAttachObjectAtBoneOrMarkerIndex = 0x009F6170ull;
+const std::uintptr_t kRvaInstanceAttachObjectAtBoneOrMarkerIndex = GameBuild::Rva(0x009F6170ull);
 constexpr std::uint8_t kInstanceAttachObjectAtBoneOrMarkerIndexSig[] = {
     0x48,0x8B,0xC4,0x56,0x48,0x81,0xEC,0x90,0x00,0x00,0x00,0x48,0x89,0x68,0x10
 };
@@ -318,25 +321,25 @@ constexpr std::uint8_t kDualCombatProcessorAllowedSig[] = {
 constexpr std::uint8_t kSetDualTargetingAllowedSig[] = {
     0x48,0x8B,0x41,0x10,0x44,0x8B,0x05
 };
-constexpr std::uintptr_t kRvaInstanceGetMatrix      = 0x003DEDE0ull;
-constexpr std::uintptr_t kRvaInstanceGetRotationEuler = 0x003DF540ull;
-constexpr std::uintptr_t kRvaTeleportPlayer         = 0x00852940ull;
-constexpr std::uintptr_t kRvaTryGetHealthComponent  = 0x008531C0ull;
-constexpr std::uintptr_t kRvaSetInvincibleInt       = 0x0024CF30ull;
-constexpr std::uintptr_t kRvaSetHitPoints           = 0x0024CBD0ull;
+const std::uintptr_t kRvaInstanceGetMatrix      = GameBuild::Rva(0x003DEDE0ull);
+const std::uintptr_t kRvaInstanceGetRotationEuler = GameBuild::Rva(0x003DF540ull);
+const std::uintptr_t kRvaTeleportPlayer         = GameBuild::Rva(0x00852940ull);
+const std::uintptr_t kRvaTryGetHealthComponent  = GameBuild::Rva(0x008531C0ull);
+const std::uintptr_t kRvaSetInvincibleInt       = GameBuild::Rva(0x0024CF30ull);
+const std::uintptr_t kRvaSetHitPoints           = GameBuild::Rva(0x0024CBD0ull);
 
 
 
 
 
-constexpr std::uintptr_t kRvaHealthApplyDamage              = 0x0022A0D0ull;
-constexpr std::uintptr_t kRvaInstantKillPacketSetup         = 0x0072831Full;
-constexpr std::uintptr_t kRvaInstantKillApplyDamageCallsite = 0x00728420ull;
-constexpr std::uintptr_t kRvaInstantKillArmorParam          = 0x00D0CCE8ull;
+const std::uintptr_t kRvaHealthApplyDamage              = GameBuild::Rva(0x0022A0D0ull);
+const std::uintptr_t kRvaInstantKillPacketSetup         = GameBuild::Rva(0x0072831Full);
+const std::uintptr_t kRvaInstantKillApplyDamageCallsite = GameBuild::Rva(0x00728420ull);
+const std::uintptr_t kRvaInstantKillArmorParam          = GameBuild::Rva(0x00D0CCE8ull);
 
 
-constexpr std::uintptr_t kRvaCallRpcDie                     = 0x0022CCE0ull;
-constexpr std::uintptr_t kRvaCallRpcDieDeathCallsite        = 0x0023E3B5ull;
+const std::uintptr_t kRvaCallRpcDie                     = GameBuild::Rva(0x0022CCE0ull);
+const std::uintptr_t kRvaCallRpcDieDeathCallsite        = GameBuild::Rva(0x0023E3B5ull);
 constexpr std::ptrdiff_t kHealthMaxHitPointsRuntimeOffset   = 0x2C4;
 constexpr std::ptrdiff_t kHealthDataSetRuntimeOffset        = 0x2A8;
 constexpr std::ptrdiff_t kHealthDataSetFloatHpOffset        = 0x34;
@@ -357,39 +360,39 @@ constexpr std::ptrdiff_t kInventoryCurrentItemIdPayloadOffset = 0x28;
 
 
 
-constexpr std::uintptr_t kRvaInventoryComponentCtorLayout     = 0x005A43DEull;
-constexpr std::uintptr_t kRvaInventoryComponentVtable         = 0x00D5A958ull;
+const std::uintptr_t kRvaInventoryComponentCtorLayout     = GameBuild::Rva(0x005A43DEull);
+const std::uintptr_t kRvaInventoryComponentVtable         = GameBuild::Rva(0x00D5A958ull);
 
 
 
-constexpr std::uintptr_t kRvaInventoryAmmoBankPayloadProof    = 0x005A4583ull;
-constexpr std::uintptr_t kRvaInventoryMapNodeValueProof       = 0x005ABDB3ull;
-constexpr std::uintptr_t kRvaInventoryMapLookupLayoutProof    = 0x005A8932ull;
-
-
-
-
-constexpr std::uintptr_t kRvaInventoryLoadItem                = 0x00604CC0ull;
-constexpr std::uintptr_t kRvaInventoryRemoveItem              = 0x005D0E30ull;
-constexpr std::uintptr_t kRvaInventorySetUIChosenWeapon       = 0x0063BDD0ull;
+const std::uintptr_t kRvaInventoryAmmoBankPayloadProof    = GameBuild::Rva(0x005A4583ull);
+const std::uintptr_t kRvaInventoryMapNodeValueProof       = GameBuild::Rva(0x005ABDB3ull);
+const std::uintptr_t kRvaInventoryMapLookupLayoutProof    = GameBuild::Rva(0x005A8932ull);
 
 
 
 
-constexpr std::uintptr_t kRvaCardSystemGet                    = 0x00656D70ull;
+const std::uintptr_t kRvaInventoryLoadItem                = GameBuild::Rva(0x00604CC0ull);
+const std::uintptr_t kRvaInventoryRemoveItem              = GameBuild::Rva(0x005D0E30ull);
+const std::uintptr_t kRvaInventorySetUIChosenWeapon       = GameBuild::Rva(0x0063BDD0ull);
 
 
 
 
-constexpr std::uintptr_t kRvaCardInitializeDatabase           = 0x0065A220ull;
-constexpr std::uintptr_t kRvaCardDatabaseInitOnCooldown       = 0x0065A8E0ull;
-constexpr std::uintptr_t kRvaCardSetActive                    = 0x006638A0ull;
-constexpr std::uintptr_t kRvaCardApplyEffectPostInit          = 0x00653130ull;
-constexpr std::uintptr_t kRvaCardRemoveEffects                = 0x00661DE0ull;
-constexpr std::uintptr_t kRvaCardGetDataByHashProof           = 0x006576F0ull;
-constexpr std::uintptr_t kRvaCardActiveDataLayoutProof        = 0x00656DC0ull;
-constexpr std::uintptr_t kRvaNetDataSetDirty                  = 0x00216300ull;
-constexpr std::uintptr_t kRvaGetLocalStringById               = 0x000832D0ull;
+const std::uintptr_t kRvaCardSystemGet                    = GameBuild::Rva(0x00656D70ull);
+
+
+
+
+const std::uintptr_t kRvaCardInitializeDatabase           = GameBuild::Rva(0x0065A220ull);
+const std::uintptr_t kRvaCardDatabaseInitOnCooldown       = GameBuild::Rva(0x0065A8E0ull);
+const std::uintptr_t kRvaCardSetActive                    = GameBuild::Rva(0x006638A0ull);
+const std::uintptr_t kRvaCardApplyEffectPostInit          = GameBuild::Rva(0x00653130ull);
+const std::uintptr_t kRvaCardRemoveEffects                = GameBuild::Rva(0x00661DE0ull);
+const std::uintptr_t kRvaCardGetDataByHashProof           = GameBuild::Rva(0x006576F0ull);
+const std::uintptr_t kRvaCardActiveDataLayoutProof        = GameBuild::Rva(0x00656DC0ull);
+const std::uintptr_t kRvaNetDataSetDirty                  = GameBuild::Rva(0x00216300ull);
+const std::uintptr_t kRvaGetLocalStringById               = GameBuild::Rva(0x000832D0ull);
 constexpr std::ptrdiff_t kCardSystemInitDbOffset              = 0x321;
 constexpr std::ptrdiff_t kCardSystemInitingDbOffset           = 0x322;
 constexpr std::ptrdiff_t kCardSystemActiveCardsDsOffset       = 0x3D8;
@@ -406,20 +409,20 @@ constexpr std::ptrdiff_t kCardTypeSortOrderOffset            = 0x04;
 constexpr std::ptrdiff_t kCardTypeCategoryOffset             = 0x90;
 
 
-constexpr std::uintptr_t kRvaCraftingResourceTableProof       = 0x0044634Full;   // (the broken parts' lookup: see below)
+const std::uintptr_t kRvaCraftingResourceTableProof       = GameBuild::Rva(0x0044634Full);   // (the broken parts' lookup: see below)
 // (v0.9.591) The crafting resources are GlobalCrafting +0x10 (u8 count) / +0x18 (0x60 each, the ammo id at +0, the
 // units per resource at +8): Crafting::GetResource(GlobalEnum) (retail 0x44BD10, TR2 0x14047AE80), LocalPlayerResourceCount
 // and LocalPlayerMeetsRecipeSpendableRequirements (TR2 0x140486E20) read them. +0x20 (u16) / +0x28 (0x68 each), which
 // 0.9.465.. took for them, are the broken weapon parts (Crafting::GetBrokenParts, TR2 0x140475400, and
 // GetBrokenPartsEntryForAmmoType 0x140475420 = retail 0x446340: UiMenuStateCampsiteBase::GiveBrokenWeapons).
-constexpr std::uintptr_t kRvaCraftingGetResource              = 0x0044BD10ull;
+const std::uintptr_t kRvaCraftingGetResource              = GameBuild::Rva(0x0044BD10ull);
 constexpr std::ptrdiff_t kGlobalCraftingNumResourcesOffset    = 0x10;   // u8
 constexpr std::ptrdiff_t kGlobalCraftingResourcesOffset       = 0x18;
 constexpr std::size_t kCraftingResourceStride                 = 0x60;
 // (v0.9.593) The user: Infinite Resources made the ammo infinite too. The table holds the ammo types the recipes spend
 // as well (arrows, rounds...): Crafting::IsResourceOnlyUsedForCrafting(GlobalEnum) (retail 0x456710, TR2 0x140485B20)
 // answers true only for an entry whose byte +0x0C is 0; the others are left to Infinite Ammo.
-constexpr std::uintptr_t kRvaResourceOnlyForCraftingTest = 0x0045677Aull;   // cmp byte ptr [rax+rsi+0Ch], 0
+const std::uintptr_t kRvaResourceOnlyForCraftingTest = GameBuild::Rva(0x0045677Aull);   // cmp byte ptr [rax+rsi+0Ch], 0
 constexpr std::uint8_t kResourceOnlyForCraftingTestSig[] = {0x80, 0x7C, 0x30, 0x0C, 0x00};
 constexpr std::ptrdiff_t kCraftingResourceNotOnlyCrafting = 0x0C;
 bool g_craftingResourceUseVerified = false;
@@ -430,7 +433,7 @@ constexpr int kDamageTypeInstantKill                         = 0x17;
 constexpr std::uint16_t kInstantKillDamageFlags              = 0x0212; 
 
 
-constexpr std::uintptr_t kRvaProcessDeath            = 0x00672260ull;
+const std::uintptr_t kRvaProcessDeath            = GameBuild::Rva(0x00672260ull);
 constexpr std::ptrdiff_t kDeathScreenwipeSecondsOffset = 0x350;
 constexpr std::ptrdiff_t kDeathReloadSecondsOffset     = 0x354;
 
@@ -439,45 +442,45 @@ constexpr std::ptrdiff_t kDeathReloadSecondsOffset     = 0x354;
 
 
 
-constexpr std::uintptr_t kRvaGlobalCraftingPtr             = 0x02D57430ull;
-constexpr std::uintptr_t kRvaCraftingGetNumberOutfits      = 0x0044B270ull;
-constexpr std::uintptr_t kRvaGetNumCharacterProfiles       = 0x008B42D0ull;
-constexpr std::uintptr_t kRvaGetCharacterProfile           = 0x008B3890ull;
-constexpr std::uintptr_t kRvaCharacterProfilesPtr          = 0x02E1E720ull;
-constexpr std::uintptr_t kRvaGetLocalNetPlayerInfo         = 0x008ECEB0ull;
+const std::uintptr_t kRvaGlobalCraftingPtr             = GameBuild::Rva(0x02D57430ull);
+const std::uintptr_t kRvaCraftingGetNumberOutfits      = GameBuild::Rva(0x0044B270ull);
+const std::uintptr_t kRvaGetNumCharacterProfiles       = GameBuild::Rva(0x008B42D0ull);
+const std::uintptr_t kRvaGetCharacterProfile           = GameBuild::Rva(0x008B3890ull);
+const std::uintptr_t kRvaCharacterProfilesPtr          = GameBuild::Rva(0x02E1E720ull);
+const std::uintptr_t kRvaGetLocalNetPlayerInfo         = GameBuild::Rva(0x008ECEB0ull);
 
 
 
-constexpr std::uintptr_t kRvaGetNetPlayerInstance           = 0x00581E20ull;
-constexpr std::uintptr_t kRvaRespawnAuthoritativePlayer    = 0x0058D380ull;
-constexpr std::uintptr_t kRvaGetCharacterProfileObjectId   = 0x00581890ull;
-constexpr std::uintptr_t kRvaObjectZoneLoadAndAddRef2      = 0x0023BC50ull;
-constexpr std::uintptr_t kRvaObjectZoneRelease2            = 0x00247370ull;
-
-
-
-
-constexpr std::uintptr_t kRvaGameloopDoTimeProcess          = 0x0043E660ull;
+const std::uintptr_t kRvaGetNetPlayerInstance           = GameBuild::Rva(0x00581E20ull);
+const std::uintptr_t kRvaRespawnAuthoritativePlayer    = GameBuild::Rva(0x0058D380ull);
+const std::uintptr_t kRvaGetCharacterProfileObjectId   = GameBuild::Rva(0x00581890ull);
+const std::uintptr_t kRvaObjectZoneLoadAndAddRef2      = GameBuild::Rva(0x0023BC50ull);
+const std::uintptr_t kRvaObjectZoneRelease2            = GameBuild::Rva(0x00247370ull);
 
 
 
 
+const std::uintptr_t kRvaGameloopDoTimeProcess          = GameBuild::Rva(0x0043E660ull);
 
 
 
-constexpr std::uintptr_t kRvaChapterSelectTraverseUserStories = 0x00953B60ull;
-constexpr std::uintptr_t kRvaGlobalInfoPtr                    = 0x02D57478ull;
+
+
+
+
+const std::uintptr_t kRvaChapterSelectTraverseUserStories = GameBuild::Rva(0x00953B60ull);
+const std::uintptr_t kRvaGlobalInfoPtr                    = GameBuild::Rva(0x02D57478ull);
 constexpr std::ptrdiff_t kGlobalInfoNumReleasesOffset         = 0x27E8;
 constexpr std::ptrdiff_t kGlobalInfoReleaseListOffset         = 0x27F0;
-constexpr std::uintptr_t kRvaRunnableManagerInstancePtr       = 0x02D35B00ull;
-constexpr std::uintptr_t kRvaRunnableManagerSetRunnable       = 0x00428690ull;
-constexpr std::uintptr_t kRvaRunnableManagerInit              = 0x004088E0ull;
-constexpr std::uintptr_t kRvaObjectZoneManagerSingletonPtr    = 0x01A50B20ull;
-constexpr std::uintptr_t kRvaObjectZoneManagerGetZoneName     = 0x002378B0ull;
-constexpr std::uintptr_t kRvaHardLoadForceSave                = 0x02D8C1DAull;
-constexpr std::uintptr_t kRvaNetManagerGet                    = 0x005817A0ull;
-constexpr std::uintptr_t kRvaNetManagerIsLoadLevelPending     = 0x005842F0ull;
-constexpr std::uintptr_t kRvaNetManagerLoadLevel              = 0x00584C20ull;
+const std::uintptr_t kRvaRunnableManagerInstancePtr       = GameBuild::Rva(0x02D35B00ull);
+const std::uintptr_t kRvaRunnableManagerSetRunnable       = GameBuild::Rva(0x00428690ull);
+const std::uintptr_t kRvaRunnableManagerInit              = GameBuild::Rva(0x004088E0ull);
+const std::uintptr_t kRvaObjectZoneManagerSingletonPtr    = GameBuild::Rva(0x01A50B20ull);
+const std::uintptr_t kRvaObjectZoneManagerGetZoneName     = GameBuild::Rva(0x002378B0ull);
+const std::uintptr_t kRvaHardLoadForceSave                = GameBuild::Rva(0x02D8C1DAull);
+const std::uintptr_t kRvaNetManagerGet                    = GameBuild::Rva(0x005817A0ull);
+const std::uintptr_t kRvaNetManagerIsLoadLevelPending     = GameBuild::Rva(0x005842F0ull);
+const std::uintptr_t kRvaNetManagerLoadLevel              = GameBuild::Rva(0x00584C20ull);
 constexpr unsigned int kMaxChapterSelectReleases              = 128;
 constexpr unsigned int kMaxChapterSelectSprintsPerRelease     = 1024;
 constexpr unsigned int kMaxChapterSelectStoriesPerSprint      = 4096;
@@ -529,29 +532,29 @@ static_assert(offsetof(ChapterSelectReleaseView, sprintList) == 0x18);
 
 
 
-constexpr std::uintptr_t kRvaGameStateLoadingOnEnter = 0x00585860ull;
-constexpr std::uintptr_t kRvaGameStateLoadingOnLeave = 0x00587C50ull;
+const std::uintptr_t kRvaGameStateLoadingOnEnter = GameBuild::Rva(0x00585860ull);
+const std::uintptr_t kRvaGameStateLoadingOnLeave = GameBuild::Rva(0x00587C50ull);
 
 
-constexpr std::uintptr_t kRvaGameStateLoadingTick    = 0x00592E60ull;
+const std::uintptr_t kRvaGameStateLoadingTick    = GameBuild::Rva(0x00592E60ull);
 constexpr std::ptrdiff_t kGameStateLoadingStateOffset = 0x28;
 
 
 
 
-constexpr std::uintptr_t kRvaCommonRenderDeviceBeginFrame = 0x00297620ull;
+const std::uintptr_t kRvaCommonRenderDeviceBeginFrame = GameBuild::Rva(0x00297620ull);
 
 
 
-constexpr std::uintptr_t kRvaCommonMaterialCtorLayoutProof = 0x00270050ull;
-constexpr std::uintptr_t kRvaCommonMaterialPrimaryVtable = 0x00D2B148ull;
+const std::uintptr_t kRvaCommonMaterialCtorLayoutProof = GameBuild::Rva(0x00270050ull);
+const std::uintptr_t kRvaCommonMaterialPrimaryVtable = GameBuild::Rva(0x00D2B148ull);
 
 
 
 
 
-constexpr std::uintptr_t kRvaCommonMaterialSecondaryVtable = 0x00D2B1A8ull;
-constexpr std::uintptr_t kRvaCommonMaterialSetMaterialData = 0x00280700ull;
+const std::uintptr_t kRvaCommonMaterialSecondaryVtable = GameBuild::Rva(0x00D2B1A8ull);
+const std::uintptr_t kRvaCommonMaterialSetMaterialData = GameBuild::Rva(0x00280700ull);
 
 
 
@@ -613,24 +616,18 @@ constexpr std::ptrdiff_t kPlayerComponentPlayerPropOffset = 0x2B8;
 
 
 
-constexpr std::uintptr_t kRvaParseMaterialIdHook = 0x00344DF7ull;
+const std::uintptr_t kRvaParseMaterialIdHook = GameBuild::Rva(0x00344DF7ull);
 
 
 
 
 
-constexpr std::uintptr_t kRvaCommonMaterialCreateConstantBuffers = 0x002763B0ull;
-constexpr std::uintptr_t kRvaCommonRenderDeviceSingleton = 0x01A53E40ull;
+const std::uintptr_t kRvaCommonMaterialCreateConstantBuffers = GameBuild::Rva(0x002763B0ull);
+const std::uintptr_t kRvaCommonRenderDeviceSingleton = GameBuild::Rva(0x01A53E40ull);
 
 
 
-constexpr std::uintptr_t kRvaPcdx12UploadPoolExecuteBufferUpload = 0x00309670ull;
-
-
-
-
-
-
+const std::uintptr_t kRvaPcdx12UploadPoolExecuteBufferUpload = GameBuild::Rva(0x00309670ull);
 
 
 
@@ -641,7 +638,13 @@ constexpr std::uintptr_t kRvaPcdx12UploadPoolExecuteBufferUpload = 0x00309670ull
 
 
 
-constexpr std::uintptr_t kRvaTextureResourceSectionPtr = 0x01AA05D8ull;
+
+
+
+
+
+
+const std::uintptr_t kRvaTextureResourceSectionPtr = GameBuild::Rva(0x01AA05D8ull);
 constexpr std::ptrdiff_t kRenderResourceSectionDbOffset = 0x08;
 constexpr std::ptrdiff_t kRenderResourceSectionTypeOffset = 0x30;
 constexpr std::uint32_t kTextureRenderResourceSectionType = 5u;
@@ -667,41 +670,41 @@ constexpr std::size_t kCommonMaterialConstantBufferPassCount = 10;
 
 
 
-constexpr std::uintptr_t kRvaPrimitiveContextSetMaterial = 0x003335E0ull;
+const std::uintptr_t kRvaPrimitiveContextSetMaterial = GameBuild::Rva(0x003335E0ull);
 
 
 
 
 
 
-constexpr std::uintptr_t kRvaCommonRenderModelInstanceSetNoDraw = 0x00280A40ull;
+const std::uintptr_t kRvaCommonRenderModelInstanceSetNoDraw = GameBuild::Rva(0x00280A40ull);
 
 
 
 
-constexpr std::uintptr_t kRvaCommonRenderModelInstanceAllocNPPrimGroupData = 0x00272D00ull;
+const std::uintptr_t kRvaCommonRenderModelInstanceAllocNPPrimGroupData = GameBuild::Rva(0x00272D00ull);
 // v0.9.305: every CommonRenderModelInstance is tracked from its constructor to its destructor, so a hidden material ID
 // is applied to model instances the game creates later (death, checkpoint reload, a new session, outfit changes).
-constexpr std::uintptr_t kRvaCommonRenderModelInstanceCtor = 0x002700E0ull;
-constexpr std::uintptr_t kRvaCommonRenderModelInstanceDtor = 0x00271EA0ull;
-constexpr std::uintptr_t kRvaCommonRenderModelInstanceSetMaterialById = 0x00280460ull;
-constexpr std::uintptr_t kRvaCommonRenderModelInstanceSetMaterialReplace = 0x002805E0ull;
+const std::uintptr_t kRvaCommonRenderModelInstanceCtor = GameBuild::Rva(0x002700E0ull);
+const std::uintptr_t kRvaCommonRenderModelInstanceDtor = GameBuild::Rva(0x00271EA0ull);
+const std::uintptr_t kRvaCommonRenderModelInstanceSetMaterialById = GameBuild::Rva(0x00280460ull);
+const std::uintptr_t kRvaCommonRenderModelInstanceSetMaterialReplace = GameBuild::Rva(0x002805E0ull);
 // v0.9.307: cdc::ResolveReceiver::ApplyRelocations, where a loaded section still has its reference definitions and
 // its unpatched data (the .tr10material export keeps a copy of every material resource from there), and
 // cdc::ResolveSection::s_pSection (the section handlers by section type).
-constexpr std::uintptr_t kRvaResolveReceiverApplyRelocations = 0x00340E60ull;
-constexpr std::uintptr_t kRvaResolveSectionTable = 0x01AA05B0ull;
+const std::uintptr_t kRvaResolveReceiverApplyRelocations = GameBuild::Rva(0x00340E60ull);
+const std::uintptr_t kRvaResolveSectionTable = GameBuild::Rva(0x01AA05B0ull);
 // cdc::ApplyRelocations<SectionLoaderTraits>(refs, SectionInfo&, handle, traits): the same patch for sections loaded
 // in batches from the tiger archives (SectionBatch::ReceiveData, SectionPatcher::ReceiveDone), which is how the
 // game loads its materials.
-constexpr std::uintptr_t kRvaSectionLoaderApplyRelocations = 0x0033E5A0ull;
-constexpr std::uintptr_t kRvaDrawIndexedPrimitive = 0x002A8F50ull;
-constexpr std::uintptr_t kRvaDrawIndexedPrimitiveEx = 0x002A93C0ull;
-constexpr std::uintptr_t kRvaDrawIndexedPrimitiveThreadSafeEx = 0x002AA680ull;
-constexpr std::uintptr_t kRvaDrawIndexedPrimitiveThreadSafe = 0x002AA3A0ull;
-constexpr std::uintptr_t kRvaDrawPrimitiveShaded = 0x002AD030ull;
-constexpr std::uintptr_t kRvaDrawPrimitiveShadedDiffuse = 0x002AD0A0ull;
-constexpr std::uintptr_t kRvaPrimitiveContextMaterialProof = 0x002A8F80ull;
+const std::uintptr_t kRvaSectionLoaderApplyRelocations = GameBuild::Rva(0x0033E5A0ull);
+const std::uintptr_t kRvaDrawIndexedPrimitive = GameBuild::Rva(0x002A8F50ull);
+const std::uintptr_t kRvaDrawIndexedPrimitiveEx = GameBuild::Rva(0x002A93C0ull);
+const std::uintptr_t kRvaDrawIndexedPrimitiveThreadSafeEx = GameBuild::Rva(0x002AA680ull);
+const std::uintptr_t kRvaDrawIndexedPrimitiveThreadSafe = GameBuild::Rva(0x002AA3A0ull);
+const std::uintptr_t kRvaDrawPrimitiveShaded = GameBuild::Rva(0x002AD030ull);
+const std::uintptr_t kRvaDrawPrimitiveShadedDiffuse = GameBuild::Rva(0x002AD0A0ull);
+const std::uintptr_t kRvaPrimitiveContextMaterialProof = GameBuild::Rva(0x002A8F80ull);
 constexpr std::ptrdiff_t kPrimitiveContextWriteStateOffset = 0x00;
 constexpr std::ptrdiff_t kPrimitiveContextStateMaterialOffset = 0x10;
 constexpr std::ptrdiff_t kRenderDeviceMulticoreModeSettingOffset = 0x118;
@@ -710,23 +713,23 @@ constexpr int kRenderMulticoreDisabled = 0;
 
 
 
-constexpr std::uintptr_t kRvaStartLoadingHelper       = 0x005812E0ull;
-constexpr std::uintptr_t kRvaBlockingLoadPump         = 0x0046B350ull;
-constexpr std::uintptr_t kRvaLoadPumpGate             = 0x004229E0ull;
-constexpr std::uintptr_t kRvaLoadWorkPump             = 0x00346F50ull;
-constexpr std::uintptr_t kRvaLoadPumpBusyCheck        = 0x0019E160ull;
-constexpr std::uintptr_t kRvaWorldLoadUnit            = 0x00544690ull;
-constexpr std::uintptr_t kRvaResolveReceiveData       = 0x00347590ull;
-constexpr std::uintptr_t kRvaResolveReceiveDone       = 0x00348EA0ull;
-constexpr std::uintptr_t kRvaTryGetInteractComponent       = 0x00121030ull;
-constexpr std::uintptr_t kRvaInteractIsActive              = 0x00602D30ull;
+const std::uintptr_t kRvaStartLoadingHelper       = GameBuild::Rva(0x005812E0ull);
+const std::uintptr_t kRvaBlockingLoadPump         = GameBuild::Rva(0x0046B350ull);
+const std::uintptr_t kRvaLoadPumpGate             = GameBuild::Rva(0x004229E0ull);
+const std::uintptr_t kRvaLoadWorkPump             = GameBuild::Rva(0x00346F50ull);
+const std::uintptr_t kRvaLoadPumpBusyCheck        = GameBuild::Rva(0x0019E160ull);
+const std::uintptr_t kRvaWorldLoadUnit            = GameBuild::Rva(0x00544690ull);
+const std::uintptr_t kRvaResolveReceiveData       = GameBuild::Rva(0x00347590ull);
+const std::uintptr_t kRvaResolveReceiveDone       = GameBuild::Rva(0x00348EA0ull);
+const std::uintptr_t kRvaTryGetInteractComponent       = GameBuild::Rva(0x00121030ull);
+const std::uintptr_t kRvaInteractIsActive              = GameBuild::Rva(0x00602D30ull);
 
 
-constexpr std::uintptr_t kRvaInteractIsAllowedToUseProfile = 0x00600A10ull;
+const std::uintptr_t kRvaInteractIsAllowedToUseProfile = GameBuild::Rva(0x00600A10ull);
 
 
 
-constexpr std::uintptr_t kRvaInteractShouldDenyBecausePlayerInCombat = 0x0063C6A0ull;
+const std::uintptr_t kRvaInteractShouldDenyBecausePlayerInCombat = GameBuild::Rva(0x0063C6A0ull);
 constexpr std::ptrdiff_t kInteractableComponentOwnerInstanceOffset = 0x08;
 constexpr std::uint8_t kInteractIsAllowedToUseProfileSig[] = {
     0x40, 0x53, 0x55, 0x41, 0x54, 0x41, 0x57, 0x48,
@@ -744,17 +747,17 @@ constexpr std::uint8_t kInteractShouldDenyBecausePlayerInCombatSig[] = {
 
 
 
-constexpr std::uintptr_t kRvaPlayerTraitsGetTrait            = 0x0044D5A0ull;
+const std::uintptr_t kRvaPlayerTraitsGetTrait            = GameBuild::Rva(0x0044D5A0ull);
 
 
 
 
-constexpr std::uintptr_t kRvaPlayerTraitsSingletonPtr        = 0x02D574A0ull;
+const std::uintptr_t kRvaPlayerTraitsSingletonPtr        = GameBuild::Rva(0x02D574A0ull);
 constexpr std::ptrdiff_t kPlayerTraitsCountOffset            = 0x20;
 constexpr std::ptrdiff_t kPlayerTraitsEntriesOffset          = 0x28;
 constexpr std::size_t kPlayerTraitStride                     = 0x1C0;
-constexpr std::uintptr_t kRvaGetPlayerPersistentData         = 0x0082B530ull;
-constexpr std::uintptr_t kRvaGetSkillPointState              = 0x00826F20ull;
+const std::uintptr_t kRvaGetPlayerPersistentData         = GameBuild::Rva(0x0082B530ull);
+const std::uintptr_t kRvaGetSkillPointState              = GameBuild::Rva(0x00826F20ull);
 
 // UiWidgetScaleform::NotifyScaleformMovieDestroyed: a widget's movie destroyed while the widget stays open (loading a
 // save tears the menus' movies down this way). The context bar (UiWidgetContextbar) keeps its root GFxValue (+0x1D0)
@@ -762,18 +765,18 @@ constexpr std::uintptr_t kRvaGetSkillPointState              = 0x00826F20ull;
 // movie's object, in memory its heap freed and something else reuses (a crash in GMemoryHeapMH::Free entering a
 // "lock" that is AS string data, or that memory corrupted). Hooked: the value dropped (not released: the movie and
 // its heap go with it) when the context bar's own movie is the one destroyed.
-constexpr std::uintptr_t kRvaWidgetMovieDestroyed = 0x00998520ull;
+const std::uintptr_t kRvaWidgetMovieDestroyed = GameBuild::Rva(0x00998520ull);
 constexpr std::uint8_t kWidgetMovieDestroyedSig[] = {
     0x48,0x8B,0x81,0x98,0x00,0x00,0x00,0x48,0x85,0xC0,0x74,0x1B,0x48,0x3B,0xD0,0x75,0x16,0x33,0xC0
 };
-constexpr std::uintptr_t kRvaContextbarVtable = 0x00DCAB00ull;     // UiWidgetContextbar::`vftable'
+const std::uintptr_t kRvaContextbarVtable = GameBuild::Rva(0x00DCAB00ull);     // UiWidgetContextbar::`vftable'
 // (UiWidgetContextbar::UiWidgetContextbar storing it: lea rax, [rip + 0x45FABB] (-> 0xDCAB00); mov [rbx], rax)
-constexpr std::uintptr_t kRvaContextbarCtorVtableStore = 0x0096B03Eull;
+const std::uintptr_t kRvaContextbarCtorVtableStore = GameBuild::Rva(0x0096B03Eull);
 constexpr std::uint8_t kContextbarCtorVtableStoreSig[] = {0x48,0x8D,0x05,0xBB,0xFA,0x45,0x00,0x48,0x89,0x03};
 constexpr std::ptrdiff_t kWidgetMovieOffset = 0x98;                // UiWidgetScaleform: its movie instance
 constexpr std::ptrdiff_t kContextbarRootValueOffset = 0x1D0;       // UiWidgetContextbar: GFxValue of the bar's clip
-constexpr std::uintptr_t kRvaPlayerPersistentGiveTrait       = 0x0082E8C0ull;
-constexpr std::uintptr_t kRvaPlayerPersistentRemoveTrait     = 0x008470F0ull;
+const std::uintptr_t kRvaPlayerPersistentGiveTrait       = GameBuild::Rva(0x0082E8C0ull);
+const std::uintptr_t kRvaPlayerPersistentRemoveTrait     = GameBuild::Rva(0x008470F0ull);
 constexpr std::ptrdiff_t kPlayerTraitOwnerContextOffset      = 0x31A8;
 constexpr std::ptrdiff_t kPlayerTraitOwnerContextKeyOffset   = 0x68;
 constexpr std::ptrdiff_t kPersistentTraitFlagsOffset         = 0x08;
@@ -810,15 +813,15 @@ constexpr std::ptrdiff_t kInstanceObjectZoneRefOffset         = 0x80;
 constexpr std::ptrdiff_t kInstanceComponentCountOffset        = 0xD0;
 constexpr std::ptrdiff_t kInstanceComponentsOffset            = 0xD8;
 
-constexpr std::uintptr_t kRvaInstanceComponentArrayProof      = 0x008531CEull;
-constexpr std::uintptr_t kRvaClothComponentCtor               = 0x0016EE90ull;
-constexpr std::uintptr_t kRvaClothComponentCtorLayout         = 0x0016EE9Eull;
-constexpr std::uintptr_t kRvaClothComponentVtable             = 0x00D1A558ull;
-constexpr std::uintptr_t kRvaClothSwitchConfig                = 0x001779E0ull;
-constexpr std::uintptr_t kRvaClothSwitchGroupLayout           = 0x00177AFFull;
-constexpr std::uintptr_t kRvaClothSwitchParameterCopy         = 0x00177B89ull;
-constexpr std::uintptr_t kRvaClothSwitchDragCopy              = 0x00177BA3ull;
-constexpr std::uintptr_t kRvaClothSwitchWindConstraintCopy    = 0x00177CA1ull;
+const std::uintptr_t kRvaInstanceComponentArrayProof      = GameBuild::Rva(0x008531CEull);
+const std::uintptr_t kRvaClothComponentCtor               = GameBuild::Rva(0x0016EE90ull);
+const std::uintptr_t kRvaClothComponentCtorLayout         = GameBuild::Rva(0x0016EE9Eull);
+const std::uintptr_t kRvaClothComponentVtable             = GameBuild::Rva(0x00D1A558ull);
+const std::uintptr_t kRvaClothSwitchConfig                = GameBuild::Rva(0x001779E0ull);
+const std::uintptr_t kRvaClothSwitchGroupLayout           = GameBuild::Rva(0x00177AFFull);
+const std::uintptr_t kRvaClothSwitchParameterCopy         = GameBuild::Rva(0x00177B89ull);
+const std::uintptr_t kRvaClothSwitchDragCopy              = GameBuild::Rva(0x00177BA3ull);
+const std::uintptr_t kRvaClothSwitchWindConstraintCopy    = GameBuild::Rva(0x00177CA1ull);
 
 constexpr std::ptrdiff_t kClothComponentStateCountOffset      = 0x18;
 constexpr std::ptrdiff_t kClothComponentStatesOffset          = 0x20;
@@ -906,10 +909,10 @@ constexpr ULONGLONG kClothRuntimeCapsuleOverrideLifetimeMs     = 2500ull;
 
 
 
-constexpr std::uintptr_t kRvaClothStateSimulate                 = 0x00176CB0ull;
+const std::uintptr_t kRvaClothStateSimulate                 = GameBuild::Rva(0x00176CB0ull);
 // cdc::ClothComponentManager::FinishJobs (game thread, once per frame from the game loop at 0x4809C3): waits for the
 // cloth simulation jobs (ExecuteJob_JobClothSimulate 0x1736D0 -> ClothState::Simulate) and unlocks the cloth.
-constexpr std::uintptr_t kRvaClothFinishJobs                     = 0x001737A0ull;
+const std::uintptr_t kRvaClothFinishJobs                     = GameBuild::Rva(0x001737A0ull);
 constexpr std::uint8_t kClothFinishJobsSig[] = {
     0x40,0x57,0x48,0x83,0xEC,0x20,0x48,0x8B,0x0D,0x4B,0x1B,0xE4,0x00,0xE8,0x6E,0xCE,0x07,0x00,
     0x48,0x8B,0x0D,0x3F,0x1B,0xE4,0x00,0xE8,0x02,0xB9,0x07,0x00,0x33,0xFF,0x39,0x3D};
@@ -921,84 +924,9 @@ constexpr std::ptrdiff_t kClothKnotVelocityOffset               = 0x40;
 constexpr std::ptrdiff_t kClothKnotInvMassIsZeroOffset          = 0x78;
 constexpr std::ptrdiff_t kClothKnotCorruptedOffset              = 0x79;
 constexpr int kMaxClothLevelKnotCount                            = 16384;
-constexpr unsigned int kMaxClothLevelProbesPerState             = 512;
-constexpr int kMaxClothLevelProbesPerGameTick                    = 2048;
-
-
-
-constexpr int kMaxClothLevelRestProbesPerGameTick                = 512;
-
-
-
-
-
-constexpr float kClothLevelSurfaceOffset                         = 6.0f;
-
-
-
-constexpr float kClothLevelMinimumMotionSq                       = 0.00000001f; 
-
-
-
-
-constexpr float kClothLevelTinyMotionSq                          = 0.0004f; 
-
-
-
-
-
-constexpr float kClothLevelRestProbeAbove                        = 48.0f;
-constexpr float kClothLevelRestProbeBelow                        = 48.0f;
-
-
-
-constexpr unsigned int kMaxClothLevelSupportPlanesPerState       = 4;
-constexpr float kClothLevelSupportAnchorSeparationSq             = 2304.0f; 
-constexpr float kClothLevelSupportPlaneUseRadiusSq               = 4096.0f; 
-
-
-
-constexpr float kClothLevelSupportNormalMinimumAbsZ              = 0.15f;
-
-
-
-
-
-constexpr ULONGLONG kClothLevelSupportCacheLifetimeMs             = 1500ull;
-constexpr float kClothLevelRecoveryMaxHorizontalDistanceSq       = 4096.0f; 
-constexpr float kClothLevelRecoveryMaxPenetration                 = 96.0f;
-constexpr float kClothLevelRecoveryPlaneMatchTolerance            = 8.0f;
-constexpr float kClothLevelRecoveryNormalDotMinimum               = 0.50f;
-constexpr float kClothLevelRestingMotionSq                       = 0.25f; 
-
-
-
-
-constexpr float kClothLevelSupportTolerance                      = 0.10f;
-
-
-
-constexpr float kClothLevelContactReleaseTolerance               = 1.25f;
-
-
-
-constexpr float kClothLevelContactCorrectionSlop                 = 0.35f;
-
-
-
-constexpr float kClothLevelImpactCorrectionSlop                  = 0.15f;
-
-
-
-constexpr float kClothLevelContactOutwardVelocityRetain          = 0.15f;
-constexpr float kClothLevelMaximumMotionSq                       = 250000.0f; 
-// Wall-clock cap on the level probes of one game tick (all cloth states). A fall moves every knot far enough to be
-// swept each step (up to kMaxClothLevelProbesPerGameTick probes through open air), and the probes run on the game
-// thread; past the cap the remaining knots wait for a later tick (the sampled knots rotate every step).
-constexpr double kClothLevelProbeTimeBudgetMs                    = 2.0;
+// The cloth level collision's probe mask (the level's collision, not characters). (v1.1.18) Its probes and spheres:
+// cloth_level.cpp; the correction after the cloth's solve (sweeps, support planes, its diagnostics) removed.
 constexpr unsigned int kClothLevelCollisionMask                  = 0x80824037u;
-constexpr unsigned int kMaxClothLevelTargetStates                = 256;
-constexpr ULONGLONG kClothLevelDiagnosticIntervalMs               = 1000ull;
 
 
 constexpr int kMaxClothComponents                              = 256;
@@ -1010,34 +938,34 @@ constexpr unsigned int kMaxActiveClothGroups                   = kMaxClothGroups
 
 
 
-constexpr std::uintptr_t kRvaDynamicHairComponentCtorLayout      = 0x00222A1Eull;
-constexpr std::uintptr_t kRvaDynamicHairComponentVtable           = 0x00D29070ull;
-constexpr std::uintptr_t kRvaDynamicHairSetSimulationProfile      = 0x0024D1A0ull;
-constexpr std::uintptr_t kRvaDynamicHairSetRenderProfile          = 0x0024D200ull;
-constexpr std::uintptr_t kRvaDynamicHairSetHairObject             = 0x0024C8D0ull;
+const std::uintptr_t kRvaDynamicHairComponentCtorLayout      = GameBuild::Rva(0x00222A1Eull);
+const std::uintptr_t kRvaDynamicHairComponentVtable           = GameBuild::Rva(0x00D29070ull);
+const std::uintptr_t kRvaDynamicHairSetSimulationProfile      = GameBuild::Rva(0x0024D1A0ull);
+const std::uintptr_t kRvaDynamicHairSetRenderProfile          = GameBuild::Rva(0x0024D200ull);
+const std::uintptr_t kRvaDynamicHairSetHairObject             = GameBuild::Rva(0x0024C8D0ull);
 
 
-constexpr std::uintptr_t kRvaGetObjectDataById                     = 0x003435F0ull;
-constexpr std::uintptr_t kRvaDynamicHairDrawableCtorLayout        = 0x00270208ull;
-constexpr std::uintptr_t kRvaDynamicHairDrawableOwnerLayoutProof   = 0x002701F9ull;
-constexpr std::uintptr_t kRvaDynamicHairDrawableVtable            = 0x00D2B660ull;
-constexpr std::uintptr_t kRvaHairComputeDrawableCtorLayout        = 0x002D4127ull;
-constexpr std::uintptr_t kRvaHairComputeDrawableVtable            = 0x00D2E708ull;
-
-
-
-
-constexpr std::uintptr_t kRvaDynamicHairInWaterProof              = 0x00277C40ull;
-constexpr std::uintptr_t kRvaDynamicHairWaterZProof               = 0x00277CF7ull;
+const std::uintptr_t kRvaGetObjectDataById                     = GameBuild::Rva(0x003435F0ull);
+const std::uintptr_t kRvaDynamicHairDrawableCtorLayout        = GameBuild::Rva(0x00270208ull);
+const std::uintptr_t kRvaDynamicHairDrawableOwnerLayoutProof   = GameBuild::Rva(0x002701F9ull);
+const std::uintptr_t kRvaDynamicHairDrawableVtable            = GameBuild::Rva(0x00D2B660ull);
+const std::uintptr_t kRvaHairComputeDrawableCtorLayout        = GameBuild::Rva(0x002D4127ull);
+const std::uintptr_t kRvaHairComputeDrawableVtable            = GameBuild::Rva(0x00D2E708ull);
 
 
 
 
+const std::uintptr_t kRvaDynamicHairInWaterProof              = GameBuild::Rva(0x00277C40ull);
+const std::uintptr_t kRvaDynamicHairWaterZProof               = GameBuild::Rva(0x00277CF7ull);
 
-constexpr std::uintptr_t kRvaPlayerWaterStateProof                  = 0x007CD1EAull;
-constexpr std::uintptr_t kRvaSwimBreathCheckProcess                 = 0x0070D280ull;
-constexpr std::uintptr_t kRvaSwimBreathHoldBreathProof              = 0x0070D335ull;
-constexpr std::uintptr_t kRvaSCAgentGetBoolProp                     = 0x006DBD80ull;
+
+
+
+
+const std::uintptr_t kRvaPlayerWaterStateProof                  = GameBuild::Rva(0x007CD1EAull);
+const std::uintptr_t kRvaSwimBreathCheckProcess                 = GameBuild::Rva(0x0070D280ull);
+const std::uintptr_t kRvaSwimBreathHoldBreathProof              = GameBuild::Rva(0x0070D335ull);
+const std::uintptr_t kRvaSCAgentGetBoolProp                     = GameBuild::Rva(0x006DBD80ull);
 constexpr short kSCPropertyWaterHoldBreath                          = 0x01AA;
 constexpr std::ptrdiff_t kSCAgentInstanceOffset                     = 0x10;
 
@@ -1126,54 +1054,54 @@ constexpr int kMaxHairGroups                                       = 64;
 
 
 
-constexpr std::uintptr_t kRvaInstanceManagerTryToGet             = 0x0053C2E0ull;
+const std::uintptr_t kRvaInstanceManagerTryToGet             = GameBuild::Rva(0x0053C2E0ull);
 
 
-constexpr std::uintptr_t kRvaInstancePool                        = 0x024EEAD0ull;
+const std::uintptr_t kRvaInstancePool                        = GameBuild::Rva(0x024EEAD0ull);
 
 
 
 
-constexpr std::uintptr_t kRvaInstanceObjectZoneIdLayoutProof      = 0x001F9FD0ull;
+const std::uintptr_t kRvaInstanceObjectZoneIdLayoutProof      = GameBuild::Rva(0x001F9FD0ull);
 constexpr std::size_t kInstanceStride                            = 0x120;
-constexpr std::uintptr_t kRvaInstanceSetPosition                 = 0x00333760ull;
+const std::uintptr_t kRvaInstanceSetPosition                 = GameBuild::Rva(0x00333760ull);
 // 0x3ED760 (used before v0.9.275) is Instance::SetRotation(const cdc::Quat*): it read the Euler as a quaternion.
-constexpr std::uintptr_t kRvaInstanceSetRotationEuler            = 0x003ED7F0ull;
-constexpr std::uintptr_t kRvaMatrixBuildEuler                    = 0x001E3140ull;  // cdc::Matrix::Build(const cdc::Euler*)
-constexpr std::uintptr_t kRvaEulerBuildXYZOrder                  = 0x001E3A50ull;  // cdc::Euler::Build_XYZOrder(const cdc::Matrix*): Instance +0x30
+const std::uintptr_t kRvaInstanceSetRotationEuler            = GameBuild::Rva(0x003ED7F0ull);
+const std::uintptr_t kRvaMatrixBuildEuler                    = GameBuild::Rva(0x001E3140ull);  // cdc::Matrix::Build(const cdc::Euler*)
+const std::uintptr_t kRvaEulerBuildXYZOrder                  = GameBuild::Rva(0x001E3A50ull);  // cdc::Euler::Build_XYZOrder(const cdc::Matrix*): Instance +0x30
 
 
 
 
-constexpr std::uintptr_t kRvaInstanceDoPostTeleportUpdates       = 0x003D6600ull;
+const std::uintptr_t kRvaInstanceDoPostTeleportUpdates       = GameBuild::Rva(0x003D6600ull);
 
 
 
-constexpr std::uintptr_t kRvaDrawableGetBeginHighlightableIter   = 0x005DD9D0ull;
-constexpr std::uintptr_t kRvaHighlightableIteratorDeref          = 0x003CD7A0ull;
-constexpr std::uintptr_t kRvaHighlightableIteratorNext           = 0x003CD7E0ull;
-constexpr std::uintptr_t kRvaHighlightablePushRender             = 0x003E7280ull;
-constexpr std::uintptr_t kRvaHighlightableRemoveRender           = 0x003EA490ull;
+const std::uintptr_t kRvaDrawableGetBeginHighlightableIter   = GameBuild::Rva(0x005DD9D0ull);
+const std::uintptr_t kRvaHighlightableIteratorDeref          = GameBuild::Rva(0x003CD7A0ull);
+const std::uintptr_t kRvaHighlightableIteratorNext           = GameBuild::Rva(0x003CD7E0ull);
+const std::uintptr_t kRvaHighlightablePushRender             = GameBuild::Rva(0x003E7280ull);
+const std::uintptr_t kRvaHighlightableRemoveRender           = GameBuild::Rva(0x003EA490ull);
 
-constexpr std::uintptr_t kRvaPrimaryHighlightRenderPassId        = 0x02D8C1E8ull;
-constexpr std::uintptr_t kRvaPrimaryHighlightRenderPassProof     = 0x005D230Dull;
-
-
-
-constexpr std::uintptr_t kRvaInstanceEnableRemoveThisFrame       = 0x003D98E0ull;
-constexpr std::uintptr_t kRvaObjectZoneIsLoaded                  = 0x0023B040ull;
-constexpr std::uintptr_t kRvaObjectInstanceBirthParamsCtor       = 0x003CC7C0ull;
-constexpr std::uintptr_t kRvaObjectInstanceBirthParamsDtor       = 0x003CD260ull;
+const std::uintptr_t kRvaPrimaryHighlightRenderPassId        = GameBuild::Rva(0x02D8C1E8ull);
+const std::uintptr_t kRvaPrimaryHighlightRenderPassProof     = GameBuild::Rva(0x005D230Dull);
 
 
 
+const std::uintptr_t kRvaInstanceEnableRemoveThisFrame       = GameBuild::Rva(0x003D98E0ull);
+const std::uintptr_t kRvaObjectZoneIsLoaded                  = GameBuild::Rva(0x0023B040ull);
+const std::uintptr_t kRvaObjectInstanceBirthParamsCtor       = GameBuild::Rva(0x003CC7C0ull);
+const std::uintptr_t kRvaObjectInstanceBirthParamsDtor       = GameBuild::Rva(0x003CD260ull);
 
-constexpr std::uintptr_t kRvaBirthParamsZoneIdStoreProof         = 0x003CC82Dull;
-constexpr std::uintptr_t kRvaBirthObjectInstance                 = 0x003D0BC0ull;
-constexpr std::uintptr_t kRvaBirthParamsSetPositionOverride      = 0x003ED730ull;
-constexpr std::uintptr_t kRvaBirthParamsSetReversedEulerOverride = 0x003ED750ull;
-constexpr std::uintptr_t kRvaBirthStreamUnitFallbackProof        = 0x003D0C6Bull;
-constexpr std::uintptr_t kRvaBirthObjectZoneRefProof             = 0x003D0CD8ull;
+
+
+
+const std::uintptr_t kRvaBirthParamsZoneIdStoreProof         = GameBuild::Rva(0x003CC82Dull);
+const std::uintptr_t kRvaBirthObjectInstance                 = GameBuild::Rva(0x003D0BC0ull);
+const std::uintptr_t kRvaBirthParamsSetPositionOverride      = GameBuild::Rva(0x003ED730ull);
+const std::uintptr_t kRvaBirthParamsSetReversedEulerOverride = GameBuild::Rva(0x003ED750ull);
+const std::uintptr_t kRvaBirthStreamUnitFallbackProof        = GameBuild::Rva(0x003D0C6Bull);
+const std::uintptr_t kRvaBirthObjectZoneRefProof             = GameBuild::Rva(0x003D0CD8ull);
 constexpr std::ptrdiff_t kInstanceBirthStreamUnitOffset          = 0xB0;
 constexpr std::ptrdiff_t kInstanceSlotIdOffset                   = 0x118;
 constexpr std::size_t kObjectInstanceBirthParamsSize             = 0x150;
@@ -1183,9 +1111,9 @@ constexpr std::uint32_t kMaxInstanceSlots                        = 30000;
 
 
 
-constexpr std::uintptr_t kRvaDrawableComponentCtorLayout           = 0x003CC04Cull;
-constexpr std::uintptr_t kRvaDrawableComponentVtable               = 0x00D439D0ull;
-constexpr std::uintptr_t kRvaWeaponComponentVtable                 = 0x00D5C700ull; // RTTI .?AVWeaponComponent@@
+const std::uintptr_t kRvaDrawableComponentCtorLayout           = GameBuild::Rva(0x003CC04Cull);
+const std::uintptr_t kRvaDrawableComponentVtable               = GameBuild::Rva(0x00D439D0ull);
+const std::uintptr_t kRvaWeaponComponentVtable                 = GameBuild::Rva(0x00D5C700ull); // RTTI .?AVWeaponComponent@@
 constexpr std::ptrdiff_t kDrawableComponentNoDrawGroupsOffset       = 0xB8;
 
 
@@ -1272,33 +1200,76 @@ constexpr std::ptrdiff_t kSceneLightIntensityOffset = 0xA0;
 
 
 
-constexpr std::uintptr_t kRvaTRMarkupManagerCtorLayout              = 0x0043D425ull;
-constexpr std::uintptr_t kRvaTRMarkupManagerVtable                  = 0x00D4B0F0ull;
-constexpr std::uintptr_t kRvaMarkupManagerBaseCtorLayout            = 0x003F1999ull;
-constexpr std::uintptr_t kRvaMarkupManagerBoxPoolStrideProof        = 0x003F1AA0ull;
-constexpr std::uintptr_t kRvaMarkupManagerListRootsProof            = 0x003F1ACDull;
-constexpr std::uintptr_t kRvaMarkupBoxFieldProof                    = 0x0047D055ull;
-constexpr std::uintptr_t kRvaLegacyMarkupPolylineLayoutProof         = 0x003F6BD9ull;
+const std::uintptr_t kRvaTRMarkupManagerCtorLayout              = GameBuild::Rva(0x0043D425ull);
+const std::uintptr_t kRvaTRMarkupManagerVtable                  = GameBuild::Rva(0x00D4B0F0ull);
+const std::uintptr_t kRvaMarkupManagerBaseCtorLayout            = GameBuild::Rva(0x003F1999ull);
+const std::uintptr_t kRvaMarkupManagerBoxPoolStrideProof        = GameBuild::Rva(0x003F1AA0ull);
+const std::uintptr_t kRvaMarkupManagerListRootsProof            = GameBuild::Rva(0x003F1ACDull);
+const std::uintptr_t kRvaMarkupBoxFieldProof                    = GameBuild::Rva(0x0047D055ull);
+const std::uintptr_t kRvaLegacyMarkupPolylineLayoutProof         = GameBuild::Rva(0x003F6BD9ull);
 
 
-constexpr std::uintptr_t kRvaMarkupGetSegmentExtents                = 0x004045C0ull;
-constexpr std::uintptr_t kRvaMarkupGetSegmentPoint                  = 0x004046C0ull;
-constexpr std::uintptr_t kRvaMarkupRuntimePolylineProof             = 0x0040476Full;
-
-
-
+const std::uintptr_t kRvaMarkupGetSegmentExtents                = GameBuild::Rva(0x004045C0ull);
+const std::uintptr_t kRvaMarkupGetSegmentPoint                  = GameBuild::Rva(0x004046C0ull);
+const std::uintptr_t kRvaMarkupRuntimePolylineProof             = GameBuild::Rva(0x0040476Full);
 
 
 
-constexpr std::uintptr_t kRvaMarkupDetectionClearTarget         = 0x0056B5A0ull;
-constexpr std::uintptr_t kRvaPlayerPhysicsProcess               = 0x0083EF20ull;
-constexpr std::uintptr_t kRvaPlayerPhysicsGetVelocityProof      = 0x0082E300ull;
-constexpr std::uintptr_t kRvaMarkupDetectionComponentIndex      = 0x011043A4ull;
-constexpr std::array<std::uintptr_t, 6> kRvaFlyMarkupDetectionCalls = {
-    0x0068BC40ull, 0x0068BCC0ull, 0x0068BD3Bull,
-    0x0068BDA9ull, 0x0068BDC0ull, 0x0068BE29ull
-};
-constexpr std::uintptr_t kRvaTRMarkupManagerPtr                     = 0x02D57400ull;
+
+
+
+const std::uintptr_t kRvaMarkupDetectionClearTarget         = GameBuild::Rva(0x0056B5A0ull);
+const std::uintptr_t kRvaPlayerPhysicsProcess               = GameBuild::Rva(0x0083EF20ull);
+const std::uintptr_t kRvaPlayerPhysicsGetVelocityProof      = GameBuild::Rva(0x0082E300ull);
+const std::uintptr_t kRvaMarkupDetectionComponentIndex      = GameBuild::Rva(0x011043A4ull);
+// (v1.1.0) Fly mode: Lara finds no markup at all. MarkupDetectionComponent::DoMarkupDetection(MarkupDetectionOutput*,
+// const dtp::MarkupDetectionParams*) -> bool (TR2 PDB name; retail 0x56C800) is where every search for a markup ends:
+// the per-type DoMarkupDetection(MarkupDetectionTargetType) (0x56D4E0: the type's output at +0x2F0 + type * 0x1A0, its
+// params at +0xE50 + type * 8) that the state control's CSCAF_E/P/R/X_Markup_DoMarkupDetection activities run for each
+// of its 7 target types, PlayerSC_InAir::
+// ProximityGrabCheck (a ledge grabbed in the air), PlayerSC_Ground::DetectHurdleOutcome, the beams' ledge transfer. It
+// reads the component's owner Instance first (+0x08). Answered "nothing found" while flying (the component's targets
+// cleared once), every one of them finds nothing. Before this, six of its calls in one of the four activities
+// (0x68BA80) were NOPed: the other three, the air grab and the hurdle still found markup, and the calls were written back
+// with the Steam build's displacements (GOG's crash after Fly mode).
+const std::uintptr_t kRvaMarkupDetectionCore                = GameBuild::Rva(0x0056C800ull);
+constexpr std::size_t kComponentOwnerInstanceOffset = 0x08;
+// (v1.1.18) Fly mode through walls (noclip; TR2 PDB, the Steam exe read). Lara is kept out of the level by her
+// ProxyComponent, a physics body that follows her: Player::ProcessCollision (Steam 0x840460) gets it from
+// cdc::TryToGetProxyComponent(Instance*) (its call at +0x48) and, while the body's collision is on (+0x18 bit 1), moves
+// her by where it ended up (GetProxyOffsetShift; a wall stops it). ProxyComponent::DisableCollision(bool disable,
+// ProxyDisableReason) (0x1CC620) keeps a mask of reasons at +0x1C; ProxyComponent::Process turns the body's collision
+// primitive off (bit 1 cleared) while any is set and back on when none is (Unassign clears them). While she flies
+// through walls one more reason is set, kFlyNoclipProxyReason (the game's are 0..9). The camera: a camera controller's
+// EnableCollision(bool), the virtual NtCamera::EnableCollision (0x1F77F0) jumps to (+0x3B8), only stores its own flag
+// (mov byte ptr [rcx+disp32], dl; ret: Exploration +0xBB8, Aim +0x278, Stealth +0xAD8, Force +0x25D), which its
+// collision tests (ExplorationCameraCollision::DoCollision / DoFocusCollision: [this+8], at the controller's +0xBB0);
+// while she flies through walls every controller on the camera's stacks has it off, each back to what it had after.
+const std::uintptr_t kRvaPlayerProcessCollision              = GameBuild::Rva(0x00840460ull);
+constexpr std::uint8_t kPlayerProcessCollisionSig[] = {
+    0x48,0x8B,0xC4,0x53,0x48,0x81,0xEC,0x10,0x01,0x00,0x00,0xF6,0x41,0x7C,0x02,0x48,0x8B,0xD9,0x44,0x0F,0x29,0x40,0xA8,
+    0x45,0x0F,0x57,0xC0,0x44,0x0F,0x29,0x81,0xB0,0x1D,0x00,0x00,0xC6,0x81,0x63,0x0C,0x00,0x00,0x00,0x0F,0x85,0xDC,0x07,
+    0x00,0x00,0xF6,0x81,0x80,0x00,0x00,0x00,0x80,0x0F,0x85,0xCF,0x07,0x00,0x00,0x48,0x8B,0x89,0xA8,0x31,0x00,0x00,0x48,
+    0x89,0x68,0x18,0xE8,0x33,0x1A,0x92,0xFF};
+constexpr std::ptrdiff_t kPlayerProcessCollisionProxyCall    = 0x48;   // call cdc::TryToGetProxyComponent(Instance*)
+constexpr std::uint8_t kTryToGetProxyComponentSig[] = {   // (no relocation in these)
+    0x48,0x8B,0x51,0x68,0x48,0xB8,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x48,0x85,0xD0,0x74,0x44,0x48,0x85,0xD2,0x74,
+    0x3F,0x81,0xFA,0x30,0x75,0x00,0x00,0x73,0x37,0x8B,0xC2};
+const std::uintptr_t kRvaProxyDisableCollision               = GameBuild::Rva(0x001CC620ull);
+constexpr std::uint8_t kProxyDisableCollisionSig[] = {
+    0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xEC,0x20,0xF6,0x41,0x18,0x04,0x41,0x8B,0xD8,0x0F,
+    0xB6,0xF2,0x48,0x8B,0xF9,0x74,0x3F,0x48,0x8B,0x49,0x08};
+const std::uintptr_t kRvaProxyDisableCollisionMask           = GameBuild::Rva(0x001CC67Dull);
+constexpr std::uint8_t kProxyDisableCollisionMaskSig[] = {   // 1 << reason set in, or taken off, +0x1C
+    0x8B,0xCB,0xB8,0x01,0x00,0x00,0x00,0xD3,0xE0,0x40,0x84,0xF6,0x74,0x05,0x09,0x47,0x1C,0xEB,0x05,0xF7,0xD0,0x21,0x47,
+    0x1C};
+const std::uintptr_t kRvaNtCameraEnableCollision             = GameBuild::Rva(0x001F77F0ull);
+constexpr std::uint8_t kNtCameraEnableCollisionSig[] = {   // mov rcx,[rcx]; test; je; mov rax,[rcx]; jmp [rax+slot]
+    0x48,0x8B,0x09,0x48,0x85,0xC9,0x74,0x0A,0x48,0x8B,0x01,0x48,0xFF,0xA0};
+constexpr int kFlyNoclipProxyReason                          = 20;
+constexpr std::ptrdiff_t kProxyFlagsOffset                   = 0x18;
+constexpr std::ptrdiff_t kProxyDisableMaskOffset             = 0x1C;
+const std::uintptr_t kRvaTRMarkupManagerPtr                     = GameBuild::Rva(0x02D57400ull);
 constexpr std::ptrdiff_t kMarkupMaxBoxesOffset                      = 0x358;
 constexpr std::ptrdiff_t kMarkupNumStaticsOffset                    = 0x35C;
 constexpr std::ptrdiff_t kMarkupNumDynamicsOffset                   = 0x360;
@@ -1328,11 +1299,11 @@ constexpr std::size_t kDrawMarkupLineLimit                          = 200000;
 
 
 
-constexpr std::uintptr_t kRvaTriggerComponentVtable               = 0x00D45040ull;
-constexpr std::uintptr_t kRvaTriggerComponentCtorLayout            = 0x003F259Cull;
-constexpr std::uintptr_t kRvaMultibodyCollisionSceneProof           = 0x00118EDDull;
-constexpr std::uintptr_t kRvaCollisionMeshDecode                    = 0x0017B0E0ull;
-constexpr std::uintptr_t kRvaCollisionMeshVertexTypeProof           = 0x0017B112ull;
+const std::uintptr_t kRvaTriggerComponentVtable               = GameBuild::Rva(0x00D45040ull);
+const std::uintptr_t kRvaTriggerComponentCtorLayout            = GameBuild::Rva(0x003F259Cull);
+const std::uintptr_t kRvaMultibodyCollisionSceneProof           = GameBuild::Rva(0x00118EDDull);
+const std::uintptr_t kRvaCollisionMeshDecode                    = GameBuild::Rva(0x0017B0E0ull);
+const std::uintptr_t kRvaCollisionMeshVertexTypeProof           = GameBuild::Rva(0x0017B112ull);
 constexpr std::ptrdiff_t kTriggerMinOffset                        = 0xD0;
 constexpr std::ptrdiff_t kTriggerMaxOffset                        = 0xE0;
 
@@ -1342,9 +1313,9 @@ constexpr std::ptrdiff_t kTriggerMaxOffset                        = 0xE0;
 
 
 
-constexpr std::uintptr_t kRvaMultibodyClientPtr                   = 0x02D57440ull;
+const std::uintptr_t kRvaMultibodyClientPtr                   = GameBuild::Rva(0x02D57440ull);
 
-constexpr std::uintptr_t kRvaCollisionSceneClientLineProbe         = 0x001BB350ull;
+const std::uintptr_t kRvaCollisionSceneClientLineProbe         = GameBuild::Rva(0x001BB350ull);
 constexpr std::ptrdiff_t kMultibodyCollisionSceneOffset           = 0x10;
 
 
@@ -1368,13 +1339,13 @@ constexpr std::uint32_t kGenericCapsuleShapeListId                = 0xFD122231u;
 
 
 
-constexpr std::uintptr_t kRvaFixupCollisionMarker                  = 0x00342CD0ull;
-constexpr std::uintptr_t kRvaCollisionMarkerFixupDispatchProof     = 0x0034697Dull;
+const std::uintptr_t kRvaFixupCollisionMarker                  = GameBuild::Rva(0x00342CD0ull);
+const std::uintptr_t kRvaCollisionMarkerFixupDispatchProof     = GameBuild::Rva(0x0034697Dull);
 
 
 
 
-constexpr std::uintptr_t kRvaMarkerMatrixToRotation                = 0x001E3A50ull;
+const std::uintptr_t kRvaMarkerMatrixToRotation                = GameBuild::Rva(0x001E3A50ull);
 constexpr std::ptrdiff_t kObjectZoneSharedDataOffset              = 0x08;
 constexpr std::ptrdiff_t kObjectZoneSharedObjectIdOffset          = 0x50;
 constexpr std::ptrdiff_t kObjectZoneSharedBoneMapOffset           = 0x30;
@@ -1400,17 +1371,17 @@ constexpr unsigned int kMaxCollisionMarkers                       = 4096;
 
 
 
-constexpr std::uintptr_t kRvaGlobalFileSystem                    = 0x01104AB0ull;
-constexpr std::uintptr_t kRvaFileSystemGlobalProof              = 0x00199D94ull;
-constexpr std::uintptr_t kRvaMultiFileSystemFileExists          = 0x00197A60ull;
+const std::uintptr_t kRvaGlobalFileSystem                    = GameBuild::Rva(0x01104AB0ull);
+const std::uintptr_t kRvaFileSystemGlobalProof              = GameBuild::Rva(0x00199D94ull);
+const std::uintptr_t kRvaMultiFileSystemFileExists          = GameBuild::Rva(0x00197A60ull);
 constexpr char kObjectDrmPrefix[]                                = "pcx64-w\\";
 
 
-constexpr std::uintptr_t kRvaTimeManagerGet          = 0x00401FD0ull;
-constexpr std::uintptr_t kRvaTimeManagerGetTimeMult  = 0x00405D30ull;
-constexpr std::uintptr_t kRvaTimeManagerSetTimeMult  = 0x00428C00ull;
-constexpr std::uintptr_t kRvaPauseGame               = 0x001FE3A0ull;
-constexpr std::uintptr_t kRvaIsPaused                = 0x001FCF00ull;
+const std::uintptr_t kRvaTimeManagerGet          = GameBuild::Rva(0x00401FD0ull);
+const std::uintptr_t kRvaTimeManagerGetTimeMult  = GameBuild::Rva(0x00405D30ull);
+const std::uintptr_t kRvaTimeManagerSetTimeMult  = GameBuild::Rva(0x00428C00ull);
+const std::uintptr_t kRvaPauseGame               = GameBuild::Rva(0x001FE3A0ull);
+const std::uintptr_t kRvaIsPaused                = GameBuild::Rva(0x001FCF00ull);
 
 
 
@@ -1422,29 +1393,29 @@ constexpr std::uintptr_t kRvaIsPaused                = 0x001FCF00ull;
 
 
 
-constexpr std::uintptr_t kRvaWeatherManagerPtr             = 0x02D58860ull;
-constexpr std::uintptr_t kRvaGlobalWeatherPtr              = 0x02D588B8ull;
+const std::uintptr_t kRvaWeatherManagerPtr             = GameBuild::Rva(0x02D58860ull);
+const std::uintptr_t kRvaGlobalWeatherPtr              = GameBuild::Rva(0x02D588B8ull);
 
-constexpr std::uintptr_t kRvaWeatherSnowIndex              = 0x02D588C0ull;
-constexpr std::uintptr_t kRvaWeatherRainIndex              = 0x02D588C4ull;
-constexpr std::uintptr_t kRvaWeatherFogIndex               = 0x02D588C8ull;
-constexpr std::uintptr_t kRvaWeatherColdIndex              = 0x02D588CCull;
-constexpr std::uintptr_t kRvaTimeOfDayNightIndex           = 0x02D588D0ull;
-constexpr std::uintptr_t kRvaTimeOfDayDawnIndex            = 0x02D588D4ull;
-constexpr std::uintptr_t kRvaTimeOfDayDayIndex             = 0x02D588D8ull;
-constexpr std::uintptr_t kRvaTimeOfDayDuskIndex            = 0x02D588DCull;
-constexpr std::uintptr_t kRvaWeatherManagerCreate          = 0x00487200ull;
-constexpr std::uintptr_t kRvaGlobalWeatherTypeCountProof   = 0x0048C320ull;
-constexpr std::uintptr_t kRvaGlobalTimeOfDayCountProof     = 0x0048C300ull;
-constexpr std::uintptr_t kRvaWeatherCatalogNameResolveProof= 0x0048DFF0ull;
-constexpr std::uintptr_t kRvaWeatherActivateTimeOfDay      = 0x004859F0ull;
-
-
+const std::uintptr_t kRvaWeatherSnowIndex              = GameBuild::Rva(0x02D588C0ull);
+const std::uintptr_t kRvaWeatherRainIndex              = GameBuild::Rva(0x02D588C4ull);
+const std::uintptr_t kRvaWeatherFogIndex               = GameBuild::Rva(0x02D588C8ull);
+const std::uintptr_t kRvaWeatherColdIndex              = GameBuild::Rva(0x02D588CCull);
+const std::uintptr_t kRvaTimeOfDayNightIndex           = GameBuild::Rva(0x02D588D0ull);
+const std::uintptr_t kRvaTimeOfDayDawnIndex            = GameBuild::Rva(0x02D588D4ull);
+const std::uintptr_t kRvaTimeOfDayDayIndex             = GameBuild::Rva(0x02D588D8ull);
+const std::uintptr_t kRvaTimeOfDayDuskIndex            = GameBuild::Rva(0x02D588DCull);
+const std::uintptr_t kRvaWeatherManagerCreate          = GameBuild::Rva(0x00487200ull);
+const std::uintptr_t kRvaGlobalWeatherTypeCountProof   = GameBuild::Rva(0x0048C320ull);
+const std::uintptr_t kRvaGlobalTimeOfDayCountProof     = GameBuild::Rva(0x0048C300ull);
+const std::uintptr_t kRvaWeatherCatalogNameResolveProof= GameBuild::Rva(0x0048DFF0ull);
+const std::uintptr_t kRvaWeatherActivateTimeOfDay      = GameBuild::Rva(0x004859F0ull);
 
 
-constexpr std::uintptr_t kRvaWeatherActivateType           = 0x00485A70ull;
-constexpr std::uintptr_t kRvaWeatherDeactivateType         = 0x00487460ull;
-constexpr std::uintptr_t kRvaWeatherSetIntensity           = 0x004998C0ull;
+
+
+const std::uintptr_t kRvaWeatherActivateType           = GameBuild::Rva(0x00485A70ull);
+const std::uintptr_t kRvaWeatherDeactivateType         = GameBuild::Rva(0x00487460ull);
+const std::uintptr_t kRvaWeatherSetIntensity           = GameBuild::Rva(0x004998C0ull);
 constexpr std::ptrdiff_t kWeatherTypesSizeOffset           = 0x00;
 constexpr std::ptrdiff_t kWeatherTypesDataOffset           = 0x08;
 constexpr std::ptrdiff_t kWeatherTimeOfDayOffset           = 0x10;
@@ -1457,37 +1428,37 @@ constexpr std::size_t kGlobalTimeOfDayTypeStride           = 0x08;
 constexpr unsigned int kMaxWeatherCatalogEntries           = 64;
 
 
-constexpr std::uintptr_t kRvaScaleformManagerGet     = 0x0014A590ull;
-constexpr std::uintptr_t kRvaScaleformResetLayers    = 0x009EF120ull;
+const std::uintptr_t kRvaScaleformManagerGet     = GameBuild::Rva(0x0014A590ull);
+const std::uintptr_t kRvaScaleformResetLayers    = GameBuild::Rva(0x009EF120ull);
 constexpr int kUiLayerCount = 16;
 constexpr std::uint32_t kTrainerUiDisableReason = 0x80000000u;
 
 
-constexpr std::uintptr_t kRvaCameraManagerGetPtr     = 0x0014E6C0ull;
-constexpr std::uintptr_t kRvaCameraGetActiveComponent = 0x0014A740ull;
+const std::uintptr_t kRvaCameraManagerGetPtr     = GameBuild::Rva(0x0014E6C0ull);
+const std::uintptr_t kRvaCameraGetActiveComponent = GameBuild::Rva(0x0014A740ull);
 
 
 
 
-constexpr std::uintptr_t kRvaCameraCopy               = 0x0013E1F0ull;
+const std::uintptr_t kRvaCameraCopy               = GameBuild::Rva(0x0013E1F0ull);
 
 
 
 
-constexpr std::uintptr_t kRvaLensDoEdgeBlurAndDoF     = 0x008832B0ull;
+const std::uintptr_t kRvaLensDoEdgeBlurAndDoF     = GameBuild::Rva(0x008832B0ull);
 
 
 
-constexpr std::uintptr_t kRvaCameraPublishCurrentCallsite = 0x0014204Eull;
-constexpr std::uintptr_t kRvaCameraPublishRenderCallsite  = 0x00142070ull;
-constexpr std::uintptr_t kRvaCameraPublishCurrentReturn   = 0x00142060ull;
-constexpr std::uintptr_t kRvaCameraPublishRenderReturn    = 0x0014207Dull;
+const std::uintptr_t kRvaCameraPublishCurrentCallsite = GameBuild::Rva(0x0014204Eull);
+const std::uintptr_t kRvaCameraPublishRenderCallsite  = GameBuild::Rva(0x00142070ull);
+const std::uintptr_t kRvaCameraPublishCurrentReturn   = GameBuild::Rva(0x00142060ull);
+const std::uintptr_t kRvaCameraPublishRenderReturn    = GameBuild::Rva(0x0014207Dull);
 
-constexpr std::uintptr_t kRvaScreenCameraPublishCallsite = 0x0087B7C2ull;
-constexpr std::uintptr_t kRvaScreenCameraPublishReturn   = 0x0087B7D1ull;
+const std::uintptr_t kRvaScreenCameraPublishCallsite = GameBuild::Rva(0x0087B7C2ull);
+const std::uintptr_t kRvaScreenCameraPublishReturn   = GameBuild::Rva(0x0087B7D1ull);
 
 
-constexpr std::uintptr_t kRvaPlayerCameraKeyCallsite       = 0x00745AB6ull;
+const std::uintptr_t kRvaPlayerCameraKeyCallsite       = GameBuild::Rva(0x00745AB6ull);
 constexpr std::ptrdiff_t kPlayerCameraComponentKeyOffset   = 0x3258;
 
 
@@ -1550,7 +1521,7 @@ constexpr std::ptrdiff_t kCameraShakeSlotFlagsOffset = 0xD8;
 
 
 
-constexpr std::uintptr_t kRvaGameStateMenuingBuildMenuStack = 0x00583400ull;
+const std::uintptr_t kRvaGameStateMenuingBuildMenuStack = GameBuild::Rva(0x00583400ull);
 constexpr std::ptrdiff_t kGameStateMenuingStackTypeOffset = 0x98;
 constexpr int kMenuStackPressStart = 0;
 constexpr int kMenuStackMainMenu = 1;
@@ -1559,7 +1530,7 @@ constexpr int kMenuStateMainMenu = 6;
 
 
 
-constexpr std::uintptr_t kRvaUiMenuStateLegalProcess = 0x0093EDA0ull;
+const std::uintptr_t kRvaUiMenuStateLegalProcess = GameBuild::Rva(0x0093EDA0ull);
 constexpr std::ptrdiff_t kUiMenuStateLegalTimerOffset = 0x150;
 
 constexpr float kPi = 3.14159265358979323846f;
@@ -1691,6 +1662,9 @@ constexpr std::uint8_t kNetManagerGetSig[] =
     {0x48,0x8B,0x05,0xA9,0xA3,0x80,0x02,0xC3};
 constexpr std::uint8_t kNetManagerIsLoadLevelPendingSig[] =
     {0x0F,0xB6,0x81,0x58,0x04,0x00,0x00,0xC3};
+// (v1.1.0) GOG's build: its NetManager has the flag at +0x448 (the framework only calls the game's function)
+constexpr std::uint8_t kNetManagerIsLoadLevelPendingSigGog[] =
+    {0x0F,0xB6,0x81,0x48,0x04,0x00,0x00,0xC3};
 constexpr std::uint8_t kNetManagerLoadLevelSig[] = {
     0x48,0x8B,0xC4,0x48,0x89,0x58,0x08,0x48,0x89,0x68,0x10,
     0x48,0x89,0x70,0x18,0x57,0x48,0x81,0xEC,0x60,0x01,0x00,0x00
@@ -1843,6 +1817,17 @@ constexpr std::uint8_t kGetPlayerPersistentDataSig[] = {
 constexpr std::uint8_t kGetSkillPointStateSig[] = {
     0x48,0x83,0xEC,0x28,0xE8,0xE7,0x2C,0x00,0x00,0x48,0x85,0xC0,0x74,0x0C,
     0x48,0x8B,0x80,0x58,0x62,0x00,0x00,0x48,0x83,0xC4,0x28,0xC3
+};
+// (v1.1.0) GOG's build: PlayerPersistentData keeps the skill-point state at +0x61D0 (the accessor is called, not read
+// past); the state itself is laid out alike (its +0x44 count among the 21 places each build reads it)
+constexpr std::uint8_t kGetSkillPointStateSigGog[] = {
+    0x48,0x83,0xEC,0x28,0xE8,0xA7,0x2C,0x00,0x00,0x48,0x85,0xC0,0x74,0x0C,
+    0x48,0x8B,0x80,0xD0,0x61,0x00,0x00,0x48,0x83,0xC4,0x28,0xC3
+};
+// (v1.1.0) EGS's build (2021): at +0x6260 (the state laid out alike: 19 loads, 4 +0x44 reads, as Steam's)
+constexpr std::uint8_t kGetSkillPointStateSigEgs[] = {
+    0x48,0x83,0xEC,0x28,0xE8,0xE7,0x2C,0x00,0x00,0x48,0x85,0xC0,0x74,0x0C,
+    0x48,0x8B,0x80,0x60,0x62,0x00,0x00,0x48,0x83,0xC4,0x28,0xC3
 };
 constexpr std::uint8_t kPlayerPersistentGiveTraitSig[] = {
     0x40,0x55,0x56,0x41,0x54,0x41,0x55,0x41,0x56,0x48,0x83,0xEC,0x30,
@@ -2033,14 +2018,12 @@ constexpr std::uint8_t kPlayerPhysicsProcessSig[] = {
 constexpr std::uint8_t kPlayerPhysicsGetVelocityProofSig[] = {
     0x40,0x53,0x48,0x83,0xEC,0x70,0x48,0x8B,0x01,0x48,0x8B,0xDA,0x4C,0x8B,0x88,0xF0,0x00,0x00,0x00,0x41,0x0F,0x28,0x41,0x20
 };
-constexpr std::array<std::array<std::uint8_t, 5>, 6> kFlyMarkupDetectionCallSigs = {{
-    {{0xE8,0x9B,0x18,0xEE,0xFF}},
-    {{0xE8,0x1B,0x18,0xEE,0xFF}},
-    {{0xE8,0xA0,0x17,0xEE,0xFF}},
-    {{0xE8,0x32,0x17,0xEE,0xFF}},
-    {{0xE8,0x1B,0x17,0xEE,0xFF}},
-    {{0xE8,0xB2,0x16,0xEE,0xFF}}
-}};
+// mov [rsp+18h], r8; mov [rsp+10h], rdx; push rbp/rbx/rsi/rdi; lea rbp, [rsp-658h]; sub rsp, 758h;
+// mov rbx, [rcx+8] (the owner Instance); mov rsi, rcx
+constexpr std::uint8_t kMarkupDetectionCoreSig[] = {
+    0x4C,0x89,0x44,0x24,0x18,0x48,0x89,0x54,0x24,0x10,0x55,0x53,0x56,0x57,0x48,0x8D,0xAC,0x24,0xA8,0xF9,0xFF,0xFF,
+    0x48,0x81,0xEC,0x58,0x07,0x00,0x00,0x48,0x8B,0x59,0x08,0x48,0x8B,0xF1
+};
 constexpr std::uint8_t kMarkupRuntimePolylineProofSig[] = {
     0x48,0x8B,0x43,0x40,0x48,0xFF,0xC7,0x48,0x03,0xFF,0xF6,0x43,0x54,0x01,
     0x48,0x8B,0x68,0x60,0x0F,0x28,0x44,0xFD,0x00,0x66,0x0F,0x7F,0x06
@@ -2193,6 +2176,20 @@ constexpr std::uint8_t kCardSystemGetSig[] = {
 };
 constexpr std::uint8_t kCardInitializeDatabaseSig[] = {
     0x48,0x89,0x5C,0x24,0x18,0x57,0x48,0x83,0xEC,0x30,0x48,0x8B,0xF9,0xE8,0xCE,0x0E,0xE3,0xFF
+};
+// (v1.1.0) GOG's build: TRXCardSystem::InitializeDatabase builds the card database locally and at once (no online
+// services: Steam's asks them and waits, +0x322 "initializing", with the cooldown below between attempts; GOG's has no
+// cooldown, its callers call it directly). Checked up to its mov byte [rcx+0x321], 1 (the database ready: the flag
+// read here). The card system's layout is Steam's (its fields read here used alike in both builds' card code).
+constexpr std::uint8_t kCardInitializeDatabaseSigGog[] = {
+    0x48,0x89,0x5C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xEC,0x20,0x48,0x8B,0xD9,
+    0xC6,0x81,0x7C,0x04,0x00,0x00,0x00,0xC6,0x81,0x21,0x03,0x00,0x00,0x01
+};
+// (v1.1.0) EGS's build (2021): the same online initialization as Steam's (its +0x322 "initializing", the cooldown at
+// +0x480), with a larger frame: its prologue, up to the call (the card system's layout used alike in both builds' code)
+constexpr std::uint8_t kCardInitializeDatabaseSigEgs[] = {
+    0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x57,0x48,0x83,0xEC,0x50,
+    0x33,0xFF,0x48,0x8B,0xF1,0x8B,0xEF,0x89,0x7C,0x24,0x68
 };
 constexpr std::uint8_t kCardDatabaseInitOnCooldownSig[] = {
     0x8B,0x91,0x80,0x04,0x00,0x00,0x85,0xD2,0x74,0x28,0x8B,0x05,0x7C,0xD0,0x6F,0x02
@@ -2516,6 +2513,7 @@ using MarkerMatrixToRotationFn = void(__fastcall*)(float*, const void*);
 using MarkupGetSegmentExtentsFn = bool(__fastcall*)(void*, int, Vec4*, Vec4*);
 using MarkupGetSegmentPointFn = Vec4*(__fastcall*)(void*, Vec4*, int);
 using MarkupDetectionClearTargetFn = void(__fastcall*)(void*, int, bool);
+using MarkupDetectionCoreFn = bool(__fastcall*)(void* component, void* output, const void* params);
 using PlayerPhysicsProcessFn = void(__fastcall*)(void*, const Vec4*, float);
 using InstanceManagerTryToGetFn = void*(__fastcall*)(std::uint64_t);
 using InstanceSetPositionFn = void(__fastcall*)(void*, const Vec4*);
@@ -2647,7 +2645,6 @@ ClothSwitchConfigFn g_clothSwitchConfig = nullptr;
 ClothStateSimulateFn g_originalClothStateSimulate = nullptr;
 using ClothFinishJobsFn = void(__fastcall*)();
 ClothFinishJobsFn g_originalClothFinishJobs = nullptr;
-std::atomic<bool> g_clothFinishJobsHookAvailable{false};
 // The game thread (the thread of Gameloop::DoTimeProcess), recorded every tick.
 std::atomic<DWORD> g_gameThreadId{0};
 CollisionSceneClientLineProbeFn g_collisionSceneClientLineProbe = nullptr;
@@ -2661,6 +2658,7 @@ MarkerMatrixToRotationFn g_markerMatrixToRotation = nullptr;
 MarkupGetSegmentExtentsFn g_markupGetSegmentExtents = nullptr;
 MarkupGetSegmentPointFn g_markupGetSegmentPoint = nullptr;
 MarkupDetectionClearTargetFn g_markupDetectionClearTarget = nullptr;
+MarkupDetectionCoreFn g_originalMarkupDetectionCore = nullptr;
 PlayerPhysicsProcessFn g_originalPlayerPhysicsProcess = nullptr;
 InstanceManagerTryToGetFn g_instanceManagerTryToGet = nullptr;
 InstanceSetPositionFn g_instanceSetPosition = nullptr;
@@ -3133,84 +3131,6 @@ std::unordered_map<ClothOriginalKey, Features::ClothStripGroupSettings, ClothOri
 
 std::atomic_bool g_clothLevelCollisionAvailable{false};
 std::atomic_bool g_clothLevelCollisionEnabled{false};
-std::array<std::atomic<std::uintptr_t>, kMaxClothLevelTargetStates> g_clothLevelTargetStates{};
-std::atomic<unsigned int> g_clothLevelTargetStateCount{0};
-std::atomic<std::uintptr_t> g_clothLevelPublishedPlayer{0};
-std::atomic<std::uintptr_t> g_clothLevelPublishedScene{0};
-std::atomic<unsigned int> g_clothLevelProbeEpoch{0};
-std::atomic<int> g_clothLevelProbeBudget{0};
-std::atomic<int> g_clothLevelRestProbeBudget{0};
-
-
-
-
-
-std::mutex g_clothLevelProbeMutex;
-std::uintptr_t g_clothLevelLastComponent = 0;
-int g_clothLevelLastStateCount = -1;
-
-
-
-
-
-
-struct ClothLevelSupportCacheSlot {
-    std::atomic<std::uintptr_t> state{0};
-    std::atomic<float> pointX{0.0f};
-    std::atomic<float> pointY{0.0f};
-    std::atomic<float> pointZ{0.0f};
-    std::atomic<float> normalX{0.0f};
-    std::atomic<float> normalY{0.0f};
-    std::atomic<float> normalZ{0.0f};
-    std::atomic<ULONGLONG> confirmedMs{0};
-};
-std::array<ClothLevelSupportCacheSlot, kMaxClothLevelTargetStates> g_clothLevelSupportCache{};
-
-
-
-
-
-
-struct ClothLevelDiagnosticSlot {
-    std::atomic<std::uint64_t> simulateCalls{0};
-    std::atomic<std::uint64_t> sampledKnots{0};
-    std::atomic<std::uint64_t> slowKnots{0};
-    std::atomic<std::uint64_t> supportProbeAttempts{0};
-    std::atomic<std::uint64_t> supportProbeRawHits{0};
-    std::atomic<std::uint64_t> supportPlaneAccepted{0};
-    std::atomic<std::uint64_t> recoveryProbeAttempts{0};
-    std::atomic<std::uint64_t> recoveryProbeRawHits{0};
-    std::atomic<std::uint64_t> recoveryPlaneAccepted{0};
-    std::atomic<std::uint64_t> supportContacts{0};
-    std::atomic<std::uint64_t> supportCorrections{0};
-    std::atomic<std::uint64_t> motionCandidates{0};
-    std::atomic<std::uint64_t> sweepAttempts{0};
-    std::atomic<std::uint64_t> sweepHits{0};
-    std::atomic<std::uint64_t> fallbackCandidates{0};
-    std::atomic<std::uint64_t> fallbackAttempts{0};
-    std::atomic<std::uint64_t> fallbackHits{0};
-    std::atomic<std::uint64_t> moveBudgetMisses{0};
-    std::atomic<std::uint64_t> restBudgetMisses{0};
-    std::atomic<std::uint64_t> noSampleCalls{0};
-    std::atomic<std::uint64_t> earlySkipCalls{0};
-    std::atomic<int> lastKnotCount{0};
-    std::atomic<int> lastSampleCount{0};
-    std::atomic<DWORD> lastThreadId{0};
-    std::atomic<float> lastAnchorX{0.0f};
-    std::atomic<float> lastAnchorY{0.0f};
-    std::atomic<float> lastAnchorZ{0.0f};
-    std::atomic<float> lastSupportX{0.0f};
-    std::atomic<float> lastSupportY{0.0f};
-    std::atomic<float> lastSupportZ{0.0f};
-    std::atomic<float> lastSupportNormalX{0.0f};
-    std::atomic<float> lastSupportNormalY{0.0f};
-    std::atomic<float> lastSupportNormalZ{0.0f};
-    std::atomic<float> lastMinSupportDistance{std::numeric_limits<float>::quiet_NaN()};
-};
-std::array<ClothLevelDiagnosticSlot, kMaxClothLevelTargetStates> g_clothLevelDiagnostics{};
-std::atomic_bool g_clothLevelDiagnosticsEnabled{false};
-std::atomic_bool g_clothLevelDiagnosticsManifestPending{false};
-std::atomic<ULONGLONG> g_clothLevelDiagnosticsLastFlushMs{0};
 
 
 struct NativeHairPhysicsGroup {
@@ -4684,13 +4604,13 @@ std::atomic<std::uint64_t> g_fastLoadingRendererRestoreWrites{0};
 
 
 
-constexpr std::uint64_t kFastLoadingPollSleepSites[] = {
-    0x0048187Eull, 
-    0x004253D3ull, 
-    0x0047EA1Bull, 
-    0x0043CCBAull, 
-    0x0047E96Eull, 
-    0x0047E955ull  
+const std::uint64_t kFastLoadingPollSleepSites[] = {
+    GameBuild::Rva(0x0048187Eull), 
+    GameBuild::Rva(0x004253D3ull), 
+    GameBuild::Rva(0x0047EA1Bull), 
+    GameBuild::Rva(0x0043CCBAull), 
+    GameBuild::Rva(0x0047E96Eull), 
+    GameBuild::Rva(0x0047E955ull)  
 };
 
 bool IsFastLoadingPollSleepSite(std::uint64_t callerRva) {
@@ -4707,7 +4627,7 @@ bool IsFastLoadingPollSleepSite(std::uint64_t callerRva) {
 // through it: 0.9.606's first log, 433 such sleeps of 10.5 ms in the 5.56 s load (4.56 s), the file system pumped once
 // each. During a fast load the sleep is a yield there, Sleep(0) (the loop as the game's; only its pumps more often):
 // the main menu's level 5.56 s -> 2.69 s (Sleep(1): 3.07 s).
-constexpr std::uint64_t kFastLoadingRequestWaitSleepSite = 0x0034B834ull;
+const std::uint64_t kFastLoadingRequestWaitSleepSite = GameBuild::Rva(0x0034B834ull);
 constexpr DWORD kFastLoadingRequestWaitSleepMs = 0;
 
 struct LoadingWaitRuntimeSite {
@@ -6459,10 +6379,10 @@ void __fastcall HookWidgetMovieDestroyed(void* widget, void* movie) {
 // (a baseline, lowered again if late ones do end), and the icon is shown only for the reloads above it: around the
 // game's ProcessTextureReloading the baseline is taken off the count and added back after (an atomic add each way,
 // so a reload that ends on a loader thread meanwhile is kept).
-constexpr std::uintptr_t kRvaReloadAllTextures = 0x0034A060ull;
+const std::uintptr_t kRvaReloadAllTextures = GameBuild::Rva(0x0034A060ull);
 constexpr std::uint8_t kReloadAllTexturesSig[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0x3D, 0x6B, 0x65, 0x75,
                                                   0x01, 0x48, 0x85, 0xFF, 0x0F, 0x84, 0x09, 0x01, 0x00, 0x00, 0x48, 0x8B};
-constexpr std::uintptr_t kRvaProcessTextureReloading = 0x00876E80ull;
+const std::uintptr_t kRvaProcessTextureReloading = GameBuild::Rva(0x00876E80ull);
 constexpr std::uint8_t kProcessTextureReloadingSig[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xF9, 0x48, 0x8B,
                                                         0x0D, 0x48, 0x97, 0x22, 0x01, 0xE8, 0xCB, 0x6B, 0xA7, 0xFF, 0x85,
                                                         0xC0, 0x0F, 0x84, 0x89, 0x00, 0x00, 0x00, 0x83, 0xBF, 0x10};
@@ -6554,9 +6474,9 @@ void __fastcall HookProcessTextureReloading(void* render) {
 // VR_Calibrate; it also pauses the sound groups and sets the world-pause byte, retail 0x2D57965, to 4) /
 // EndPauseGameWorld. A block left behind keeps the pause menu and the map from opening. Every block and unblock is
 // kept (the last 48, with its caller), and a block that lasts 15 s while the game plays (no load) is logged with them.
-constexpr std::uintptr_t kRvaPauseQueueInstance = 0x02D35B28ull;
-constexpr std::uintptr_t kRvaPauseQueueBlock = 0x003F8620ull, kRvaPauseQueueUnblock = 0x0042D8D0ull;
-constexpr std::uintptr_t kRvaWorldPauseByte = 0x02D57965ull;
+const std::uintptr_t kRvaPauseQueueInstance = GameBuild::Rva(0x02D35B28ull);
+const std::uintptr_t kRvaPauseQueueBlock = GameBuild::Rva(0x003F8620ull), kRvaPauseQueueUnblock = GameBuild::Rva(0x0042D8D0ull);
+const std::uintptr_t kRvaWorldPauseByte = GameBuild::Rva(0x02D57965ull);
 constexpr std::uint8_t kPauseQueueBlockSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48,
                                                 0x83, 0xEC, 0x30, 0x48, 0x8B, 0xF9, 0x48, 0x89, 0x54, 0x24, 0x20, 0x48};
 constexpr std::uint8_t kPauseQueueUnblockSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B,
@@ -6697,7 +6617,7 @@ void ProcessPauseBlockWatchGameThread() {
 // (v0.9.481) TAB (the map) or Escape (the pause menu) in play that opens no menu within 1.5 s: the menu state, the
 // pause queue (PauseQueue::Process, TR2 0x440070: +0 the pause requests, +0x10 the blocks, +0x20 paused) and the
 // world-pause byte, logged (up to 6 times, 20 s apart).
-constexpr std::uintptr_t kRvaMenuStateManager = 0x02E1E758ull;   // UiMenuStateManager* (as the Cutscene Viewer's)
+const std::uintptr_t kRvaMenuStateManager = GameBuild::Rva(0x02E1E758ull);   // UiMenuStateManager* (as the Cutscene Viewer's)
 constexpr std::ptrdiff_t kMenuCurrentState = 0xA28, kMenuNextState = 0xA2C;
 // (v0.9.482) The pause menu and the map open from _ProcessPauseModeChanges (TR2 0x4B0E50, retail 0x480C10), which reads
 // the pause and map buttons from the player's ControllerComponent input (+0x2B0: +0x3AB4 pause, +0x3B34 map, bit 2)
@@ -6804,18 +6724,18 @@ bool GameWindowInFront();
 // it) that has opened no menu 0.2 s later, with every gate the game checks after the buttons allowing it, opens it as
 // the game does (UiMenuStateManager::SetState(0x60 the map / 0x2E the pause menu, -1)); the chain the game followed is
 // logged each time (the first 12), to show which link failed.
-constexpr std::uintptr_t kRvaProcessPauseModeChanges = 0x00480BF0ull;
+const std::uintptr_t kRvaProcessPauseModeChanges = GameBuild::Rva(0x00480BF0ull);
 constexpr std::uint8_t kProcessPauseModeChangesSig[] = {0x40, 0x53, 0x56, 0x41, 0x54, 0x48, 0x83, 0xEC, 0x40, 0x83, 0x3D, 0xD4,
                                                         0x6C, 0x8D, 0x02, 0x00, 0x48, 0x89, 0x6C, 0x24, 0x68, 0x4C, 0x89, 0x6C};
-constexpr std::uintptr_t kRvaNetManagerBase = 0x02D8BB50ull, kRvaNetPlayerInfoManager = 0x02D8BB78ull;
-constexpr std::uintptr_t kRvaGetNetPlayerInfo = 0x00581BB0ull;
+const std::uintptr_t kRvaNetManagerBase = GameBuild::Rva(0x02D8BB50ull), kRvaNetPlayerInfoManager = GameBuild::Rva(0x02D8BB78ull);
+const std::uintptr_t kRvaGetNetPlayerInfo = GameBuild::Rva(0x00581BB0ull);
 constexpr std::uint8_t kGetNetPlayerInfoSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x7C, 0x24, 0x10, 0x48, 0x8B, 0x81, 0x30, 0x03, 0x00};
-constexpr std::uintptr_t kRvaIsWipeStartingOrOn = 0x00326CA0ull;
+const std::uintptr_t kRvaIsWipeStartingOrOn = GameBuild::Rva(0x00326CA0ull);
 constexpr std::uint8_t kIsWipeStartingOrOnSig[] = {0x48, 0x63, 0xC1, 0x48, 0x8D, 0x0D, 0x06, 0x3B, 0x75, 0x01, 0x48, 0x03, 0xC0, 0xF3, 0x0F, 0x10};
-constexpr std::uintptr_t kRvaMenuSetState = 0x008C2D70ull;   // UiMenuStateManager::SetState(const MENU_STATE&, float)
+const std::uintptr_t kRvaMenuSetState = GameBuild::Rva(0x008C2D70ull);   // UiMenuStateManager::SetState(const MENU_STATE&, float)
 constexpr std::uint8_t kMenuSetStateSig[] = {0x48, 0x83, 0xEC, 0x48, 0x4C, 0x8D, 0x4C, 0x24};
-constexpr std::uintptr_t kRvaControllerComponentId = 0x01101D1Cull, kRvaHealthComponentId = 0x01101D10ull;
-constexpr std::uintptr_t kRvaInstancePoolForPause = 0x024EEAD0ull;
+const std::uintptr_t kRvaControllerComponentId = GameBuild::Rva(0x01101D1Cull), kRvaHealthComponentId = GameBuild::Rva(0x01101D10ull);
+const std::uintptr_t kRvaInstancePoolForPause = GameBuild::Rva(0x024EEAD0ull);
 constexpr int kMenuStatePause = 0x2E, kMenuStateMap = 0x60;
 using ProcessPauseModeChangesFn = void(__fastcall*)();
 ProcessPauseModeChangesFn g_originalProcessPauseModeChanges = nullptr;
@@ -7273,7 +7193,7 @@ bool __fastcall HookInteractIsAllowedToUseProfile(void* component, void* profile
 // when it says yes. The campsite profiles were only learned in IsAllowedToUseProfile (when Lara tries to use the
 // campsite), so with Allow campsites near enemies the prompt still came up disabled near a campsite until then: the
 // prompt now learns them itself from its Instance (an object named like a campsite).
-constexpr std::uintptr_t kRvaInteractPromptProcess = 0x0064C980ull;   // _InteractPromptProcess
+const std::uintptr_t kRvaInteractPromptProcess = GameBuild::Rva(0x0064C980ull);   // _InteractPromptProcess
 constexpr std::uint8_t kInteractPromptProcessSig[] = {
     0x48, 0x85, 0xC9, 0x0F, 0x84, 0x2B, 0x02, 0x00, 0x00, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B
 };
@@ -7326,7 +7246,7 @@ std::uintptr_t __fastcall HookInteractPromptProcess(void* info, void* instance, 
 // The "UNSAFE TO CAMP / Base camps cannot be used when enemies are nearby." card is a level script's
 // UI_DisplayNotification node (its data at node +0x20: title string ID +0x18, text +0x1A; local strings 1691 / 1692)
 // sent through PackageAndSendUINotification -> Player::QueueNotification. With the option on, that one is left out.
-constexpr std::uintptr_t kRvaDisplayNotificationSend = 0x007B3610ull;   // UI_DisplayNotification::PackageAndSendUINotification
+const std::uintptr_t kRvaDisplayNotificationSend = GameBuild::Rva(0x007B3610ull);   // UI_DisplayNotification::PackageAndSendUINotification
 constexpr std::uint8_t kDisplayNotificationSendSig[] = {0x48, 0x85, 0xD2, 0x0F, 0x84, 0x9E, 0x04, 0x00, 0x00, 0x48,
                                                         0x89, 0x54, 0x24, 0x10, 0x55, 0x56, 0x41, 0x57, 0x48, 0x8D};
 constexpr std::int16_t kUnsafeToCampTitle = 1691;
@@ -7365,7 +7285,7 @@ void __fastcall HookDisplayNotificationSend(void* node, void* player) {
 // DisplayTutorial(manager, step, tutorial, ...): the tutorial's data at +0x10 has its title string ID at +0x0C and
 // its text at +0x0E, read by UiWidgetTutorial::PlayTutorial). Answering "not shown" (false) is the game's own path
 // for a tutorial that can't be displayed: the step sends its output and the script carries on.
-constexpr std::uintptr_t kRvaDisplayTutorial = 0x008B2A10ull;   // MissionObjectiveManager::DisplayTutorial
+const std::uintptr_t kRvaDisplayTutorial = GameBuild::Rva(0x008B2A10ull);   // MissionObjectiveManager::DisplayTutorial
 constexpr std::uint8_t kDisplayTutorialSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x48,
                                                 0x89, 0x74, 0x24, 0x20, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56,
                                                 0x41, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x80, 0xBC, 0x24, 0x90, 0x00,
@@ -7425,10 +7345,10 @@ bool __fastcall HookDisplayTutorial(void* manager, void* step, void* tutorial, s
 // DLCSystem::DisplayDLCMessageIfNeeded (TR2 0x57E2E0) shows nothing in this build (retail: PlayerProfile::
 // DLCPackNotifyHasBeenShown / SetDLCPackNotifyShown at 0x54BB00 / 0x54BB0F, then the pack's gift, no message call):
 // no other DLC message.
-constexpr std::uintptr_t kRvaShowTutorial = 0x007BBF80ull;   // GameTutorialStep::ShowTutorial
+const std::uintptr_t kRvaShowTutorial = GameBuild::Rva(0x007BBF80ull);   // GameTutorialStep::ShowTutorial
 constexpr std::uint8_t kShowTutorialSig[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x48, 0x8D, 0x6C, 0x24, 0xC1, 0x48, 0x81, 0xEC,
                                              0x98, 0x00, 0x00, 0x00, 0x48, 0x83, 0x79, 0x60, 0x00, 0x41, 0x0F, 0xB6, 0xD8};
-constexpr std::uintptr_t kRvaCardOutputData = 0x00720CC0ull;   // ActionGraphNode::OutputData
+const std::uintptr_t kRvaCardOutputData = GameBuild::Rva(0x00720CC0ull);   // ActionGraphNode::OutputData
 constexpr std::uint8_t kCardOutputDataSig[] = {0x4C, 0x8B, 0xDC, 0x41, 0x54, 0x41, 0x55, 0x41, 0x57, 0x48, 0x83, 0xEC,
                                                0x50, 0x0F, 0xB6, 0x41, 0x1B};
 using ShowTutorialFn = void(__fastcall*)(void*, void*, bool);
@@ -7508,16 +7428,23 @@ void __fastcall HookShowTutorial(void* step, void* player, bool force) {
 // 0x18, objectives, the online cards 0x16 / 0x17 / 0x1C, and the script node UI_DisplayNotification its data's). A
 // dropped one is freed with its own deleting destructor (vtable 0xDCABB8 slot 0 = 0x9711F0, checked) and -1 returned:
 // the game's own answer when there is no notification widget (the callers keep it as the notice's ID).
-constexpr std::uintptr_t kRvaPlayerQueueNotification = 0x008455A0ull;
+const std::uintptr_t kRvaPlayerQueueNotification = GameBuild::Rva(0x008455A0ull);
 constexpr std::uint8_t kPlayerQueueNotificationSig[] = {
     0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48,
     0x83, 0xEC, 0x20, 0x33, 0xDB, 0x45, 0x0F, 0xB6, 0xF0, 0x83, 0x7A, 0x58, 0x1B, 0x48, 0x8B, 0xF2};
-constexpr std::uintptr_t kRvaDisplayPayloadVtable = 0x00DCABB8ull;
-constexpr std::uintptr_t kRvaDisplayPayloadDelete = 0x009711F0ull;   // DisplayPayload's deleting destructor
+const std::uintptr_t kRvaDisplayPayloadVtable = GameBuild::Rva(0x00DCABB8ull);
+const std::uintptr_t kRvaDisplayPayloadDelete = GameBuild::Rva(0x009711F0ull);   // DisplayPayload's deleting destructor
 constexpr std::uint8_t kDisplayPayloadDeleteSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83,
                                                      0xEC, 0x20, 0x80, 0x79, 0x5D, 0x00};
 constexpr int kPayloadBasecampDiscovered = 0x0F;
 constexpr int kPayloadTombNotice = 0x10;   // tomb discovered / side tomb nearby
+// (v1.1.1) The level scripts' notices (UI_DisplayNotification nodes: type 6, the node data's icon and strings; the
+// salvage tools' pickups are type 6 too, so these are told by their icon and text): "MAP UPDATED!" and "Monolith
+// discovered!" (icon "Monolith", a monolith read) and "ALLY NEARBY" (icon "Objective", update3's locals.bin string
+// 5374; compared in the game's text language, and in English). A dropped notice plays no sound either: its sound
+// (DisplayPayload +0x40) is played by UiWidgetNotifications::DisplayNotification (TR2 0x1409C3BFB) when it shows it.
+constexpr int kPayloadScriptNotice = 0x06;
+constexpr int kAllyNearbyString = 5374;
 using PlayerQueueNotificationFn = int(__fastcall*)(void*, void*, bool);
 using DisplayPayloadDeleteFn = void*(__fastcall*)(void*, unsigned int);
 PlayerQueueNotificationFn g_originalPlayerQueueNotification = nullptr;
@@ -7551,11 +7478,21 @@ bool ReadNoticeInfo(const void* payload, NoticeInfo& out) {
     return true;
 }
 
+bool HiddenScriptNotice(const NoticeInfo& info) {
+    if (info.type != kPayloadScriptNotice) return false;
+    if (std::strcmp(info.icon, "Monolith") == 0) return true;
+    if (std::strcmp(info.icon, "Objective") != 0 || !info.title[0]) return false;
+    if (std::strcmp(info.title, "ALLY NEARBY") == 0) return true;
+    // (the title as read: at most sizeof(title) - 1 bytes)
+    const std::string ally = ViewerText::GameText(kAllyNearbyString).substr(0, sizeof(info.title) - 1);
+    return !ally.empty() && ally == info.title;
+}
+
 int __fastcall HookPlayerQueueNotification(void* player, void* payload, bool flag) {
     if (payload && g_hideHints.load(std::memory_order_relaxed)) {
         NoticeInfo info;
         if (ReadNoticeInfo(payload, info)) {
-            if (info.type == kPayloadBasecampDiscovered || info.type == kPayloadTombNotice) {
+            if (info.type == kPayloadBasecampDiscovered || info.type == kPayloadTombNotice || HiddenScriptNotice(info)) {
                 static int logged = 0;
                 if (logged++ < 24)
                     Log::Detailf("Gameplay: a notification left out (type 0x%X, icon \"%s\", \"%s\")", info.type, info.icon,
@@ -7587,11 +7524,11 @@ int __fastcall HookPlayerQueueNotification(void* player, void* payload, bool fla
 // event 0x56305088 instead (retail 0x63BE1A..0x63BE37; TR2 0x1406728EA) and her state control draws it. From those calls,
 // with the option on and nothing in her hands, that call is left out (all it does then is the event, and +0x358, set
 // already since a weapon was chosen).
-constexpr std::uintptr_t kRvaInventoryIsAnyWeaponReady = 0x00602070ull;
+const std::uintptr_t kRvaInventoryIsAnyWeaponReady = GameBuild::Rva(0x00602070ull);
 constexpr std::uint8_t kInventoryIsAnyWeaponReadySig[] = {
     0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x48, 0x89, 0x7C, 0x24,
     0x18, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x81, 0xA0, 0x03, 0x00, 0x00};
-constexpr std::uintptr_t kRvaCycleChosenCalls[] = {0x005C77C3ull, 0x005C7961ull, 0x005C7A0Aull, 0x005C7B71ull};
+const std::uintptr_t kRvaCycleChosenCalls[] = {GameBuild::Rva(0x005C77C3ull), GameBuild::Rva(0x005C7961ull), GameBuild::Rva(0x005C7A0Aull), GameBuild::Rva(0x005C7B71ull)};
 using InventoryIsAnyWeaponReadyFn = bool(__fastcall*)(void*);
 InventoryIsAnyWeaponReadyFn g_inventoryIsAnyWeaponReady = nullptr;
 InventorySetUIChosenWeaponFn g_originalSetUIChosenWeaponHooked = nullptr;
@@ -7732,12 +7669,9 @@ struct DualScopedSection {
 void UpdateCurrentWeaponClassGameThread();
 void UpdateHolsteredWeaponClassesGameThread();   // (v0.9.602)
 
-void DiscardDeferredClothLevelCollisions();
-
 void __fastcall HookGameloopDoTimeProcess() {
     g_gameThreadId.store(GetCurrentThreadId(), std::memory_order_relaxed);
     StallSampler::GameTickBeat();
-    DiscardDeferredClothLevelCollisions();  // anything a skipped FinishJobs left is stale now
     const bool hitchProbe = DualHitchProbeEnabled();
     g_dualTickProbe = hitchProbe;
     g_dualTickSectionCount = 0;
@@ -7831,6 +7765,7 @@ void __fastcall HookGameloopDoTimeProcess() {
         GlowColor::TickGameThread();   // (v0.9.472, contributed) a lit glowstick takes a new colour / brightness
         LaraFM::TickGameThread();   // (v0.9.491) the radio's place and the game's pause for the music
         SteamSaveCache::TickGameThread();   // (v0.9.473) the main menu's missed save data read again
+        HairGround::TickGameThread();   // (v1.1.14) the ground under the hair, probed
     }
 
 
@@ -7919,8 +7854,7 @@ void __fastcall HookGameloopDoTimeProcess() {
             ProcessClothWaterGameThread();
         }
         if (g_clothLevelCollisionAvailable.load(std::memory_order_relaxed) &&
-            (g_clothLevelCollisionEnabled.load(std::memory_order_relaxed) ||
-             g_clothLevelTargetStateCount.load(std::memory_order_relaxed) != 0)) {
+            g_clothLevelCollisionEnabled.load(std::memory_order_relaxed)) {
             ProcessClothLevelCollisionGameThread();
         }
     }
@@ -7976,7 +7910,7 @@ void __fastcall HookGameloopDoTimeProcess() {
 // screen wipe's delay (+0x350, s) and the reload's (+0x354, s). The dying agent (and its Instance, +0x10, with its
 // handle) is remembered here; while an outfit switch is in progress and that Instance is still the player's (same
 // handle), +0x358 is set to the clock every tick: the fade and the reload wait, and the outfit's respawn comes first.
-constexpr std::uintptr_t kRvaGameClockMs = 0x02D5796Cull;
+const std::uintptr_t kRvaGameClockMs = GameBuild::Rva(0x02D5796Cull);
 constexpr std::ptrdiff_t kDeathStartMsOffset = 0x358, kAgentInstanceOffset = 0x10;
 std::atomic<void*> g_deathAgent{nullptr};
 void* g_deathAgentInstance = nullptr;
@@ -14109,7 +14043,7 @@ bool TryCallCameraControllerHandleTeleport(void* controller) {
         const std::uintptr_t fnAddress = reinterpret_cast<std::uintptr_t>(fn);
         const std::uintptr_t gameBase = GameBuild::Base();
         if (!gameBase || fnAddress < gameBase ||
-            fnAddress >= gameBase + GameBuild::kSupportedImageSize)
+            fnAddress >= gameBase + GameBuild::ImageSize())
             return false;
         fn(controller);
         return true;
@@ -14162,6 +14096,38 @@ int StopCameraShakesForOutfitSwitch(const char* phase, bool stop, std::uint32_t*
     return playing;
 }
 
+// The camera controllers on a camera component's stacks, each once: its base element's, then every stack's elements'.
+// ((v1.1.18) from ResetNativeCameraForOutfitSwitchGameThread, for Fly mode through walls too.)
+template <class F>
+void ForEachCameraStackController(void* component, F&& f) {
+    if (!component) return;
+    auto* bytes = reinterpret_cast<std::uint8_t*>(component);
+    std::array<void*, 64> seen{};
+    std::size_t seenCount = 0;
+    auto visit = [&](void* controller) {
+        if (!controller) return;
+        for (std::size_t i = 0; i < seenCount; ++i)
+            if (seen[i] == controller) return;
+        if (seenCount < seen.size()) seen[seenCount++] = controller;
+        f(controller);
+    };
+    if (IsReadableRange(bytes + kCameraBaseStackElementOffset + kCameraStackElementControllerOffset, sizeof(void*)))
+        visit(*reinterpret_cast<void**>(bytes + kCameraBaseStackElementOffset + kCameraStackElementControllerOffset));
+    for (const std::ptrdiff_t stackOffset : kCameraStackOffsets) {
+        auto* stack = bytes + stackOffset;
+        if (!IsReadableRange(stack, 0x10)) continue;
+        const unsigned int size = *reinterpret_cast<const unsigned int*>(stack + kCameraStackSizeOffset);
+        const unsigned int capacity = *reinterpret_cast<const unsigned int*>(stack + kCameraStackCapacityOffset);
+        auto* data = *reinterpret_cast<std::uint8_t* const*>(stack + kCameraStackDataOffset);
+        if (size == 0) continue;
+        if (!data || size > capacity || size > kMaxCameraStackElementsForReset) continue;
+        if (!IsReadableRange(data, static_cast<std::size_t>(size) * kCameraStackElementStride)) continue;
+        for (unsigned int i = 0; i < size; ++i)
+            visit(*reinterpret_cast<void**>(data + static_cast<std::size_t>(i) * kCameraStackElementStride +
+                                            kCameraStackElementControllerOffset));
+    }
+}
+
 bool ResetNativeCameraForOutfitSwitchGameThread(const char* phase) {
     
     
@@ -14176,54 +14142,10 @@ bool ResetNativeCameraForOutfitSwitchGameThread(const char* phase) {
         return false;
     }
 
-    std::array<void*, 64> seen{};
-    std::size_t seenCount = 0;
     unsigned int resetCount = 0;
-
-    const auto resetController = [&](void* controller) {
-        if (!controller) return;
-        for (std::size_t i = 0; i < seenCount; ++i) {
-            if (seen[i] == controller) return;
-        }
-        if (seenCount < seen.size()) seen[seenCount++] = controller;
+    ForEachCameraStackController(component, [&](void* controller) {
         if (TryCallCameraControllerHandleTeleport(controller)) ++resetCount;
-    };
-
-    auto* bytes = reinterpret_cast<std::uint8_t*>(component);
-
-    
-    if (IsReadableRange(bytes + kCameraBaseStackElementOffset +
-                            kCameraStackElementControllerOffset,
-                        sizeof(void*))) {
-        void* controller = *reinterpret_cast<void**>(
-            bytes + kCameraBaseStackElementOffset + kCameraStackElementControllerOffset);
-        resetController(controller);
-    }
-
-    for (const std::ptrdiff_t stackOffset : kCameraStackOffsets) {
-        auto* stack = bytes + stackOffset;
-        if (!IsReadableRange(stack, 0x10)) continue;
-
-        const unsigned int size = *reinterpret_cast<const unsigned int*>(
-            stack + kCameraStackSizeOffset);
-        const unsigned int capacity = *reinterpret_cast<const unsigned int*>(
-            stack + kCameraStackCapacityOffset);
-        auto* data = *reinterpret_cast<std::uint8_t* const*>(
-            stack + kCameraStackDataOffset);
-        if (size == 0) continue;
-        if (!data || size > capacity || size > kMaxCameraStackElementsForReset) continue;
-
-        const std::size_t bytesNeeded =
-            static_cast<std::size_t>(size) * kCameraStackElementStride;
-        if (!IsReadableRange(data, bytesNeeded)) continue;
-
-        for (unsigned int i = 0; i < size; ++i) {
-            void* controller = *reinterpret_cast<void**>(
-                data + static_cast<std::size_t>(i) * kCameraStackElementStride +
-                kCameraStackElementControllerOffset);
-            resetController(controller);
-        }
-    }
+    });
 
     
     
@@ -17825,9 +17747,9 @@ void ProcessWeaponsGameThread() {
 // and when +0xAC is set EventSystem::SendEvent(GlobalEnum +0xAC, the player's instance, 0x20, {4, null, +0xB0}, 0)
 // (0x7F9710, at 0x457718; EventSystem::s_instance 0x2E1ACE8); the resources spent, XP and a sound (left out here). The
 // grid's check mark ("Complete") is the crafted trait owned; it lists a recipe once its known-trait requirement is.
-constexpr std::uintptr_t kRvaCraftedRecipeEquipment = 0x00457492ull;   // cmp dword ptr [rsi+60h],5
-constexpr std::uintptr_t kRvaSendEventByEnum = 0x007F9710ull;
-constexpr std::uintptr_t kRvaEventSystemInstancePtr = 0x02E1ACE8ull;
+const std::uintptr_t kRvaCraftedRecipeEquipment = GameBuild::Rva(0x00457492ull);   // cmp dword ptr [rsi+60h],5
+const std::uintptr_t kRvaSendEventByEnum = GameBuild::Rva(0x007F9710ull);
+const std::uintptr_t kRvaEventSystemInstancePtr = GameBuild::Rva(0x02E1ACE8ull);
 constexpr std::size_t kCraftingRecipeStride = 0xC0;
 constexpr std::ptrdiff_t kGlobalCraftingRecipeCount = 0x00, kGlobalCraftingRecipes = 0x08;
 constexpr std::ptrdiff_t kRecipeNameId = 0x00, kRecipeDescriptionId = 0x02, kRecipeIconType = 0x10, kRecipeSortOrder = 0x38,
@@ -17842,16 +17764,17 @@ struct CraftedRecipeCheck {
     std::uint8_t bytes[8];
     std::size_t size;
     const char* what;
+    std::uint8_t other[8];   // (v1.1.0) another build's same instruction (its register), when not empty
 };
 const CraftedRecipeCheck kCraftedRecipeChecks[] = {
-    {0x004574ADull, {0x0F, 0xB7, 0x56, 0x68}, 4, "typeData +0x68 object"},
-    {0x00457500ull, {0x0F, 0xB6, 0x46, 0x6A}, 4, "typeData +0x6A flag"},
-    {0x0045752Eull, {0x0F, 0xB7, 0x5E, 0x74}, 4, "typeData +0x74 trait removed"},
-    {0x00457650ull, {0x0F, 0xB7, 0x9E, 0xA8, 0x00, 0x00, 0x00}, 7, "+0xA8 craftedTrait"},
-    {0x00457674ull, {0x41, 0x3B, 0x58, 0x20}, 4, "PlayerTraits +0x20 count"},
-    {0x004576BAull, {0x8B, 0x96, 0xAC, 0x00, 0x00, 0x00}, 6, "+0xAC event"},
-    {0x004576DFull, {0x8B, 0x8E, 0xB0, 0x00, 0x00, 0x00}, 6, "+0xB0 event value"},
-    {0x00457711ull, {0xC7, 0x45, 0xF7, 0x04, 0x00, 0x00, 0x00}, 7, "the event's data type 4"},
+    {GameBuild::Rva(0x004574ADull), {0x0F, 0xB7, 0x56, 0x68}, 4, "typeData +0x68 object", {0x0F, 0xB7, 0x46, 0x68}},   // (EGS: into eax)
+    {GameBuild::Rva(0x00457500ull), {0x0F, 0xB6, 0x46, 0x6A}, 4, "typeData +0x6A flag"},
+    {GameBuild::Rva(0x0045752Eull), {0x0F, 0xB7, 0x5E, 0x74}, 4, "typeData +0x74 trait removed"},
+    {GameBuild::Rva(0x00457650ull), {0x0F, 0xB7, 0x9E, 0xA8, 0x00, 0x00, 0x00}, 7, "+0xA8 craftedTrait"},
+    {GameBuild::Rva(0x00457674ull), {0x41, 0x3B, 0x58, 0x20}, 4, "PlayerTraits +0x20 count"},
+    {GameBuild::Rva(0x004576BAull), {0x8B, 0x96, 0xAC, 0x00, 0x00, 0x00}, 6, "+0xAC event"},
+    {GameBuild::Rva(0x004576DFull), {0x8B, 0x8E, 0xB0, 0x00, 0x00, 0x00}, 6, "+0xB0 event value"},
+    {GameBuild::Rva(0x00457711ull), {0xC7, 0x45, 0xF7, 0x04, 0x00, 0x00, 0x00}, 7, "the event's data type 4"},
 };
 struct CraftedRecipeCall {
     std::uintptr_t rva;
@@ -17859,12 +17782,12 @@ struct CraftedRecipeCall {
     std::uintptr_t target;
 };
 const CraftedRecipeCall kCraftedRecipeCalls[] = {
-    {0x00457518ull, 1, 5, kRvaInventoryLoadItem},
-    {0x0045755Full, 1, 5, kRvaPlayerPersistentRemoveTrait},
-    {0x004576B5ull, 1, 5, kRvaPlayerPersistentGiveTrait},
-    {0x00457718ull, 1, 5, kRvaSendEventByEnum},
-    {0x00457649ull, 3, 7, kRvaPlayerTraitsSingletonPtr},
-    {0x004576F9ull, 3, 7, kRvaEventSystemInstancePtr},
+    {GameBuild::Rva(0x00457518ull), 1, 5, kRvaInventoryLoadItem},
+    {GameBuild::Rva(0x0045755Full), 1, 5, kRvaPlayerPersistentRemoveTrait},
+    {GameBuild::Rva(0x004576B5ull), 1, 5, kRvaPlayerPersistentGiveTrait},
+    {GameBuild::Rva(0x00457718ull), 1, 5, kRvaSendEventByEnum},
+    {GameBuild::Rva(0x00457649ull), 3, 7, kRvaPlayerTraitsSingletonPtr},
+    {GameBuild::Rva(0x004576F9ull), 3, 7, kRvaEventSystemInstancePtr},
 };
 
 using SendEventByEnumFn = void(__fastcall*)(void* system, const std::uint32_t* eventEnum, void* instance, int size, void* data,
@@ -17876,12 +17799,12 @@ SendEventByEnumFn g_sendEventByEnum = nullptr;
 // InventoryComponent::DeleteItem(id) (retail 0x5C89F0, TR2 0x1405FEE50) removes the primary instance first, then
 // Item::Clear with ItemActionType 2, delete (0x5C8A9E), so its instances are destroyed, then EraseItem: what the
 // campsite's crafting preview does with the item it loaded.
-constexpr std::uintptr_t kRvaInventoryDeleteItem = 0x005C89F0ull;
+const std::uintptr_t kRvaInventoryDeleteItem = GameBuild::Rva(0x005C89F0ull);
 constexpr std::uint8_t kInventoryDeleteItemSig[] = {0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x83,
                                                     0xB9, 0xC8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xF1, 0x8B, 0xFA};
-constexpr std::uintptr_t kRvaInventoryDeleteItemAction = 0x005C8A9Eull;   // mov r8d,2 (ItemActionType: delete)
+const std::uintptr_t kRvaInventoryDeleteItemAction = GameBuild::Rva(0x005C8A9Eull);   // mov r8d,2 (ItemActionType: delete)
 constexpr std::uint8_t kInventoryDeleteItemActionSig[] = {0x41, 0xB8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xD6, 0xE8};
-constexpr std::uintptr_t kRvaItemClear = 0x005BE6D0ull, kRvaInventoryRemoveInstance = 0x00629190ull;
+const std::uintptr_t kRvaItemClear = GameBuild::Rva(0x005BE6D0ull), kRvaInventoryRemoveInstance = GameBuild::Rva(0x00629190ull);
 using InventoryDeleteItemFn = void(__fastcall*)(void* inventory, std::uint32_t id);
 InventoryDeleteItemFn g_inventoryDeleteItem = nullptr;
 // (v0.9.600) A trait's kind. PlayerTraits::GetTrait(i) (retail 0x44D5A0) is [0x2D574A0] +0x28 + i * 0x1C0; its +8 is 2
@@ -17897,8 +17820,8 @@ InventoryDeleteItemFn g_inventoryDeleteItem = nullptr;
 // trans_Rebreather (138), trans_Lockpick (139), trans_AscenderPull (121), ... are transient traits. An item may also give
 // transient traits while Lara owns it (InventoryMemberComponent::SetOwnerInstance -> EnableTransientTraits, retail
 // 0x639C7E -> 0x5D2C20: the item data's +0x248 list, +0x250 count; by its state +0x268 / +0x270).
-constexpr std::uintptr_t kRvaTryToGetCapabilities = 0x001DB5A0ull, kRvaCapabilitiesAddTrait = 0x005AEB60ull,
-                         kRvaCapabilitiesRemoveTrait = 0x0062B020ull;
+const std::uintptr_t kRvaTryToGetCapabilities = GameBuild::Rva(0x001DB5A0ull), kRvaCapabilitiesAddTrait = GameBuild::Rva(0x005AEB60ull),
+                         kRvaCapabilitiesRemoveTrait = GameBuild::Rva(0x0062B020ull);
 constexpr std::ptrdiff_t kPlayerTraitKindOffset = 0x08, kCapabilitiesTraitBits = 0x2D8;
 constexpr int kPlayerTraitKindTransient = 2;
 using TryToGetCapabilitiesFn = void*(__fastcall*)(void* instance);
@@ -18853,7 +18776,8 @@ bool ApplyCardCommandGameThread(void* system, std::uint64_t packedCommand) {
 }
 
 bool TryStartCardDatabaseInitializationGameThread(void* system) {
-    if (!system || !g_cardInitializeDatabase || !g_cardDatabaseInitOnCooldown) return false;
+    // (v1.1.0: no cooldown in GOG's build, its database made at once)
+    if (!system || !g_cardInitializeDatabase || (kRvaCardDatabaseInitOnCooldown && !g_cardDatabaseInitOnCooldown)) return false;
     auto* bytes = reinterpret_cast<std::uint8_t*>(system);
     if (!IsReadableRange(bytes + kCardSystemInitDbOffset, 2)) return false;
 
@@ -18867,7 +18791,7 @@ bool TryStartCardDatabaseInitializationGameThread(void* system) {
 
     
     
-    if (g_cardDatabaseInitOnCooldown(system)) return false;
+    if (g_cardDatabaseInitOnCooldown && g_cardDatabaseInitOnCooldown(system)) return false;
 
     g_cardInitializeDatabase(system);
     g_cardRuntimeStatus.store(CardRuntimeStatus::InitializingDatabase, std::memory_order_release);
@@ -19384,7 +19308,7 @@ void ProcessPlayerDrawGroupsGameThread() {
 // count 0xFFFF clamped to the type's max (its max map entry, else 100), the bank's entry made when missing
 // (HashMap::operator[]) and the bank's net data marked dirty; it returns at once when the count is already there. Ten
 // times a second (a crafting's cost is back within 0.1 s).
-constexpr std::uintptr_t kRvaInventorySetAmmoCount = 0x00636DC0ull;
+const std::uintptr_t kRvaInventorySetAmmoCount = GameBuild::Rva(0x00636DC0ull);
 constexpr std::uint8_t kInventorySetAmmoCountSig[] = {
     0x48, 0x89, 0x5C, 0x24, 0x20, 0x55, 0x56, 0x41, 0x55, 0x41, 0x56, 0x41,
     0x57, 0x48, 0x83, 0xEC, 0x30, 0x33, 0xF6, 0x45, 0x0F, 0xB6, 0xE9, 0x89};
@@ -19529,8 +19453,8 @@ void ProcessInventoryCheatsGameThread() {
 // bytes at 0x11B715 (mov rax,[rax+8] / xor r8d,r8d / mov dl,1 / mov ecx,[rax+50h] / call Release2 / jmp 0x11B731) go to
 // a stub that does the same but skips the call when the zone is null (there is nothing left to release); the rest of
 // ReleaseGraph (the slot, the graph data's count, the root's destructor) runs as before. A skip is counted and logged.
-constexpr std::uintptr_t kRvaReleaseGraphZoneRelease = 0x0011B715ull;
-constexpr std::uintptr_t kRvaReleaseGraphAfter       = 0x0011B731ull;   // (Release2: kRvaObjectZoneRelease2, its check above)
+const std::uintptr_t kRvaReleaseGraphZoneRelease = GameBuild::Rva(0x0011B715ull);
+const std::uintptr_t kRvaReleaseGraphAfter       = GameBuild::Rva(0x0011B731ull);   // (Release2: kRvaObjectZoneRelease2, its check above)
 constexpr std::uint8_t kReleaseGraphZoneReleaseSig[] = {
     0x48,0x8B,0x40,0x08, 0x45,0x33,0xC0, 0xB2,0x01, 0x8B,0x48,0x50, 0xE8,0x4A,0xBC,0x12,0x00, 0xEB,0x09
 };
@@ -19603,8 +19527,8 @@ void ReportReleaseGraphNullZoneGameThread() {
 // 0x343B70; ...; call [rdi+8]), and one of them was null. A null receiver cannot be told anything: the loop's first 17
 // bytes (0x345AC0, its back edge's target, to the call's end 0x345AD1) go to a stub that does the same but goes on to
 // the next receiver (0x345AED: lea r15, [r15+8]; sub r12, 1; jne) when the entry is null. A skip is counted and logged.
-constexpr std::uintptr_t kRvaLoadPausedReceiverLoop = 0x00345AC0ull, kRvaLoadPausedAfterCall = 0x00345AD1ull,
-                         kRvaLoadPausedNextReceiver = 0x00345AEDull, kRvaLoadPausedReceiverId = 0x00343B70ull;
+const std::uintptr_t kRvaLoadPausedReceiverLoop = GameBuild::Rva(0x00345AC0ull), kRvaLoadPausedAfterCall = GameBuild::Rva(0x00345AD1ull),
+                         kRvaLoadPausedNextReceiver = GameBuild::Rva(0x00345AEDull), kRvaLoadPausedReceiverId = GameBuild::Rva(0x00343B70ull);
 // mov rsi,[r15]; mov rcx,r14; mov rbx,[r14]; mov rdi,[rsi]; call 0x343B70
 constexpr std::uint8_t kLoadPausedReceiverLoopSig[] = {0x49, 0x8B, 0x37, 0x49, 0x8B, 0xCE, 0x49, 0x8B, 0x1E,
                                                        0x48, 0x8B, 0x3E, 0xE8, 0x9F, 0xE0, 0xFF, 0xFF};
@@ -19858,7 +19782,7 @@ bool ResolveWeatherCatalogGameThread(WeatherCatalogRuntime& out,
 // SetWeatherStreamLayersActive), which the precipitation override uses. A level entry also runs
 // SkydomeController::ResetSkydome (TR2 0x663690, retail 0x62CEB0; GameStatePlaying::OnEnter), which picks the sky of
 // the player's unit again from its active stream layers: it now runs right after a time of day change too (logged).
-constexpr std::uintptr_t kRvaResetSkydome = 0x0062CEB0ull;
+const std::uintptr_t kRvaResetSkydome = GameBuild::Rva(0x0062CEB0ull);
 constexpr std::uint8_t kResetSkydomeSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20,
                                              0x33, 0xDB, 0x40, 0x32, 0xFF, 0x90, 0x48, 0x85, 0xDB, 0x75};
 
@@ -20212,6 +20136,8 @@ void ProcessWeatherGameThread() {
             std::clamp(g_timeOfDayOverrideValue.load(std::memory_order_relaxed),
                        0, 3);
         const int desired = CanonicalTimeOfDayIndex(catalog, logical);
+        // (v1.1.10) the level's own time of day: a unit left without a lighting layer for the tab's may take that one's
+        const int levelOwn = g_originalTimeOfDayValid ? static_cast<int>(g_originalTimeOfDay) : -1;
         if (desired >= 0 &&
             *(manager + kWeatherTimeOfDayOffset) !=
                 static_cast<std::uint8_t>(desired)) {
@@ -20219,10 +20145,12 @@ void ProcessWeatherGameThread() {
             g_weatherActivateTimeOfDay(manager, desired);
             RefreshSkydomeAfterTimeOfDay(desired);   // (v0.9.486)
             // (v0.9.520: its lighting and effects layers too; v0.9.521: nothing while loading, matched after it)
-            Cutscenes::SwitchTimeOfDayLayers(desired, "the Weather tab");
+            Cutscenes::SwitchTimeOfDayLayers(desired, "the Weather tab", levelOwn);
             (void)before;
         } else if (desired >= 0 && Cutscenes::TimeOfDayLayersDue()) {
-            Cutscenes::SwitchTimeOfDayLayers(desired, "after the load");   // (v0.9.521)
+            Cutscenes::SwitchTimeOfDayLayers(desired, "after the load", levelOwn);   // (v0.9.521)
+        } else if (desired >= 0) {
+            Cutscenes::MatchNewUnitsTimeOfDay(desired, levelOwn);   // (v1.1.10) units streamed in during play
         }
     }
 
@@ -20420,298 +20348,6 @@ void WriteClothSettings(std::uint8_t* group, const Features::ClothStripGroupSett
     *(group + kClothGroupDynamicHairOffset) = v.collideWithDynamicHair ? 1 : 0;
 }
 
-void ClearClothLevelSupportCache() {
-    for (auto& cache : g_clothLevelSupportCache) {
-        cache.state.store(0, std::memory_order_release);
-        cache.confirmedMs.store(0, std::memory_order_relaxed);
-    }
-}
-
-void StoreClothLevelSupportCache(unsigned int index, void* state,
-                                 const Vec4& point, const Vec4& normal) {
-    if (!state || index >= g_clothLevelSupportCache.size()) return;
-    auto& cache = g_clothLevelSupportCache[index];
-    cache.state.store(0, std::memory_order_release);
-    cache.pointX.store(point.x, std::memory_order_relaxed);
-    cache.pointY.store(point.y, std::memory_order_relaxed);
-    cache.pointZ.store(point.z, std::memory_order_relaxed);
-    cache.normalX.store(normal.x, std::memory_order_relaxed);
-    cache.normalY.store(normal.y, std::memory_order_relaxed);
-    cache.normalZ.store(normal.z, std::memory_order_relaxed);
-    cache.confirmedMs.store(GetTickCount64(), std::memory_order_relaxed);
-    cache.state.store(reinterpret_cast<std::uintptr_t>(state), std::memory_order_release);
-}
-
-bool LoadClothLevelSupportCache(unsigned int index, void* state,
-                                Vec4& point, Vec4& normal) {
-    if (!state || index >= g_clothLevelSupportCache.size()) return false;
-    auto& cache = g_clothLevelSupportCache[index];
-    const auto expected = reinterpret_cast<std::uintptr_t>(state);
-    if (cache.state.load(std::memory_order_acquire) != expected) return false;
-    const ULONGLONG confirmedMs = cache.confirmedMs.load(std::memory_order_relaxed);
-    const ULONGLONG nowMs = GetTickCount64();
-    if (!confirmedMs || nowMs < confirmedMs ||
-        nowMs - confirmedMs > kClothLevelSupportCacheLifetimeMs)
-        return false;
-
-    point = Vec4{
-        cache.pointX.load(std::memory_order_relaxed),
-        cache.pointY.load(std::memory_order_relaxed),
-        cache.pointZ.load(std::memory_order_relaxed),
-        1.0f};
-    normal = Vec4{
-        cache.normalX.load(std::memory_order_relaxed),
-        cache.normalY.load(std::memory_order_relaxed),
-        cache.normalZ.load(std::memory_order_relaxed),
-        0.0f};
-    return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z) &&
-           std::isfinite(normal.x) && std::isfinite(normal.y) &&
-           std::isfinite(normal.z) && std::fabs(normal.z) >= kClothLevelSupportNormalMinimumAbsZ;
-}
-
-void PublishClothLevelTargets(const std::uintptr_t* states, unsigned int count,
-                              void* player, void* scene) {
-    count = std::min<unsigned int>(count, kMaxClothLevelTargetStates);
-    
-    
-    g_clothLevelTargetStateCount.store(0, std::memory_order_release);
-    g_clothLevelPublishedScene.store(0, std::memory_order_release);
-    g_clothLevelPublishedPlayer.store(0, std::memory_order_release);
-    for (unsigned int i = 0; i < count; ++i)
-        g_clothLevelTargetStates[i].store(states[i], std::memory_order_relaxed);
-    for (unsigned int i = count; i < kMaxClothLevelTargetStates; ++i)
-        g_clothLevelTargetStates[i].store(0, std::memory_order_relaxed);
-    if (count && player && scene) {
-        g_clothLevelPublishedPlayer.store(
-            reinterpret_cast<std::uintptr_t>(player), std::memory_order_relaxed);
-        g_clothLevelPublishedScene.store(
-            reinterpret_cast<std::uintptr_t>(scene), std::memory_order_relaxed);
-        g_clothLevelTargetStateCount.store(count, std::memory_order_release);
-    }
-}
-
-void ClearClothLevelCollisionTracking() {
-    PublishClothLevelTargets(nullptr, 0, nullptr, nullptr);
-    ClearClothLevelSupportCache();
-    g_clothLevelProbeBudget.store(0, std::memory_order_relaxed);
-    g_clothLevelRestProbeBudget.store(0, std::memory_order_relaxed);
-    g_clothLevelLastComponent = 0;
-    g_clothLevelLastStateCount = -1;
-}
-
-int FindClothLevelTargetStateIndex(void* state) {
-    if (!state) return -1;
-    const std::uintptr_t value = reinterpret_cast<std::uintptr_t>(state);
-    const unsigned int count = g_clothLevelTargetStateCount.load(std::memory_order_acquire);
-    for (unsigned int i = 0; i < count; ++i) {
-        if (g_clothLevelTargetStates[i].load(std::memory_order_relaxed) == value)
-            return static_cast<int>(i);
-    }
-    return -1;
-}
-
-void ResetClothLevelDiagnostics() {
-    for (auto& d : g_clothLevelDiagnostics) {
-        d.simulateCalls.store(0, std::memory_order_relaxed);
-        d.sampledKnots.store(0, std::memory_order_relaxed);
-        d.slowKnots.store(0, std::memory_order_relaxed);
-        d.supportProbeAttempts.store(0, std::memory_order_relaxed);
-        d.supportProbeRawHits.store(0, std::memory_order_relaxed);
-        d.supportPlaneAccepted.store(0, std::memory_order_relaxed);
-        d.recoveryProbeAttempts.store(0, std::memory_order_relaxed);
-        d.recoveryProbeRawHits.store(0, std::memory_order_relaxed);
-        d.recoveryPlaneAccepted.store(0, std::memory_order_relaxed);
-        d.supportContacts.store(0, std::memory_order_relaxed);
-        d.supportCorrections.store(0, std::memory_order_relaxed);
-        d.motionCandidates.store(0, std::memory_order_relaxed);
-        d.sweepAttempts.store(0, std::memory_order_relaxed);
-        d.sweepHits.store(0, std::memory_order_relaxed);
-        d.fallbackCandidates.store(0, std::memory_order_relaxed);
-        d.fallbackAttempts.store(0, std::memory_order_relaxed);
-        d.fallbackHits.store(0, std::memory_order_relaxed);
-        d.moveBudgetMisses.store(0, std::memory_order_relaxed);
-        d.restBudgetMisses.store(0, std::memory_order_relaxed);
-        d.noSampleCalls.store(0, std::memory_order_relaxed);
-        d.earlySkipCalls.store(0, std::memory_order_relaxed);
-        d.lastKnotCount.store(0, std::memory_order_relaxed);
-        d.lastSampleCount.store(0, std::memory_order_relaxed);
-        d.lastThreadId.store(0, std::memory_order_relaxed);
-        d.lastAnchorX.store(0.0f, std::memory_order_relaxed);
-        d.lastAnchorY.store(0.0f, std::memory_order_relaxed);
-        d.lastAnchorZ.store(0.0f, std::memory_order_relaxed);
-        d.lastSupportX.store(0.0f, std::memory_order_relaxed);
-        d.lastSupportY.store(0.0f, std::memory_order_relaxed);
-        d.lastSupportZ.store(0.0f, std::memory_order_relaxed);
-        d.lastSupportNormalX.store(0.0f, std::memory_order_relaxed);
-        d.lastSupportNormalY.store(0.0f, std::memory_order_relaxed);
-        d.lastSupportNormalZ.store(0.0f, std::memory_order_relaxed);
-        d.lastMinSupportDistance.store(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed);
-    }
-    g_clothLevelDiagnosticsLastFlushMs.store(GetTickCount64(), std::memory_order_relaxed);
-}
-
-void FlushClothLevelDiagnosticsIfDue() {
-    if (!g_clothLevelDiagnosticsEnabled.load(std::memory_order_acquire)) return;
-    const ULONGLONG now = GetTickCount64();
-    const ULONGLONG last = g_clothLevelDiagnosticsLastFlushMs.load(std::memory_order_relaxed);
-    if (last && now - last < kClothLevelDiagnosticIntervalMs)
-        return;
-    g_clothLevelDiagnosticsLastFlushMs.store(now, std::memory_order_relaxed);
-
-    const unsigned int count = std::min<unsigned int>(
-        g_clothLevelTargetStateCount.load(std::memory_order_acquire),
-        kMaxClothLevelTargetStates);
-    Log::Detailf("ClothLevelDiag tick targets=%u", count);
-
-    for (unsigned int i = 0; i < count; ++i) {
-        auto& d = g_clothLevelDiagnostics[i];
-        const auto calls = d.simulateCalls.exchange(0, std::memory_order_relaxed);
-        const auto sampled = d.sampledKnots.exchange(0, std::memory_order_relaxed);
-        const auto slow = d.slowKnots.exchange(0, std::memory_order_relaxed);
-        const auto supportAttempts = d.supportProbeAttempts.exchange(0, std::memory_order_relaxed);
-        const auto supportRawHits = d.supportProbeRawHits.exchange(0, std::memory_order_relaxed);
-        const auto supportAccepted = d.supportPlaneAccepted.exchange(0, std::memory_order_relaxed);
-        const auto recoveryAttempts = d.recoveryProbeAttempts.exchange(0, std::memory_order_relaxed);
-        const auto recoveryRawHits = d.recoveryProbeRawHits.exchange(0, std::memory_order_relaxed);
-        const auto recoveryAccepted = d.recoveryPlaneAccepted.exchange(0, std::memory_order_relaxed);
-        const auto supportContacts = d.supportContacts.exchange(0, std::memory_order_relaxed);
-        const auto supportCorrections = d.supportCorrections.exchange(0, std::memory_order_relaxed);
-        const auto motionCandidates = d.motionCandidates.exchange(0, std::memory_order_relaxed);
-        const auto sweepAttempts = d.sweepAttempts.exchange(0, std::memory_order_relaxed);
-        const auto sweepHits = d.sweepHits.exchange(0, std::memory_order_relaxed);
-        const auto fallbackCandidates = d.fallbackCandidates.exchange(0, std::memory_order_relaxed);
-        const auto fallbackAttempts = d.fallbackAttempts.exchange(0, std::memory_order_relaxed);
-        const auto fallbackHits = d.fallbackHits.exchange(0, std::memory_order_relaxed);
-        const auto moveBudgetMisses = d.moveBudgetMisses.exchange(0, std::memory_order_relaxed);
-        const auto restBudgetMisses = d.restBudgetMisses.exchange(0, std::memory_order_relaxed);
-        const auto noSampleCalls = d.noSampleCalls.exchange(0, std::memory_order_relaxed);
-        const auto earlySkipCalls = d.earlySkipCalls.exchange(0, std::memory_order_relaxed);
-        const auto stateValue = g_clothLevelTargetStates[i].load(std::memory_order_relaxed);
-
-        Log::Detailf(
-            "ClothLevelDiag state[%u]=%p calls=%llu tid=%lu knot=%d lastSample=%d sampled=%llu slow=%llu "
-            "support=%llu/%llu/%llu recovery=%llu/%llu/%llu contacts=%llu corrected=%llu motion=%llu sweep=%llu/%llu "
-            "fallbackCand=%llu fallback=%llu/%llu budgetMiss(move=%llu rest=%llu) noSample=%llu earlySkip=%llu "
-            "anchor=(%.2f,%.2f,%.2f) floor=(%.2f,%.2f,%.2f) n=(%.3f,%.3f,%.3f) minDist=%.3f",
-            i, reinterpret_cast<void*>(stateValue),
-            static_cast<unsigned long long>(calls),
-            static_cast<unsigned long>(d.lastThreadId.load(std::memory_order_relaxed)),
-            d.lastKnotCount.load(std::memory_order_relaxed),
-            d.lastSampleCount.load(std::memory_order_relaxed),
-            static_cast<unsigned long long>(sampled),
-            static_cast<unsigned long long>(slow),
-            static_cast<unsigned long long>(supportAttempts),
-            static_cast<unsigned long long>(supportRawHits),
-            static_cast<unsigned long long>(supportAccepted),
-            static_cast<unsigned long long>(recoveryAttempts),
-            static_cast<unsigned long long>(recoveryRawHits),
-            static_cast<unsigned long long>(recoveryAccepted),
-            static_cast<unsigned long long>(supportContacts),
-            static_cast<unsigned long long>(supportCorrections),
-            static_cast<unsigned long long>(motionCandidates),
-            static_cast<unsigned long long>(sweepAttempts),
-            static_cast<unsigned long long>(sweepHits),
-            static_cast<unsigned long long>(fallbackCandidates),
-            static_cast<unsigned long long>(fallbackAttempts),
-            static_cast<unsigned long long>(fallbackHits),
-            static_cast<unsigned long long>(moveBudgetMisses),
-            static_cast<unsigned long long>(restBudgetMisses),
-            static_cast<unsigned long long>(noSampleCalls),
-            static_cast<unsigned long long>(earlySkipCalls),
-            d.lastAnchorX.load(std::memory_order_relaxed),
-            d.lastAnchorY.load(std::memory_order_relaxed),
-            d.lastAnchorZ.load(std::memory_order_relaxed),
-            d.lastSupportX.load(std::memory_order_relaxed),
-            d.lastSupportY.load(std::memory_order_relaxed),
-            d.lastSupportZ.load(std::memory_order_relaxed),
-            d.lastSupportNormalX.load(std::memory_order_relaxed),
-            d.lastSupportNormalY.load(std::memory_order_relaxed),
-            d.lastSupportNormalZ.load(std::memory_order_relaxed),
-            d.lastMinSupportDistance.load(std::memory_order_relaxed));
-    }
-}
-
-void LogClothLevelDiagnosticManifest(void* component, int stateCount, void** states) {
-    if (!g_clothLevelDiagnosticsEnabled.load(std::memory_order_acquire) ||
-        !component || !states)
-        return;
-
-    auto* componentBytes = reinterpret_cast<std::uint8_t*>(component);
-    const int currentConfig = *reinterpret_cast<const int*>(
-        componentBytes + kClothComponentCurrentConfigOffset);
-    auto* tune = *reinterpret_cast<std::uint8_t**>(
-        componentBytes + kClothComponentTuneOffset);
-    const unsigned int publishedCount = g_clothLevelTargetStateCount.load(std::memory_order_acquire);
-    Log::Detailf(
-        "ClothLevelDiag manifest component=%p config=%d componentStates=%d publishedTargets=%u",
-        component, currentConfig, stateCount, publishedCount);
-
-    const int shownStates = std::min<int>(stateCount, static_cast<int>(kMaxClothLevelTargetStates));
-    for (int i = 0; i < shownStates; ++i) {
-        void* state = states[i];
-        int knotCount = 0;
-        if (state) {
-            knotCount = *reinterpret_cast<const int*>(
-                reinterpret_cast<const std::uint8_t*>(state) + kClothStateKnotCountOffset);
-        }
-        Log::Detailf("ClothLevelDiag componentState[%d]=%p knotCount=%d", i, state, knotCount);
-    }
-
-    if (!tune) {
-        Log::Detail("ClothLevelDiag manifest: ClothTune is null");
-        return;
-    }
-    const unsigned int configCount = *reinterpret_cast<const unsigned int*>(
-        tune + kClothTuneConfigCountOffset);
-    const unsigned int totalGroupCount = *reinterpret_cast<const unsigned int*>(
-        tune + kClothTuneGroupCountOffset);
-    auto* configs = *reinterpret_cast<std::uint8_t**>(tune + kClothTuneConfigsOffset);
-    auto* groups = *reinterpret_cast<std::uint8_t**>(tune + kClothTuneGroupsOffset);
-    if (!configs || !groups || configCount == 0 || configCount > kMaxClothConfigs ||
-        totalGroupCount > kMaxClothGroups || currentConfig < 0 ||
-        static_cast<unsigned int>(currentConfig) >= configCount) {
-        Log::Writef(
-            "ClothLevelDiag manifest: invalid tune/config metadata configs=%u groups=%u config=%d",
-            configCount, totalGroupCount, currentConfig);
-        return;
-    }
-
-    auto* config = configs + static_cast<std::size_t>(currentConfig) * kClothConfigStride;
-    const unsigned int activeCount = *reinterpret_cast<const unsigned int*>(
-        config + kClothConfigGroupCountOffset);
-    auto* groupIndices = *reinterpret_cast<unsigned int**>(
-        config + kClothConfigGroupIndicesOffset);
-    Log::Detailf("ClothLevelDiag activeGroups=%u totalGroups=%u", activeCount, totalGroupCount);
-    if (activeCount > kMaxActiveClothGroups || (activeCount && !groupIndices)) return;
-
-    for (unsigned int active = 0; active < activeCount; ++active) {
-        const unsigned int groupIndex = groupIndices[active];
-        if (groupIndex >= totalGroupCount) continue;
-        auto* group = groups + static_cast<std::size_t>(groupIndex) * kClothGroupStride;
-        const unsigned int stripCount = *reinterpret_cast<const unsigned int*>(
-            group + kClothGroupStripCountOffset);
-        auto* stripIds = *reinterpret_cast<unsigned int**>(
-            group + kClothGroupStripIdsOffset);
-        char ids[512]{};
-        std::size_t used = 0;
-        const unsigned int shown = stripIds && stripCount <= 4096
-            ? std::min<unsigned int>(stripCount, 24) : 0;
-        for (unsigned int j = 0; j < shown && used + 24 < sizeof(ids); ++j) {
-            const int written = std::snprintf(
-                ids + used, sizeof(ids) - used, "%s%u", j ? "," : "", stripIds[j]);
-            if (written <= 0) break;
-            used += std::min<std::size_t>(static_cast<std::size_t>(written), sizeof(ids) - used - 1);
-        }
-        Log::Detailf(
-            "ClothLevelDiag group active=%u groupIndex=%u stripCount=%u stripIds=[%s]%s",
-            active, groupIndex, stripCount, ids, stripCount > shown ? "..." : "");
-    }
-}
-
-// Probe time of the current game tick (QueryPerformanceCounter ticks), the cap's hits for the log.
-std::atomic<std::int64_t> g_clothLevelProbeTimeUsed{0};
-std::atomic<std::uint32_t> g_clothLevelProbesThisTick{0};
-std::atomic<std::uint32_t> g_clothLevelProbesSkippedThisTick{0};
 std::int64_t ClothLevelQpcFrequency() {
     static const std::int64_t frequency = [] {
         LARGE_INTEGER f{};
@@ -20719,71 +20355,6 @@ std::int64_t ClothLevelQpcFrequency() {
         return f.QuadPart ? f.QuadPart : 1;
     }();
     return frequency;
-}
-
-void ResetClothLevelProbeTimeBudget() {
-    const std::uint32_t skipped = g_clothLevelProbesSkippedThisTick.exchange(0, std::memory_order_relaxed);
-    const std::uint32_t probes = g_clothLevelProbesThisTick.exchange(0, std::memory_order_relaxed);
-    const std::int64_t used = g_clothLevelProbeTimeUsed.exchange(0, std::memory_order_relaxed);
-    static ULONGLONG lastLogMs = 0;
-    static std::uint32_t cappedTicks = 0;
-    if (skipped) ++cappedTicks;
-    const ULONGLONG now = GetTickCount64();
-    if (cappedTicks && now - lastLogMs >= 5000ull) {
-        lastLogMs = now;
-        Log::Detailf("Cloth level collision: probe time cap (%.1f ms per tick) reached in %u tick(s) of the last 5 s "
-                    "(last tick: %u probes in %.2f ms, %u skipped)",
-                    kClothLevelProbeTimeBudgetMs, cappedTicks, probes,
-                    static_cast<double>(used) * 1000.0 / static_cast<double>(ClothLevelQpcFrequency()), skipped);
-        cappedTicks = 0;
-    }
-}
-
-bool ClothLevelProbeTimeLeft() {
-    const std::int64_t cap = static_cast<std::int64_t>(kClothLevelProbeTimeBudgetMs / 1000.0 *
-                                                       static_cast<double>(ClothLevelQpcFrequency()));
-    if (g_clothLevelProbeTimeUsed.load(std::memory_order_relaxed) < cap) return true;
-    g_clothLevelProbesSkippedThisTick.fetch_add(1, std::memory_order_relaxed);
-    return false;
-}
-
-bool ClaimClothLevelProbeBudget() {
-    int budget = g_clothLevelProbeBudget.load(std::memory_order_relaxed);
-    while (budget > 0) {
-        if (g_clothLevelProbeBudget.compare_exchange_weak(
-                budget, budget - 1, std::memory_order_relaxed, std::memory_order_relaxed))
-            return true;
-    }
-    return false;
-}
-
-bool ClaimClothLevelRestProbeBudget() {
-    int budget = g_clothLevelRestProbeBudget.load(std::memory_order_relaxed);
-    while (budget > 0) {
-        if (g_clothLevelRestProbeBudget.compare_exchange_weak(
-                budget, budget - 1, std::memory_order_relaxed, std::memory_order_relaxed))
-            return true;
-    }
-    return false;
-}
-
-bool NormalizeClothLevelNormal(Vec4& n, const Vec4& movement) {
-    const float lengthSq = n.x * n.x + n.y * n.y + n.z * n.z;
-    if (!(lengthSq > 0.0001f) || !std::isfinite(lengthSq)) return false;
-    const float invLength = 1.0f / std::sqrt(lengthSq);
-    n.x *= invLength;
-    n.y *= invLength;
-    n.z *= invLength;
-    n.w = 0.0f;
-    
-    
-    
-    if (n.x * movement.x + n.y * movement.y + n.z * movement.z > 0.0f) {
-        n.x = -n.x;
-        n.y = -n.y;
-        n.z = -n.z;
-    }
-    return true;
 }
 
 void ApplyLiveCapsuleOverridesForClothState(void* state) {
@@ -20826,16 +20397,6 @@ void ApplyLiveCapsuleOverridesForClothState(void* state) {
             slot.segment.load(std::memory_order_relaxed);
     }
 }
-
-struct ClothLevelKnotSample {
-    unsigned int index{};
-    Vec4 oldPosition{};
-};
-void ApplyClothLevelCollision(void* state, int targetStateIndex, const ClothLevelKnotSample* samples,
-                              unsigned int sampleCount, ClothLevelDiagnosticSlot* diagnostic,
-                              std::uintptr_t sceneValue, std::uintptr_t playerValue, std::uint8_t* knots);
-void DeferClothLevelCollision(void* state, int targetStateIndex, const ClothLevelKnotSample* samples,
-                              unsigned int sampleCount);
 
 // Cloth cost for the log (v0.9.300): the game's own simulation time per tick, so a slow frame can be told apart from
 // the level probes. ClothState +0x64 iterations x +0x68 sub-steps, +0x48 the time the call simulates (split evenly
@@ -20952,695 +20513,17 @@ void TimedClothStateSimulate(void* state) {
 void __fastcall HookClothStateSimulate(void* state) {
     if (!g_originalClothStateSimulate) return;
     ApplyLiveCapsuleOverridesForClothState(state);
-    const int targetStateIndex = FindClothLevelTargetStateIndex(state);
-    if (!g_clothLevelCollisionEnabled.load(std::memory_order_relaxed) ||
-        !g_collisionSceneClientLineProbe || targetStateIndex < 0) {
-        TimedClothStateSimulate(state);
+    // (v1.1.17) the level inside the cloth's own solver (cloth_level.h): the spheres near this state among its collision
+    // primitives for the call; (v1.1.18) the only way (the correction after the solve removed)
+    if (g_clothLevelCollisionEnabled.load(std::memory_order_relaxed)) {
+        ClothLevel::Simulate(state, &TimedClothStateSimulate);
         return;
     }
-    ClothLevelDiagnosticSlot* diagnostic =
-        g_clothLevelDiagnosticsEnabled.load(std::memory_order_relaxed)
-            ? &g_clothLevelDiagnostics[static_cast<unsigned int>(targetStateIndex)]
-            : nullptr;
-    if (diagnostic) {
-        diagnostic->simulateCalls.fetch_add(1, std::memory_order_relaxed);
-        diagnostic->lastThreadId.store(GetCurrentThreadId(), std::memory_order_relaxed);
-    }
-
-    const std::uintptr_t sceneValue =
-        g_clothLevelPublishedScene.load(std::memory_order_acquire);
-    const std::uintptr_t playerValue =
-        g_clothLevelPublishedPlayer.load(std::memory_order_relaxed);
-    if (!sceneValue || !playerValue) {
-        if (diagnostic) diagnostic->earlySkipCalls.fetch_add(1, std::memory_order_relaxed);
-        TimedClothStateSimulate(state);
-        return;
-    }
-
-    auto* stateBytes = reinterpret_cast<std::uint8_t*>(state);
-    auto* knots = *reinterpret_cast<std::uint8_t**>(
-        stateBytes + kClothStateKnotStatesOffset);
-    const int knotCount = *reinterpret_cast<const int*>(
-        stateBytes + kClothStateKnotCountOffset);
-    if (diagnostic) diagnostic->lastKnotCount.store(knotCount, std::memory_order_relaxed);
-    if (!knots || knotCount <= 0 || knotCount > kMaxClothLevelKnotCount) {
-        if (diagnostic) diagnostic->earlySkipCalls.fetch_add(1, std::memory_order_relaxed);
-        TimedClothStateSimulate(state);
-        return;
-    }
-
-    
-    
-    
-    
-    
-    
-    thread_local std::array<ClothLevelKnotSample, kMaxClothLevelProbesPerState> samples{};
-    unsigned int sampleCount = 0;
-    const unsigned int unsignedKnotCount = static_cast<unsigned int>(knotCount);
-    const unsigned int candidateCount = std::min<unsigned int>(
-        unsignedKnotCount, kMaxClothLevelProbesPerState);
-    unsigned int startIndex = 0;
-    if (unsignedKnotCount > candidateCount) {
-        const unsigned int epoch = g_clothLevelProbeEpoch.fetch_add(1, std::memory_order_relaxed);
-        startIndex = static_cast<unsigned int>(
-            (static_cast<std::uint64_t>(epoch) * candidateCount) % unsignedKnotCount);
-    }
-
-    for (unsigned int candidate = 0; candidate < candidateCount; ++candidate) {
-        const unsigned int knotIndex = (startIndex + candidate) % unsignedKnotCount;
-        auto* knot = knots + static_cast<std::size_t>(knotIndex) * kClothKnotStateStride;
-        if (*(knot + kClothKnotInvMassIsZeroOffset) != 0 ||
-            *(knot + kClothKnotCorruptedOffset) != 0)
-            continue;
-        const Vec4 position = *reinterpret_cast<const Vec4*>(
-            knot + kClothKnotMatrixPositionOffset);
-        if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
-            !std::isfinite(position.z))
-            continue;
-        samples[sampleCount++] = ClothLevelKnotSample{knotIndex, position};
-    }
-
     TimedClothStateSimulate(state);
-    if (diagnostic) {
-        diagnostic->sampledKnots.fetch_add(sampleCount, std::memory_order_relaxed);
-        diagnostic->lastSampleCount.store(static_cast<int>(sampleCount), std::memory_order_relaxed);
-        if (sampleCount == 0) diagnostic->noSampleCalls.fetch_add(1, std::memory_order_relaxed);
-    }
-    if (sampleCount == 0) return;
-
-    // The level probes go through the collision scene, which the game thread changes while the cloth jobs run
-    // (v0.9.300: a probe from a cloth job read the scene's unadded-primitive list while it was reallocated and
-    // crashed in MultibodyAABBCollision::ProbeUnaddedPrims). On a cloth job the probes and corrections therefore wait
-    // for ClothComponentManager::FinishJobs, which the game thread runs once the cloth jobs are done; a cloth job the
-    // game thread runs itself (it helps while it waits) is corrected at once.
-    if (GetCurrentThreadId() == g_gameThreadId.load(std::memory_order_relaxed) ||
-        !g_clothFinishJobsHookAvailable.load(std::memory_order_acquire)) {
-        if (GetCurrentThreadId() != g_gameThreadId.load(std::memory_order_relaxed)) return;  // no safe point: no probes
-        ApplyClothLevelCollision(state, targetStateIndex, samples.data(), sampleCount, diagnostic,
-                                 sceneValue, playerValue, knots);
-        return;
-    }
-    DeferClothLevelCollision(state, targetStateIndex, samples.data(), sampleCount);
 }
 
-// Probes the level around a cloth state's sampled knots and pushes the knots out of it (game thread only: the
-// collision scene is not safe to probe from the cloth jobs). samples: the knots' positions before this step.
-void ApplyClothLevelCollision(void* state, int targetStateIndex, const ClothLevelKnotSample* samples,
-                              unsigned int sampleCount, ClothLevelDiagnosticSlot* diagnostic,
-                              std::uintptr_t sceneValue, std::uintptr_t playerValue, std::uint8_t* knots) {
-    void* scene = reinterpret_cast<void*>(sceneValue);
-    void* player = reinterpret_cast<void*>(playerValue);
-
-    auto lineProbe = [&](const Vec4& start, const Vec4& end,
-                         ClothLevelLineProbeResult& probeResult) -> bool {
-        if (!ClothLevelProbeTimeLeft()) return false;
-        std::lock_guard<std::mutex> lock(g_clothLevelProbeMutex);
-        LARGE_INTEGER t0{}, t1{};
-        QueryPerformanceCounter(&t0);
-        const bool hit = g_collisionSceneClientLineProbe(
-            scene, kClothLevelCollisionMask, &start, &end,
-            &probeResult, player, true);
-        QueryPerformanceCounter(&t1);
-        g_clothLevelProbeTimeUsed.fetch_add(t1.QuadPart - t0.QuadPart, std::memory_order_relaxed);
-        g_clothLevelProbesThisTick.fetch_add(1, std::memory_order_relaxed);
-        return hit;
-    };
-
-    
-    
-    
-    
-    
-    struct LocalSupportPlane {
-        Vec4 anchor{};
-        Vec4 point{};
-        Vec4 normal{};
-    };
-    std::array<LocalSupportPlane, kMaxClothLevelSupportPlanesPerState> supportPlanes{};
-    unsigned int supportPlaneCount = 0;
-    thread_local std::array<Vec4, kMaxClothLevelProbesPerState> slowPositions{};
-    unsigned int slowKnotCount = 0;
-
-    for (unsigned int sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex) {
-        const auto& sample = samples[sampleIndex];
-        auto* knot = knots + static_cast<std::size_t>(sample.index) * kClothKnotStateStride;
-        if (*(knot + kClothKnotInvMassIsZeroOffset) != 0 ||
-            *(knot + kClothKnotCorruptedOffset) != 0)
-            continue;
-
-        const Vec4 current = *reinterpret_cast<const Vec4*>(
-            knot + kClothKnotMatrixPositionOffset);
-        if (!std::isfinite(current.x) || !std::isfinite(current.y) ||
-            !std::isfinite(current.z))
-            continue;
-
-        const float dx = current.x - sample.oldPosition.x;
-        const float dy = current.y - sample.oldPosition.y;
-        const float dz = current.z - sample.oldPosition.z;
-        const float motionSq = dx * dx + dy * dy + dz * dz;
-        if (!std::isfinite(motionSq) || motionSq > kClothLevelRestingMotionSq)
-            continue;
-
-        if (slowKnotCount < slowPositions.size())
-            slowPositions[slowKnotCount++] = current;
-    }
-
-    if (diagnostic)
-        diagnostic->slowKnots.fetch_add(slowKnotCount, std::memory_order_relaxed);
-
-    std::array<Vec4, kMaxClothLevelSupportPlanesPerState> supportAnchors{};
-    unsigned int supportAnchorCount = 0;
-
-    
-    
-    
-    
-    if (slowKnotCount) {
-        unsigned int lowestIndex = 0;
-        unsigned int highestIndex = 0;
-        for (unsigned int i = 1; i < slowKnotCount; ++i) {
-            if (slowPositions[i].z < slowPositions[lowestIndex].z) lowestIndex = i;
-            if (slowPositions[i].z > slowPositions[highestIndex].z) highestIndex = i;
-        }
-        supportAnchors[supportAnchorCount++] = slowPositions[lowestIndex];
-        const Vec4& low = slowPositions[lowestIndex];
-        const Vec4& high = slowPositions[highestIndex];
-        const float ex = high.x - low.x;
-        const float ey = high.y - low.y;
-        const float ez = high.z - low.z;
-        if (supportAnchorCount < supportAnchors.size() &&
-            ex * ex + ey * ey + ez * ez >= 144.0f) { 
-            supportAnchors[supportAnchorCount++] = high;
-        }
-    }
-
-    
-    
-    while (supportAnchorCount < kMaxClothLevelSupportPlanesPerState && slowKnotCount) {
-        int bestIndex = -1;
-        float bestZ = std::numeric_limits<float>::infinity();
-        for (unsigned int i = 0; i < slowKnotCount; ++i) {
-            const Vec4& candidate = slowPositions[i];
-            bool separated = true;
-            for (unsigned int j = 0; j < supportAnchorCount; ++j) {
-                const float dx = candidate.x - supportAnchors[j].x;
-                const float dy = candidate.y - supportAnchors[j].y;
-                if (dx * dx + dy * dy < kClothLevelSupportAnchorSeparationSq) {
-                    separated = false;
-                    break;
-                }
-            }
-            if (separated && candidate.z < bestZ) {
-                bestZ = candidate.z;
-                bestIndex = static_cast<int>(i);
-            }
-        }
-        if (bestIndex < 0) break;
-        supportAnchors[supportAnchorCount++] = slowPositions[static_cast<unsigned int>(bestIndex)];
-    }
-
-    if (diagnostic && supportAnchorCount) {
-        diagnostic->lastAnchorX.store(supportAnchors[0].x, std::memory_order_relaxed);
-        diagnostic->lastAnchorY.store(supportAnchors[0].y, std::memory_order_relaxed);
-        diagnostic->lastAnchorZ.store(supportAnchors[0].z, std::memory_order_relaxed);
-    }
-
-    auto finiteProbeResult = [](const ClothLevelLineProbeResult& r) -> bool {
-        return std::isfinite(r.point.x) && std::isfinite(r.point.y) &&
-               std::isfinite(r.point.z) && std::isfinite(r.normal.x) &&
-               std::isfinite(r.normal.y) && std::isfinite(r.normal.z);
-    };
-
-    
-    
-    
-    
-    
-    
-    auto makeSupportCandidate = [&](const Vec4& anchor,
-                                    const ClothLevelLineProbeResult& r,
-                                    LocalSupportPlane& outPlane,
-                                    float& outDistance) -> bool {
-        if (!finiteProbeResult(r)) return false;
-        Vec4 n = r.normal;
-        Vec4 anchorToSurface{
-            r.point.x - anchor.x,
-            r.point.y - anchor.y,
-            r.point.z - anchor.z,
-            0.0f};
-        if (!NormalizeClothLevelNormal(n, anchorToSurface) ||
-            std::fabs(n.z) < kClothLevelSupportNormalMinimumAbsZ)
-            return false;
-        const float sideDistance =
-            (anchor.x - r.point.x) * n.x +
-            (anchor.y - r.point.y) * n.y +
-            (anchor.z - r.point.z) * n.z;
-        if (!std::isfinite(sideDistance) || sideDistance < -kClothLevelSupportTolerance)
-            return false;
-        outPlane = LocalSupportPlane{anchor, r.point, n};
-        outDistance = std::max(0.0f, sideDistance);
-        return true;
-    };
-
-    bool cachedPrimarySupport = false;
-    for (unsigned int anchorIndex = 0; anchorIndex < supportAnchorCount; ++anchorIndex) {
-        Vec4 upper = supportAnchors[anchorIndex];
-        Vec4 lower = supportAnchors[anchorIndex];
-        upper.z += kClothLevelRestProbeAbove;
-        lower.z -= kClothLevelRestProbeBelow;
-        upper.w = 1.0f;
-        lower.w = 1.0f;
-
-        LocalSupportPlane bestPlane{};
-        float bestDistance = std::numeric_limits<float>::infinity();
-        bool bestValid = false;
-
-        auto trySupportDirection = [&](const Vec4& start, const Vec4& end) {
-            if (!ClaimClothLevelRestProbeBudget()) {
-                if (diagnostic)
-                    diagnostic->restBudgetMisses.fetch_add(1, std::memory_order_relaxed);
-                return;
-            }
-            if (diagnostic)
-                diagnostic->supportProbeAttempts.fetch_add(1, std::memory_order_relaxed);
-
-            ClothLevelLineProbeResult candidateResult{};
-            const bool rawHit = lineProbe(start, end, candidateResult);
-            if (rawHit && diagnostic)
-                diagnostic->supportProbeRawHits.fetch_add(1, std::memory_order_relaxed);
-            if (!rawHit) return;
-
-            LocalSupportPlane candidatePlane{};
-            float candidateDistance = std::numeric_limits<float>::infinity();
-            if (!makeSupportCandidate(
-                    supportAnchors[anchorIndex], candidateResult,
-                    candidatePlane, candidateDistance))
-                return;
-            if (!bestValid || candidateDistance < bestDistance) {
-                bestValid = true;
-                bestDistance = candidateDistance;
-                bestPlane = candidatePlane;
-            }
-        };
-
-        
-        
-        trySupportDirection(upper, lower);
-        trySupportDirection(lower, upper);
-
-        if (!bestValid) continue;
-        if (supportPlaneCount < supportPlanes.size())
-            supportPlanes[supportPlaneCount++] = bestPlane;
-
-        
-        
-        
-        if (!cachedPrimarySupport) {
-            StoreClothLevelSupportCache(
-                static_cast<unsigned int>(targetStateIndex), state,
-                bestPlane.point, bestPlane.normal);
-            cachedPrimarySupport = true;
-        }
-
-        if (diagnostic) {
-            diagnostic->supportPlaneAccepted.fetch_add(1, std::memory_order_relaxed);
-            diagnostic->lastSupportX.store(bestPlane.point.x, std::memory_order_relaxed);
-            diagnostic->lastSupportY.store(bestPlane.point.y, std::memory_order_relaxed);
-            diagnostic->lastSupportZ.store(bestPlane.point.z, std::memory_order_relaxed);
-            diagnostic->lastSupportNormalX.store(bestPlane.normal.x, std::memory_order_relaxed);
-            diagnostic->lastSupportNormalY.store(bestPlane.normal.y, std::memory_order_relaxed);
-            diagnostic->lastSupportNormalZ.store(bestPlane.normal.z, std::memory_order_relaxed);
-        }
-    }
-
-    
-    
-    
-    
-    if (supportPlaneCount == 0 && supportAnchorCount) {
-        const Vec4 stateSupportAnchor = supportAnchors[0];
-        Vec4 cachedPoint{};
-        Vec4 cachedNormal{};
-        if (LoadClothLevelSupportCache(
-                static_cast<unsigned int>(targetStateIndex), state,
-                cachedPoint, cachedNormal)) {
-            const float horizontalDx = stateSupportAnchor.x - cachedPoint.x;
-            const float horizontalDy = stateSupportAnchor.y - cachedPoint.y;
-            const float horizontalSq = horizontalDx * horizontalDx + horizontalDy * horizontalDy;
-            const float cachedDistance =
-                (stateSupportAnchor.x - cachedPoint.x) * cachedNormal.x +
-                (stateSupportAnchor.y - cachedPoint.y) * cachedNormal.y +
-                (stateSupportAnchor.z - cachedPoint.z) * cachedNormal.z;
-
-            if (std::isfinite(horizontalSq) && std::isfinite(cachedDistance) &&
-                horizontalSq <= kClothLevelRecoveryMaxHorizontalDistanceSq &&
-                cachedDistance < kClothLevelSurfaceOffset + kClothLevelSupportTolerance &&
-                cachedDistance >= -kClothLevelRecoveryMaxPenetration &&
-                std::fabs(cachedNormal.z) >= kClothLevelSupportNormalMinimumAbsZ) {
-                const float predictedSurfaceZ =
-                    cachedPoint.z -
-                    (cachedNormal.x * (stateSupportAnchor.x - cachedPoint.x) +
-                     cachedNormal.y * (stateSupportAnchor.y - cachedPoint.y)) / cachedNormal.z;
-
-                Vec4 upper = stateSupportAnchor;
-                Vec4 lower = stateSupportAnchor;
-                upper.z = predictedSurfaceZ + kClothLevelRestProbeAbove;
-                lower.z = predictedSurfaceZ - kClothLevelRestProbeBelow;
-                upper.w = 1.0f;
-                lower.w = 1.0f;
-
-                ClothLevelLineProbeResult recoveryResult{};
-                Vec4 recoveryNormal{};
-                bool recoveryValid = false;
-
-                auto tryRecoveryDirection = [&](const Vec4& start, const Vec4& end) {
-                    if (recoveryValid) return;
-                    if (!ClaimClothLevelRestProbeBudget()) {
-                        if (diagnostic)
-                            diagnostic->restBudgetMisses.fetch_add(1, std::memory_order_relaxed);
-                        return;
-                    }
-                    if (diagnostic)
-                        diagnostic->recoveryProbeAttempts.fetch_add(1, std::memory_order_relaxed);
-
-                    ClothLevelLineProbeResult candidate{};
-                    const bool rawHit = lineProbe(start, end, candidate);
-                    if (rawHit && diagnostic)
-                        diagnostic->recoveryProbeRawHits.fetch_add(1, std::memory_order_relaxed);
-                    if (!rawHit || !finiteProbeResult(candidate)) return;
-
-                    Vec4 n = candidate.normal;
-                    
-                    
-                    Vec4 towardOppositeSide{
-                        -cachedNormal.x, -cachedNormal.y, -cachedNormal.z, 0.0f};
-                    if (!NormalizeClothLevelNormal(n, towardOppositeSide) ||
-                        std::fabs(n.z) < kClothLevelSupportNormalMinimumAbsZ)
-                        return;
-
-                    const float cachedPlaneError =
-                        (candidate.point.x - cachedPoint.x) * cachedNormal.x +
-                        (candidate.point.y - cachedPoint.y) * cachedNormal.y +
-                        (candidate.point.z - cachedPoint.z) * cachedNormal.z;
-                    const float normalDot =
-                        n.x * cachedNormal.x + n.y * cachedNormal.y + n.z * cachedNormal.z;
-                    if (!std::isfinite(cachedPlaneError) ||
-                        std::fabs(cachedPlaneError) > kClothLevelRecoveryPlaneMatchTolerance ||
-                        normalDot < kClothLevelRecoveryNormalDotMinimum)
-                        return;
-
-                    recoveryResult = candidate;
-                    recoveryNormal = n;
-                    recoveryValid = true;
-                };
-
-                
-                
-                if (cachedNormal.z >= 0.0f) {
-                    tryRecoveryDirection(upper, lower);
-                    tryRecoveryDirection(lower, upper);
-                } else {
-                    tryRecoveryDirection(lower, upper);
-                    tryRecoveryDirection(upper, lower);
-                }
-
-                if (recoveryValid) {
-                    supportPlanes[0] = LocalSupportPlane{
-                        stateSupportAnchor, recoveryResult.point, recoveryNormal};
-                    supportPlaneCount = 1;
-                    StoreClothLevelSupportCache(
-                        static_cast<unsigned int>(targetStateIndex), state,
-                        recoveryResult.point, recoveryNormal);
-                    if (diagnostic) {
-                        diagnostic->recoveryPlaneAccepted.fetch_add(1, std::memory_order_relaxed);
-                        diagnostic->lastSupportX.store(recoveryResult.point.x, std::memory_order_relaxed);
-                        diagnostic->lastSupportY.store(recoveryResult.point.y, std::memory_order_relaxed);
-                        diagnostic->lastSupportZ.store(recoveryResult.point.z, std::memory_order_relaxed);
-                        diagnostic->lastSupportNormalX.store(recoveryNormal.x, std::memory_order_relaxed);
-                        diagnostic->lastSupportNormalY.store(recoveryNormal.y, std::memory_order_relaxed);
-                        diagnostic->lastSupportNormalZ.store(recoveryNormal.z, std::memory_order_relaxed);
-                    }
-                }
-            }
-        }
-    }
-
-    float minSupportDistance = std::numeric_limits<float>::infinity();
-
-    for (unsigned int sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex) {
-        const auto& sample = samples[sampleIndex];
-        auto* knot = knots + static_cast<std::size_t>(sample.index) * kClothKnotStateStride;
-        if (*(knot + kClothKnotInvMassIsZeroOffset) != 0 ||
-            *(knot + kClothKnotCorruptedOffset) != 0)
-            continue;
-
-        Vec4* currentPosition = reinterpret_cast<Vec4*>(
-            knot + kClothKnotMatrixPositionOffset);
-        if (!std::isfinite(currentPosition->x) || !std::isfinite(currentPosition->y) ||
-            !std::isfinite(currentPosition->z))
-            continue;
-
-        Vec4 movement{
-            currentPosition->x - sample.oldPosition.x,
-            currentPosition->y - sample.oldPosition.y,
-            currentPosition->z - sample.oldPosition.z,
-            0.0f
-        };
-        const float motionSq = movement.x * movement.x + movement.y * movement.y +
-                               movement.z * movement.z;
-        if (motionSq > kClothLevelMaximumMotionSq || !std::isfinite(motionSq))
-            continue;
-
-        bool hit = false;
-        bool supportContact = false;
-        ClothLevelLineProbeResult result{};
-        Vec4 normal{};
-
-        auto validateProbe = [&](const Vec4& probeMovement) -> bool {
-            if (!std::isfinite(result.point.x) || !std::isfinite(result.point.y) ||
-                !std::isfinite(result.point.z) || !std::isfinite(result.normal.x) ||
-                !std::isfinite(result.normal.y) || !std::isfinite(result.normal.z))
-                return false;
-            normal = result.normal;
-            return NormalizeClothLevelNormal(normal, probeMovement);
-        };
-
-        const bool tinyMotion = motionSq <= kClothLevelTinyMotionSq;
-
-        
-        
-        
-        
-        auto tryBidirectionalMovementProbe = [&](bool fallbackProbe) -> bool {
-            Vec4 forwardStart = sample.oldPosition;
-            Vec4 forwardEnd = *currentPosition;
-            forwardStart.w = 1.0f;
-            forwardEnd.w = 1.0f;
-
-            auto tryDirection = [&](const Vec4& start, const Vec4& end) -> bool {
-                if (!ClaimClothLevelProbeBudget()) {
-                    if (diagnostic)
-                        diagnostic->moveBudgetMisses.fetch_add(1, std::memory_order_relaxed);
-                    return false;
-                }
-                if (diagnostic) {
-                    if (fallbackProbe)
-                        diagnostic->fallbackAttempts.fetch_add(1, std::memory_order_relaxed);
-                    else
-                        diagnostic->sweepAttempts.fetch_add(1, std::memory_order_relaxed);
-                }
-                result = {};
-                return lineProbe(start, end, result) && validateProbe(movement);
-            };
-
-            if (tryDirection(forwardStart, forwardEnd)) return true;
-            return tryDirection(forwardEnd, forwardStart);
-        };
-
-        if (!tinyMotion && motionSq >= kClothLevelMinimumMotionSq) {
-            if (diagnostic)
-                diagnostic->motionCandidates.fetch_add(1, std::memory_order_relaxed);
-            if (tryBidirectionalMovementProbe(false)) {
-                hit = true;
-                if (diagnostic)
-                    diagnostic->sweepHits.fetch_add(1, std::memory_order_relaxed);
-            }
-        }
-
-        
-        
-        
-        
-        
-        if (!hit && motionSq <= kClothLevelRestingMotionSq && supportPlaneCount) {
-            int bestPlaneIndex = -1;
-            float bestPlaneDistance = std::numeric_limits<float>::infinity();
-            for (unsigned int planeIndex = 0; planeIndex < supportPlaneCount; ++planeIndex) {
-                const auto& support = supportPlanes[planeIndex];
-                const float dx = currentPosition->x - support.anchor.x;
-                const float dy = currentPosition->y - support.anchor.y;
-                const float horizontalSq = dx * dx + dy * dy;
-                if (horizontalSq > kClothLevelSupportPlaneUseRadiusSq)
-                    continue;
-
-                const float signedDistance =
-                    (currentPosition->x - support.point.x) * support.normal.x +
-                    (currentPosition->y - support.point.y) * support.normal.y +
-                    (currentPosition->z - support.point.z) * support.normal.z;
-                if (!std::isfinite(signedDistance) ||
-                    signedDistance < -kClothLevelSupportTolerance)
-                    continue;
-
-                const float sideDistance = std::max(0.0f, signedDistance);
-                if (sideDistance < bestPlaneDistance) {
-                    bestPlaneDistance = sideDistance;
-                    bestPlaneIndex = static_cast<int>(planeIndex);
-                }
-            }
-
-            if (bestPlaneIndex >= 0) {
-                const auto& support = supportPlanes[static_cast<unsigned int>(bestPlaneIndex)];
-                const float signedDistance =
-                    (currentPosition->x - support.point.x) * support.normal.x +
-                    (currentPosition->y - support.point.y) * support.normal.y +
-                    (currentPosition->z - support.point.z) * support.normal.z;
-                if (std::isfinite(signedDistance))
-                    minSupportDistance = std::min(minSupportDistance, signedDistance);
-
-                if (std::isfinite(signedDistance) &&
-                    signedDistance <= kClothLevelSurfaceOffset + kClothLevelContactReleaseTolerance) {
-                    supportContact = true;
-                    normal = support.normal;
-                    if (diagnostic)
-                        diagnostic->supportContacts.fetch_add(1, std::memory_order_relaxed);
-
-                    
-                    
-                    
-                    
-                    
-                    
-                    const float penetration = kClothLevelSurfaceOffset - signedDistance;
-                    if (penetration > kClothLevelContactCorrectionSlop) {
-                        currentPosition->x += normal.x * penetration;
-                        currentPosition->y += normal.y * penetration;
-                        currentPosition->z += normal.z * penetration;
-                        currentPosition->w = 1.0f;
-                        if (diagnostic)
-                            diagnostic->supportCorrections.fetch_add(1, std::memory_order_relaxed);
-                    }
-                }
-            }
-        }
-
-        if (!hit && !supportContact && tinyMotion &&
-            motionSq >= kClothLevelMinimumMotionSq) {
-            if (diagnostic)
-                diagnostic->fallbackCandidates.fetch_add(1, std::memory_order_relaxed);
-            if (tryBidirectionalMovementProbe(true)) {
-                hit = true;
-                if (diagnostic)
-                    diagnostic->fallbackHits.fetch_add(1, std::memory_order_relaxed);
-            }
-        }
-
-        if (!hit && !supportContact) continue;
-
-        if (hit) {
-            
-            
-            
-            
-            const float signedDistance =
-                (currentPosition->x - result.point.x) * normal.x +
-                (currentPosition->y - result.point.y) * normal.y +
-                (currentPosition->z - result.point.z) * normal.z;
-            if (std::isfinite(signedDistance)) {
-                const float penetration = kClothLevelSurfaceOffset - signedDistance;
-                if (penetration > kClothLevelImpactCorrectionSlop) {
-                    currentPosition->x += normal.x * penetration;
-                    currentPosition->y += normal.y * penetration;
-                    currentPosition->z += normal.z * penetration;
-                    currentPosition->w = 1.0f;
-                }
-            }
-        }
-
-        
-        
-        
-        
-        
-        
-        auto* velocity = reinterpret_cast<Vec4*>(knot + kClothKnotVelocityOffset);
-        if (std::isfinite(velocity->x) && std::isfinite(velocity->y) &&
-            std::isfinite(velocity->z)) {
-            const float normalVelocity = velocity->x * normal.x +
-                                         velocity->y * normal.y +
-                                         velocity->z * normal.z;
-            if (normalVelocity < 0.0f) {
-                velocity->x -= normal.x * normalVelocity;
-                velocity->y -= normal.y * normalVelocity;
-                velocity->z -= normal.z * normalVelocity;
-            } else if (supportContact && normalVelocity > 0.0f) {
-                const float remove = normalVelocity *
-                    (1.0f - kClothLevelContactOutwardVelocityRetain);
-                velocity->x -= normal.x * remove;
-                velocity->y -= normal.y * remove;
-                velocity->z -= normal.z * remove;
-            }
-        }
-    }
-
-    if (diagnostic) {
-        diagnostic->lastMinSupportDistance.store(
-            std::isfinite(minSupportDistance)
-                ? minSupportDistance
-                : std::numeric_limits<float>::quiet_NaN(),
-            std::memory_order_relaxed);
-    }
-}
-
-// Cloth job results waiting for FinishJobs: one slot per tracked cloth state (the latest step of that state).
-struct DeferredClothLevelCollision {
-    void* state = nullptr;
-    int targetStateIndex = -1;
-    std::vector<ClothLevelKnotSample> samples;
-};
-std::mutex g_clothLevelDeferredMutex;
-std::vector<DeferredClothLevelCollision> g_clothLevelDeferred;  // g_clothLevelDeferredMutex
-std::atomic<std::uint32_t> g_clothLevelDeferredCount{0};
-std::atomic<std::uint64_t> g_clothLevelDeferredApplied{0};
-
-void DeferClothLevelCollision(void* state, int targetStateIndex, const ClothLevelKnotSample* samples,
-                              unsigned int sampleCount) {
-    std::lock_guard<std::mutex> lock(g_clothLevelDeferredMutex);
-    DeferredClothLevelCollision* slot = nullptr;
-    for (auto& entry : g_clothLevelDeferred)
-        if (entry.state == state) { slot = &entry; break; }
-    if (!slot) {
-        if (g_clothLevelDeferred.size() >= kMaxClothLevelTargetStates) return;
-        g_clothLevelDeferred.emplace_back();
-        slot = &g_clothLevelDeferred.back();
-        g_clothLevelDeferredCount.store(static_cast<std::uint32_t>(g_clothLevelDeferred.size()), std::memory_order_release);
-        slot->state = state;
-        slot->samples.assign(samples, samples + sampleCount);
-    } else {
-        // A second step of the same state before FinishJobs: the latest step is the one corrected.
-        slot->samples.assign(samples, samples + sampleCount);
-    }
-    slot->targetStateIndex = targetStateIndex;
-}
-
-void DiscardDeferredClothLevelCollisions() {
-    if (g_clothLevelDeferredCount.load(std::memory_order_acquire) == 0) return;
-    std::lock_guard<std::mutex> lock(g_clothLevelDeferredMutex);
-    g_clothLevelDeferred.clear();
-    g_clothLevelDeferredCount.store(0, std::memory_order_release);
-}
-
-// Game thread, right after the game's FinishJobs: the cloth jobs are done, the scene is the game thread's again.
+// Game thread, right after the game's FinishJobs: the cloth jobs are done; their cost for the log. ((v1.1.18) no
+// corrections deferred to here any more.)
 void __fastcall HookClothFinishJobs() {
     LARGE_INTEGER waitStart{}, waitEnd{};
     QueryPerformanceCounter(&waitStart);
@@ -21679,37 +20562,26 @@ void __fastcall HookClothFinishJobs() {
                         kClothRelaxBudgetMs);
         }
     }
-    if (g_clothLevelDeferredCount.load(std::memory_order_acquire) == 0) return;
-    std::vector<DeferredClothLevelCollision> pending;
-    {
-        std::lock_guard<std::mutex> lock(g_clothLevelDeferredMutex);
-        pending.swap(g_clothLevelDeferred);
-        g_clothLevelDeferredCount.store(0, std::memory_order_release);
-    }
-    if (!g_clothLevelCollisionEnabled.load(std::memory_order_relaxed) || !g_collisionSceneClientLineProbe) return;
-    const std::uintptr_t sceneValue = g_clothLevelPublishedScene.load(std::memory_order_acquire);
-    const std::uintptr_t playerValue = g_clothLevelPublishedPlayer.load(std::memory_order_relaxed);
-    if (!sceneValue || !playerValue) return;
-    for (auto& entry : pending) {
-        // Still a cloth state the tracker follows (FindClothLevelTargetStateIndex is the tracker's own list).
-        if (entry.samples.empty() || FindClothLevelTargetStateIndex(entry.state) != entry.targetStateIndex) continue;
-        auto* stateBytes = reinterpret_cast<std::uint8_t*>(entry.state);
-        auto* knots = *reinterpret_cast<std::uint8_t**>(stateBytes + kClothStateKnotStatesOffset);
-        const int knotCount = *reinterpret_cast<const int*>(stateBytes + kClothStateKnotCountOffset);
-        if (!knots || knotCount <= 0 || knotCount > kMaxClothLevelKnotCount) continue;
-        bool indicesValid = true;
-        for (const auto& sample : entry.samples)
-            if (sample.index >= static_cast<unsigned int>(knotCount)) { indicesValid = false; break; }
-        if (!indicesValid) continue;
-        ClothLevelDiagnosticSlot* diagnostic =
-            g_clothLevelDiagnosticsEnabled.load(std::memory_order_relaxed)
-                ? &g_clothLevelDiagnostics[static_cast<unsigned int>(entry.targetStateIndex)]
-                : nullptr;
-        ApplyClothLevelCollision(entry.state, entry.targetStateIndex, entry.samples.data(),
-                                 static_cast<unsigned int>(entry.samples.size()), diagnostic, sceneValue, playerValue,
-                                 knots);
-        g_clothLevelDeferredApplied.fetch_add(1, std::memory_order_relaxed);
-    }
+}
+
+// (v1.1.17) ClothLevel's probes (game thread): the cloth level collision's mask, the player ignored.
+struct ClothLevelSolverProbeContext {
+    void* scene;
+    void* player;
+};
+bool ClothLevelSolverProbe(void* context, const float* from, const float* to, float* point, float* normal) {
+    const auto* c = static_cast<const ClothLevelSolverProbeContext*>(context);
+    const Vec4 start{from[0], from[1], from[2], 1.0f};
+    const Vec4 end{to[0], to[1], to[2], 1.0f};
+    ClothLevelLineProbeResult result{};
+    if (!g_collisionSceneClientLineProbe(c->scene, kClothLevelCollisionMask, &start, &end, &result, c->player, true))
+        return false;
+    if (!std::isfinite(result.point.x) || !std::isfinite(result.point.y) || !std::isfinite(result.point.z) ||
+        !std::isfinite(result.normal.x) || !std::isfinite(result.normal.y) || !std::isfinite(result.normal.z))
+        return false;
+    point[0] = result.point.x, point[1] = result.point.y, point[2] = result.point.z;
+    normal[0] = result.normal.x, normal[1] = result.normal.y, normal[2] = result.normal.z;
+    return true;
 }
 
 void ProcessClothLevelCollisionGameThread() {
@@ -21717,91 +20589,30 @@ void ProcessClothLevelCollisionGameThread() {
         !g_clothLevelCollisionEnabled.load(std::memory_order_acquire) ||
         g_loadingProfileActive.load(std::memory_order_acquire) ||
         !g_collisionSceneClientLineProbe || !GameBuild::Base()) {
-        ClearClothLevelCollisionTracking();
+        ClothLevel::Clear();
         return;
     }
-
     void* player = CurrentPlayerInstance();
     void* component = player ? FindClothComponent(player) : nullptr;
-    if (!player || !component) {
-        ClearClothLevelCollisionTracking();
-        return;
-    }
-
     auto** singleton = reinterpret_cast<void**>(GameBuild::Base() + kRvaMultibodyClientPtr);
     void* multibodyClient = singleton ? *singleton : nullptr;
     void* scene = multibodyClient
-        ? *reinterpret_cast<void**>(reinterpret_cast<std::uint8_t*>(multibodyClient) +
-                                    kMultibodyCollisionSceneOffset)
+        ? *reinterpret_cast<void**>(reinterpret_cast<std::uint8_t*>(multibodyClient) + kMultibodyCollisionSceneOffset)
         : nullptr;
-    if (!scene) {
-        ClearClothLevelCollisionTracking();
+    if (!player || !component || !scene) {
+        ClothLevel::Clear();
         return;
     }
-
     auto* componentBytes = reinterpret_cast<std::uint8_t*>(component);
-    const int stateCount = *reinterpret_cast<const int*>(
-        componentBytes + kClothComponentStateCountOffset);
+    const int stateCount = *reinterpret_cast<const int*>(componentBytes + kClothComponentStateCountOffset);
     auto** states = *reinterpret_cast<void***>(componentBytes + kClothComponentStatesOffset);
     if (!states || stateCount <= 0 || stateCount > kMaxClothStates) {
-        ClearClothLevelCollisionTracking();
+        ClothLevel::Clear();
         return;
     }
-
-    
-    
-    
-    const std::uintptr_t componentValue = reinterpret_cast<std::uintptr_t>(component);
-    const bool identityChanged =
-        g_clothLevelLastComponent != componentValue || g_clothLevelLastStateCount != stateCount;
-    
-    
-    g_clothLevelProbeBudget.store(kMaxClothLevelProbesPerGameTick, std::memory_order_relaxed);
-    g_clothLevelRestProbeBudget.store(
-        kMaxClothLevelRestProbesPerGameTick, std::memory_order_relaxed);
-    ResetClothLevelProbeTimeBudget();
-
-    const bool publicationMissing =
-        g_clothLevelTargetStateCount.load(std::memory_order_acquire) == 0 ||
-        g_clothLevelPublishedPlayer.load(std::memory_order_relaxed) !=
-            reinterpret_cast<std::uintptr_t>(player) ||
-        g_clothLevelPublishedScene.load(std::memory_order_relaxed) !=
-            reinterpret_cast<std::uintptr_t>(scene);
-    const bool diagnosticsEnabled =
-        g_clothLevelDiagnosticsEnabled.load(std::memory_order_acquire);
-    const bool manifestRequested = diagnosticsEnabled &&
-        g_clothLevelDiagnosticsManifestPending.exchange(false, std::memory_order_acq_rel);
-
-    if (!identityChanged && !publicationMissing) {
-        if (manifestRequested) LogClothLevelDiagnosticManifest(component, stateCount, states);
-        FlushClothLevelDiagnosticsIfDue();
-        return;
-    }
-
-    std::array<std::uintptr_t, kMaxClothLevelTargetStates> targets{};
-    unsigned int targetCount = 0;
-    for (int i = 0; i < stateCount && targetCount < targets.size(); ++i) {
-        if (!states[i]) continue;
-        const std::uintptr_t value = reinterpret_cast<std::uintptr_t>(states[i]);
-        bool duplicate = false;
-        for (unsigned int existing = 0; existing < targetCount; ++existing) {
-            if (targets[existing] == value) {
-                duplicate = true;
-                break;
-            }
-        }
-        if (!duplicate) targets[targetCount++] = value;
-    }
-
-    if (identityChanged)
-        ClearClothLevelSupportCache();
-    PublishClothLevelTargets(targets.data(), targetCount, player, scene);
-    g_clothLevelLastComponent = componentValue;
-    g_clothLevelLastStateCount = stateCount;
-    if (diagnosticsEnabled) {
-        LogClothLevelDiagnosticManifest(component, stateCount, states);
-        FlushClothLevelDiagnosticsIfDue();
-    }
+    // (v1.1.17) the level inside the cloth's own solver: probed and handed out every tick (cloth_level.cpp)
+    ClothLevelSolverProbeContext context{scene, player};
+    ClothLevel::TickGameThread(reinterpret_cast<void* const*>(states), stateCount, &ClothLevelSolverProbe, &context);
 }
 
 bool ResolveSelectedClothTarget(void*& instance, std::uint32_t& instanceId, std::uint64_t& componentId) {
@@ -23855,12 +22666,10 @@ bool CapsuleRuntimeLinkCacheStillValid(void* instance, void* component, std::uin
         return false;
     for (const auto& link : g_capsuleRuntimeLinkCache.links) {
         if (!link.state || !link.collisionStates) return false;
-        auto* stateBytes = reinterpret_cast<std::uint8_t*>(link.state);
-        if (*reinterpret_cast<std::uintptr_t*>(stateBytes + kClothStateCollisionStatesOffset) !=
-            link.collisionStates)
-            return false;
-        const unsigned int count = *reinterpret_cast<const unsigned int*>(
-            stateBytes + kClothStateCollisionCountOffset);
+        std::uint8_t* collisionStates = nullptr;
+        unsigned int count = 0;
+        ClothLevel::GameCollisions(reinterpret_cast<void*>(link.state), collisionStates, count);   // (v1.1.17)
+        if (reinterpret_cast<std::uintptr_t>(collisionStates) != link.collisionStates) return false;
         if (link.collisionIndex >= count) return false;
     }
     return true;
@@ -23952,10 +22761,9 @@ bool BuildCapsuleRuntimeLinks(void* instance, std::uint64_t itemHash,
             if (stateIndex >= static_cast<unsigned int>(stateCount)) continue;
             auto* state = reinterpret_cast<std::uint8_t*>(states[stateIndex]);
             if (!state) continue;
-            auto* runtimeCollisions = *reinterpret_cast<std::uint8_t**>(
-                state + kClothStateCollisionStatesOffset);
-            const unsigned int runtimeCount = *reinterpret_cast<const unsigned int*>(
-                state + kClothStateCollisionCountOffset);
+            std::uint8_t* runtimeCollisions = nullptr;
+            unsigned int runtimeCount = 0;
+            ClothLevel::GameCollisions(state, runtimeCollisions, runtimeCount);   // (v1.1.17)
             if (!runtimeCollisions || runtimeCount > 4096) continue;
 
             for (unsigned int match = 0; match < matchingCount; ++match) {
@@ -24095,12 +22903,10 @@ bool CapsuleCollisionDrawLinksStillValid(std::uint32_t instanceId, std::uint64_t
 
     for (const auto& link : cache.links) {
         if (!link.state || !link.collisionStates) return false;
-        auto* stateBytes = reinterpret_cast<std::uint8_t*>(link.state);
-        if (*reinterpret_cast<std::uintptr_t*>(stateBytes + kClothStateCollisionStatesOffset) !=
-            link.collisionStates)
-            return false;
-        const unsigned int count = *reinterpret_cast<const unsigned int*>(
-            stateBytes + kClothStateCollisionCountOffset);
+        std::uint8_t* collisionStates = nullptr;
+        unsigned int count = 0;
+        ClothLevel::GameCollisions(reinterpret_cast<void*>(link.state), collisionStates, count);   // (v1.1.17)
+        if (reinterpret_cast<std::uintptr_t>(collisionStates) != link.collisionStates) return false;
         if (link.collisionIndex >= count) return false;
         auto* collision = reinterpret_cast<std::uint8_t*>(link.collisionStates) +
             static_cast<std::size_t>(link.collisionIndex) * kClothCollisionStateStride;
@@ -24140,9 +22946,9 @@ bool TryFastRebindCapsuleCollisionDrawLinks(std::uint64_t generation) {
         if (old.stateIndex >= static_cast<unsigned int>(stateCount)) return false;
         auto* state = reinterpret_cast<std::uint8_t*>(states[old.stateIndex]);
         if (!state) return false;
-        auto* collisions = *reinterpret_cast<std::uint8_t**>(state + kClothStateCollisionStatesOffset);
-        const unsigned int count = *reinterpret_cast<const unsigned int*>(
-            state + kClothStateCollisionCountOffset);
+        std::uint8_t* collisions = nullptr;
+        unsigned int count = 0;
+        ClothLevel::GameCollisions(state, collisions, count);   // (v1.1.17)
         if (!collisions || old.collisionIndex >= count || count > 4096) return false;
         auto* collision = collisions +
             static_cast<std::size_t>(old.collisionIndex) * kClothCollisionStateStride;
@@ -27695,7 +26501,7 @@ void DualOffhandLoadoutBeforeShot() {
 // reload; Infinite Ammo keeps the reserve, not the magazines). When the game reloads the right pistol with the offhand
 // in the Item, the offhand is reloaded by the same function (its magazine from the shared reserve).
 using WeaponReloadFn = void(__fastcall*)(void* weapon, bool flag);
-constexpr std::uintptr_t kRvaWeaponReload = 0x00628290ull;
+const std::uintptr_t kRvaWeaponReload = GameBuild::Rva(0x00628290ull);
 constexpr std::uint8_t kWeaponReloadSig[] = {
     0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xEC,0x20,0x48,0x8B,0xF9,0x0F,0xB6,0xF2,
     0x48,0x8B,0x89,0x30,0x03,0x00,0x00
@@ -27720,7 +26526,7 @@ std::int32_t DualMagazineRounds(const std::uint8_t* weapon) {
 using WeaponApplyUpgradesFn = void(__fastcall*)(void* weapon);
 using WeaponReloadFn = void(__fastcall*)(void* weapon, bool flag);   // (v0.9.584's, declared here for the registration's reload)
 extern WeaponReloadFn g_originalWeaponReload;
-constexpr std::uintptr_t kRvaWeaponApplyUpgrades = 0x005B37A0ull;
+const std::uintptr_t kRvaWeaponApplyUpgrades = GameBuild::Rva(0x005B37A0ull);
 constexpr std::uint8_t kWeaponApplyUpgradesSig[] = {
     0x40,0x53,0x48,0x83,0xEC,0x50,0x48,0x8B,0xD9,0xE8,0xD2,0xA7,0x04,0x00,0x48,0x8B,0x8B,0x30,0x03,0x00,0x00
 };
@@ -27844,9 +26650,9 @@ void __fastcall HookDualSetMultipleItemUseMode(void* inventory, std::uint32_t it
             pass = static_cast<int>(held);
             const std::uint64_t rva = ReturnAddressToGameRva(_ReturnAddress());
             char from[96];
-            if (rva == 0x62FBF2ull)
+            if (rva == GameBuild::Rva(0x0062FBF2ull))
                 std::snprintf(from, sizeof(from), "WeaponComponent::SelectLoadout (a loadout change)");
-            else if (rva == 0x639D38ull)
+            else if (rva == GameBuild::Rva(0x00639D38ull))
                 std::snprintf(from, sizeof(from), "InventoryMemberComponent::SetOwnerInstance");
             else
                 std::snprintf(from, sizeof(from), "ROTTR.exe+0x%llX", static_cast<unsigned long long>(rva));
@@ -28029,7 +26835,7 @@ void* StartDualOffhandFireEffect(void* weaponComponent, void* weaponInstance, st
 // and what the silencer trait answers for that pistol and for Lara.
 using TraitInListFn = bool(__fastcall*)(const void* instance, const void* list, std::uint32_t count);
 using TraitHasFn = bool(__fastcall*)(const void* instance, std::uint16_t trait);
-constexpr std::uintptr_t kRvaTraitHasInList = 0x00642B60ull, kRvaTraitHas = 0x00642A60ull;
+const std::uintptr_t kRvaTraitHasInList = GameBuild::Rva(0x00642B60ull), kRvaTraitHas = GameBuild::Rva(0x00642A60ull);
 constexpr std::uint8_t kTraitHasInListSig[] = {0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57};
 constexpr std::uint8_t kTraitHasSig[] = {0x48,0x89,0x6C,0x24,0x20,0x56,0x48,0x83,0xEC,0x20,0xB8,0xFF,0xFF,0x00,0x00,0x0F};
 std::atomic<int> g_dualShotFxReady{-1};   // -1 not checked, 0 the bytes differ, 1 ready
@@ -28146,7 +26952,7 @@ void DualLogShotFx(int side, void* weaponComponent, void* weaponInstance, int na
 // loadout's list; one that is not in it is replaced by the game's SelectProjectileType with that first projectile's
 // type, as SelectLoadout would (not forced first, then forced).
 using WeaponSelectProjectileTypeFn = bool(__fastcall*)(void* weapon, int type, bool force);
-constexpr std::uintptr_t kRvaWeaponSelectProjectileType = 0x0062FD20ull;
+const std::uintptr_t kRvaWeaponSelectProjectileType = GameBuild::Rva(0x0062FD20ull);
 constexpr std::uint8_t kWeaponSelectProjectileTypeSig[] = {
     0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,
     0x48,0x83,0xEC,0x20,0x48,0x8B,0xD9,0x41,0x0F,0xB6,0xE8
@@ -30779,13 +29585,13 @@ void AppendMaterialConstantDetails(std::vector<Features::MaterialConstantInfo>& 
 // (PCDX12Shader at +8, its D3DShaderBinary at +0x28: +0 the copied block (0xBAADF00D, size, hash, then the DXBC),
 // +8 the DXBC): the DXBC is at shader +0x38. The library's resource ID comes from the shader library section's
 // table (ShaderLibSection::GetBasePointer: a hash map of ID -> library), read backwards.
-constexpr std::uintptr_t kRvaShaderLibSectionGetBasePointer = 0x003432E0ull;
+const std::uintptr_t kRvaShaderLibSectionGetBasePointer = GameBuild::Rva(0x003432E0ull);
 constexpr std::uint8_t kShaderLibSectionGetBasePointerSig[] = {
     0x48, 0x83, 0x3D, 0x28, 0xD5, 0x75, 0x01, 0x00, 0x44, 0x8B, 0xC2, 0x74, 0x31, 0x33, 0xD2, 0x41,
     0x8B, 0xC0, 0x48, 0xF7, 0x35, 0x1F, 0xD5, 0x75, 0x01, 0x48, 0x8B, 0x05, 0x00, 0xD5, 0x75, 0x01};
-constexpr std::uintptr_t kRvaShaderLibTableBuckets = 0x01AA0800ull;   // node** (the GetBasePointer above reads these)
-constexpr std::uintptr_t kRvaShaderLibTableCount = 0x01AA0810ull;     // size_t: entries
-constexpr std::uintptr_t kRvaShaderLibTableBucketCount = 0x01AA0818ull;
+const std::uintptr_t kRvaShaderLibTableBuckets = GameBuild::Rva(0x01AA0800ull);   // node** (the GetBasePointer above reads these)
+const std::uintptr_t kRvaShaderLibTableCount = GameBuild::Rva(0x01AA0810ull);     // size_t: entries
+const std::uintptr_t kRvaShaderLibTableBucketCount = GameBuild::Rva(0x01AA0818ull);
 constexpr std::ptrdiff_t kShaderLibVariantCount = 0x30;
 constexpr std::ptrdiff_t kShaderLibShaders = 0x40;
 constexpr std::ptrdiff_t kShaderObjectDxbc = 0x38;
@@ -32205,12 +31011,16 @@ bool ApplyLightBootstrapSettings(void* light, const Features::LightSettings& s,
 // the SceneLight), its SceneEntity's m_pScene (+0x40: SceneEntity::SetEnabled, retail 0x376136) the scene traversed,
 // m_enabled (+0xF4: SceneEntity::IsEnabled, retail 0x3700F0) set, its m_pRenderLight (ISceneLight +0x20: vfunc +0x150,
 // retail 0xC95740) a CommonRenderLight (vtable +0x30 Draw).
-constexpr std::uintptr_t kRvaTraverseForLights = 0x0037BF10ull, kRvaRenderLightDraw = 0x002A1E10ull,
-                         kRvaISceneLightVtable = 0x00D3D0D0ull, kRvaSceneLightIsEnabledThunk = 0x003700F8ull,
-                         kRvaSceneLightGetRenderLight = 0x00C95740ull;
+const std::uintptr_t kRvaTraverseForLights = GameBuild::Rva(0x0037BF10ull), kRvaRenderLightDraw = GameBuild::Rva(0x002A1E10ull),
+                         kRvaISceneLightVtable = GameBuild::Rva(0x00D3D0D0ull), kRvaSceneLightIsEnabledThunk = GameBuild::Rva(0x003700F8ull),
+                         kRvaSceneLightGetRenderLight = GameBuild::Rva(0x00C95740ull);
 constexpr std::size_t kISceneLightInSceneLight = 0x2B0, kSceneEntitySceneOffset = 0x40, kSceneEntityEnabledOffset = 0xF4,
                       kISceneLightRenderLightOffset = 0x20, kISceneLightGetRenderLightVslot = 0x150 / sizeof(void*),
                       kRenderLightDrawVslot = 0x30 / sizeof(void*);
+// (v1.1.0) RenderLight's "mov byte [scene + 0xCE9], 1; mov byte [light + 0x8B], 1": GOG's CommonScene has that byte at
+// +0xCA9 (its fields past ~0x6F8 are 0x40 lower); the light's +0x8B, the one this check is for, is compared alone there
+const std::uintptr_t kRvaRenderLightDeferredMark = GameBuild::Rva(0x002BCD5Bull);
+constexpr std::size_t kRenderLightSceneByteLength = 7;
 struct DeferredLightCheck {
     std::uintptr_t rva;
     std::uint8_t bytes[24];
@@ -32220,22 +31030,22 @@ struct DeferredLightCheck {
 const DeferredLightCheck kDeferredLightChecks[] = {
     {kRvaTraverseForLights, {0x48, 0x89, 0x54, 0x24, 0x10, 0x48, 0x89, 0x4C, 0x24, 0x08, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54,
                              0x41, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x8D}, 24, "cdc::Scene::TraverseForLights"},
-    {0x00367635ull, {0xE8, 0xD6, 0x48, 0x01, 0x00}, 5, "cdc::Scene::DoRender: TraverseForLights"},
+    {GameBuild::Rva(0x00367635ull), {0xE8, 0xD6, 0x48, 0x01, 0x00}, 5, "cdc::Scene::DoRender: TraverseForLights"},
     {kRvaRenderLightDraw, {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x48, 0x8B, 0x0D}, 16,
      "cdc::CommonRenderLight::Draw"},
-    {0x002A1E24ull, {0x48, 0x8B, 0x01, 0xFF, 0x90, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x83, 0xBB, 0xB8, 0x01, 0x00, 0x00, 0x01}, 17,
+    {GameBuild::Rva(0x002A1E24ull), {0x48, 0x8B, 0x01, 0xFF, 0x90, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x83, 0xBB, 0xB8, 0x01, 0x00, 0x00, 0x01}, 17,
      "CommonRenderLight::Draw: the current scene, its deferred light"},
-    {0x002A1E42ull, {0x48, 0x8B, 0x93, 0xB8, 0x01, 0x00, 0x00, 0x41, 0xB0, 0x01, 0x48, 0x8B, 0xCF}, 13,
+    {GameBuild::Rva(0x002A1E42ull), {0x48, 0x8B, 0x93, 0xB8, 0x01, 0x00, 0x00, 0x41, 0xB0, 0x01, 0x48, 0x8B, 0xCF}, 13,
      "CommonRenderLight::Draw: CommonScene::RenderLight(.., true)"},
-    {0x002BCC63ull, {0x66, 0x39, 0xB2, 0x80, 0x00, 0x00, 0x00, 0x0F, 0x82}, 9,
+    {GameBuild::Rva(0x002BCC63ull), {0x66, 0x39, 0xB2, 0x80, 0x00, 0x00, 0x00, 0x0F, 0x82}, 9,
      "CommonScene::RenderLight: once in the frame's list (+0x80)"},
-    {0x002BCD5Bull, {0xC6, 0x83, 0xE9, 0x0C, 0x00, 0x00, 0x01, 0xC6, 0x87, 0x8B, 0x00, 0x00, 0x00, 0x01}, 14,
+    {kRvaRenderLightDeferredMark, {0xC6, 0x83, 0xE9, 0x0C, 0x00, 0x00, 0x01, 0xC6, 0x87, 0x8B, 0x00, 0x00, 0x00, 0x01}, 14,
      "CommonScene::RenderLight: the deferred light's +0x8B"},
-    {0x002C2EA4ull, {0x38, 0x81, 0x8B, 0x00, 0x00, 0x00, 0x0F, 0x94, 0xC0}, 9,
+    {GameBuild::Rva(0x002C2EA4ull), {0x38, 0x81, 0x8B, 0x00, 0x00, 0x00, 0x0F, 0x94, 0xC0}, 9,
      "CommonLightManager::SetupLightData: forward only without +0x8B"},
     {kRvaSceneLightIsEnabledThunk, {0x48, 0x81, 0xE9, 0xB0, 0x02, 0x00, 0x00, 0xE9}, 8, "ISceneLight::IsEnabled: the SceneLight"},
-    {0x003700F0ull, {0x0F, 0xB6, 0x81, 0xF4, 0x00, 0x00, 0x00, 0xC3}, 8, "SceneEntity::IsEnabled (+0xF4)"},
-    {0x00376136ull, {0x48, 0x8B, 0x41, 0x40}, 4, "SceneEntity::SetEnabled: its scene (+0x40)"},
+    {GameBuild::Rva(0x003700F0ull), {0x0F, 0xB6, 0x81, 0xF4, 0x00, 0x00, 0x00, 0xC3}, 8, "SceneEntity::IsEnabled (+0xF4)"},
+    {GameBuild::Rva(0x00376136ull), {0x48, 0x8B, 0x41, 0x40}, 4, "SceneEntity::SetEnabled: its scene (+0x40)"},
     {kRvaSceneLightGetRenderLight, {0x48, 0x8B, 0x41, 0x20, 0xC3}, 5, "ISceneLight: its render light (+0x20)"},
 };
 // v0.9.428: the viewer's lights in their scene's frame list and visible for its view every frame. With their portal
@@ -32256,40 +31066,40 @@ const DeferredLightCheck kDeferredLightChecks[] = {
 // when it changed, +0x514 bit 0 cleared, +0x510 the light's masks and enabled, +0x511 its shadow this frame), then with
 // +0x510 the same listing, then without +0x511 its visible bit for the view. The hook does the same for the viewer's
 // lights before the game's TraverseForLights.
-constexpr std::uintptr_t kRvaPrepareLightForFrame = 0x00372040ull, kRvaSceneAddFrameLight = 0x00363290ull;
+const std::uintptr_t kRvaPrepareLightForFrame = GameBuild::Rva(0x00372040ull), kRvaSceneAddFrameLight = GameBuild::Rva(0x00363290ull);
 constexpr std::size_t kSceneLightFrameEnabled = 0x510, kSceneLightFrameShadow = 0x511, kSceneLightFrameListed = 0x514,
                       kSceneLightFrameVisible = 0x518, kSceneLightHomeCell = 0x3C0, kSceneViewOffset = 0x570,
                       kSceneViewIndexOffset = 0xF0;
 const DeferredLightCheck kViewerVisibleChecks[] = {
-    {0x0037BFF3ull, {0xE8, 0x48, 0x60, 0xFF, 0xFF}, 5, "TraverseForLights: PrepareLightForFrame for the scene's own light"},
-    {0x0037BFFFull, {0x40, 0x38, 0xBA, 0x10, 0x05, 0x00, 0x00}, 7, "TraverseForLights: its frame's enabled byte (+0x510)"},
-    {0x0037C00Cull, {0x0F, 0x0D, 0x8A, 0x14, 0x05, 0x00, 0x00, 0x8B, 0x82, 0x14, 0x05, 0x00, 0x00}, 13,
+    {GameBuild::Rva(0x0037BFF3ull), {0xE8, 0x48, 0x60, 0xFF, 0xFF}, 5, "TraverseForLights: PrepareLightForFrame for the scene's own light"},
+    {GameBuild::Rva(0x0037BFFFull), {0x40, 0x38, 0xBA, 0x10, 0x05, 0x00, 0x00}, 7, "TraverseForLights: its frame's enabled byte (+0x510)"},
+    {GameBuild::Rva(0x0037C00Cull), {0x0F, 0x0D, 0x8A, 0x14, 0x05, 0x00, 0x00, 0x8B, 0x82, 0x14, 0x05, 0x00, 0x00}, 13,
      "TraverseForLights: its frame's listed bit (+0x514)"},
-    {0x0037C035ull, {0x49, 0x8D, 0x8D, 0x40, 0x05, 0x00, 0x00, 0xF0, 0xFF, 0x41, 0x08}, 11,
+    {GameBuild::Rva(0x0037C035ull), {0x49, 0x8D, 0x8D, 0x40, 0x05, 0x00, 0x00, 0xF0, 0xFF, 0x41, 0x08}, 11,
      "TraverseForLights: the frame's light list (+0x540)"},
-    {0x0037C11Full, {0x41, 0x38, 0xB8, 0x11, 0x05, 0x00, 0x00, 0x75, 0x1F, 0x49, 0x8B, 0x85, 0x70, 0x05, 0x00, 0x00, 0x41, 0x8B,
+    {GameBuild::Rva(0x0037C11Full), {0x41, 0x38, 0xB8, 0x11, 0x05, 0x00, 0x00, 0x75, 0x1F, 0x49, 0x8B, 0x85, 0x70, 0x05, 0x00, 0x00, 0x41, 0x8B,
                      0x90, 0x18, 0x05, 0x00, 0x00}, 23, "TraverseForLights: its shadow byte (+0x511), the view (+0x570), +0x518"},
-    {0x0037C136ull, {0x8B, 0x88, 0xF0, 0x00, 0x00, 0x00, 0x48, 0x0F, 0xAB, 0xCA}, 10, "TraverseForLights: the view's index (+0xF0)"},
-    {0x0037C213ull, {0x80, 0xBF, 0x10, 0x05, 0x00, 0x00, 0x00, 0x0F, 0x84, 0xAB, 0x03, 0x00, 0x00, 0x48, 0x83, 0xBF, 0xC0, 0x03,
+    {GameBuild::Rva(0x0037C136ull), {0x8B, 0x88, 0xF0, 0x00, 0x00, 0x00, 0x48, 0x0F, 0xAB, 0xCA}, 10, "TraverseForLights: the view's index (+0xF0)"},
+    {GameBuild::Rva(0x0037C213ull), {0x80, 0xBF, 0x10, 0x05, 0x00, 0x00, 0x00, 0x0F, 0x84, 0xAB, 0x03, 0x00, 0x00, 0x48, 0x83, 0xBF, 0xC0, 0x03,
                      0x00, 0x00, 0x00}, 21, "TraverseForLights: a listed light enabled (+0x510) and in a cell (+0x3C0)"},
-    {0x0037C42Aull, {0x80, 0xBF, 0xDD, 0x02, 0x00, 0x00, 0x00}, 7, "TraverseForLights: FindDynamicEntities with portal culling"},
-    {0x0037C44Full, {0x8B, 0x87, 0x18, 0x05, 0x00, 0x00, 0x8B, 0x91, 0xF0, 0x00, 0x00, 0x00, 0x48, 0x0F, 0xA3, 0xD0}, 16,
+    {GameBuild::Rva(0x0037C42Aull), {0x80, 0xBF, 0xDD, 0x02, 0x00, 0x00, 0x00}, 7, "TraverseForLights: FindDynamicEntities with portal culling"},
+    {GameBuild::Rva(0x0037C44Full), {0x8B, 0x87, 0x18, 0x05, 0x00, 0x00, 0x8B, 0x91, 0xF0, 0x00, 0x00, 0x00, 0x48, 0x0F, 0xA3, 0xD0}, 16,
      "TraverseForLights: FindDynamicEntities when visible for the view"},
-    {0x0037C475ull, {0x3B, 0x87, 0xD4, 0x03, 0x00, 0x00}, 6, "TraverseForLights: FindDynamicEntities when prepared this frame"},
+    {GameBuild::Rva(0x0037C475ull), {0x3B, 0x87, 0xD4, 0x03, 0x00, 0x00}, 6, "TraverseForLights: FindDynamicEntities when prepared this frame"},
     {kRvaPrepareLightForFrame, {0x48, 0x89, 0x5C, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0x41, 0x40, 0x48, 0x8B, 0xD9},
      17, "cdc::SceneLight::PrepareLightForFrame"},
-    {0x00372082ull, {0x89, 0x83, 0xD4, 0x03, 0x00, 0x00, 0x89, 0xB3, 0x18, 0x05, 0x00, 0x00}, 12,
+    {GameBuild::Rva(0x00372082ull), {0x89, 0x83, 0xD4, 0x03, 0x00, 0x00, 0x89, 0xB3, 0x18, 0x05, 0x00, 0x00}, 12,
      "PrepareLightForFrame: the frame (+0x3D4), the visible bits cleared (+0x518)"},
-    {0x003720ECull, {0x83, 0xA3, 0x14, 0x05, 0x00, 0x00, 0xFE, 0x48, 0x8D, 0x8B, 0xE0, 0x03, 0x00, 0x00, 0x88, 0x83, 0x10, 0x05,
+    {GameBuild::Rva(0x003720ECull), {0x83, 0xA3, 0x14, 0x05, 0x00, 0x00, 0xFE, 0x48, 0x8D, 0x8B, 0xE0, 0x03, 0x00, 0x00, 0x88, 0x83, 0x10, 0x05,
                      0x00, 0x00}, 20, "PrepareLightForFrame: the listed bit cleared (+0x514), enabled (+0x510)"},
-    {0x00372558ull, {0x48, 0x8B, 0x49, 0x40, 0xE9, 0x2F, 0x0D, 0xFF, 0xFF}, 9, "SceneCell::ProcessLightForView: the scene's AddLight"},
+    {GameBuild::Rva(0x00372558ull), {0x48, 0x8B, 0x49, 0x40, 0xE9, 0x2F, 0x0D, 0xFF, 0xFF}, 9, "SceneCell::ProcessLightForView: the scene's AddLight"},
     {kRvaSceneAddFrameLight, {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8D,
                               0xB9, 0x90, 0x00, 0x00, 0x00}, 22, "the scene's frame light list: AddLight"},
-    {0x003632A8ull, {0xF2, 0x48, 0x81, 0xC1, 0x40, 0x05, 0x00, 0x00, 0xF0, 0xFF, 0x41, 0x08}, 12,
+    {GameBuild::Rva(0x003632A8ull), {0xF2, 0x48, 0x81, 0xC1, 0x40, 0x05, 0x00, 0x00, 0xF0, 0xFF, 0x41, 0x08}, 12,
      "the scene's frame light list: AddLight (+0x540)"},
     // (v0.9.429: see ViewerLightInCell)
-    {0x0038185Cull, {0x4C, 0x89, 0xB2, 0xC0, 0x03, 0x00, 0x00}, 7, "cdc::Scene::UpdateLight: the light's cell cleared (+0x3C0)"},
-    {0x003818C5ull, {0xCF, 0x0F, 0x29, 0x44, 0x24, 0x50, 0xFF, 0x50, 0x28, 0x48, 0x85, 0xC0, 0x74, 0x46, 0x49, 0x89, 0x87, 0xC0,
+    {GameBuild::Rva(0x0038185Cull), {0x4C, 0x89, 0xB2, 0xC0, 0x03, 0x00, 0x00}, 7, "cdc::Scene::UpdateLight: the light's cell cleared (+0x3C0)"},
+    {GameBuild::Rva(0x003818C5ull), {0xCF, 0x0F, 0x29, 0x44, 0x24, 0x50, 0xFF, 0x50, 0x28, 0x48, 0x85, 0xC0, 0x74, 0x46, 0x49, 0x89, 0x87, 0xC0,
                      0x03, 0x00, 0x00}, 21, "cdc::Scene::UpdateLight: the cell at its position (+0x3C0)"},
 };
 using TraverseForLightsFn = void(__fastcall*)(void*, void*);
@@ -32392,8 +31202,11 @@ void __fastcall HookTraverseForLights(void* scene, void* params) {
 
 bool CreateDeferredLightHook() {
     const std::uintptr_t base = GameBuild::Base();
-    for (const auto& c : kDeferredLightChecks)
-        if (!Verify(c.rva, c.bytes, c.count, c.what)) return false;
+    for (const auto& c : kDeferredLightChecks) {
+        const std::size_t skip = c.rva == kRvaRenderLightDeferredMark && !GameBuild::VerifyBytes(c.rva, c.bytes, c.count)
+                                     ? kRenderLightSceneByteLength : 0;
+        if (!Verify(c.rva + skip, c.bytes + skip, c.count - skip, c.what)) return false;
+    }
     const auto* vtable = reinterpret_cast<const std::uintptr_t*>(base + kRvaISceneLightVtable);
     if (vtable[kSceneLightIsEnabledVslot] != base + kRvaSceneLightIsEnabledThunk ||
         vtable[kISceneLightGetRenderLightVslot] != base + kRvaSceneLightGetRenderLight) {
@@ -33557,12 +32370,13 @@ float PlayerMovementDeltaSeconds() {
     return std::min(dt, 0.10f);
 }
 
-void* ResolveIndexedPlayerComponent(void* owner, std::uintptr_t componentIndexRva) {
-    if (!owner || !GameBuild::Base() || !IsReadableRange(reinterpret_cast<std::uint8_t*>(owner) + 0x10, sizeof(void*)))
+// (v1.1.0) An Instance's component of a type: its components +0xD8, their count +0xD0 (what DoMarkupDetection reads of
+// its owner), the type's index a global the game sets at start. It looked through the Player's +0x10 before, which on
+// GOG's build holds no pointer (Fly mode's markup component was never found there).
+void* ResolveInstanceComponent(void* instance, std::uintptr_t componentIndexRva) {
+    if (!instance || !GameBuild::Base() || !IsReadableRange(reinterpret_cast<std::uint8_t*>(instance) + 0xD0, 0x10))
         return nullptr;
-    void* holder = *reinterpret_cast<void**>(reinterpret_cast<std::uint8_t*>(owner) + 0x10);
-    if (!holder || !IsReadableRange(reinterpret_cast<std::uint8_t*>(holder) + 0xD0, 0x10))
-        return nullptr;
+    void* holder = instance;
 
     const auto* indexPtr = reinterpret_cast<const std::uint32_t*>(GameBuild::Base() + componentIndexRva);
     if (!IsReadableRange(indexPtr, sizeof(*indexPtr))) return nullptr;
@@ -33589,37 +32403,20 @@ std::atomic_bool g_flyMarkupTargetsCleared{false};
 
 
 std::atomic<void*> g_flyCachedPlayerPhysics{nullptr};
-std::atomic_bool g_flyTraversalCallsPatched{false};
+// (v1.1.0) While set (Fly mode in effect), Lara's markup searches find nothing (HookMarkupDetectionCore); no game code
+// is written for it any more
+std::atomic_bool g_flyMarkupBlocked{false};
+std::atomic<std::uint32_t> g_flyMarkupSearchesBlocked{0};   // (this flight's, for the log)
 
-bool WriteFlyCodeBytes(std::uintptr_t rva, const std::uint8_t* bytes, std::size_t size) {
-    if (!GameBuild::Base() || !bytes || !size) return false;
-    auto* address = reinterpret_cast<void*>(GameBuild::Base() + rva);
-    DWORD oldProtect = 0;
-    if (!VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &oldProtect)) return false;
-    std::memcpy(address, bytes, size);
-    FlushInstructionCache(GetCurrentProcess(), address, size);
-    DWORD ignored = 0;
-    VirtualProtect(address, size, oldProtect, &ignored);
-    return true;
-}
-
-bool SetFlyTraversalCallsPatched(bool patched) {
-    const bool current = g_flyTraversalCallsPatched.load(std::memory_order_acquire);
-    if (current == patched) return true;
-
-    static constexpr std::uint8_t nops[5] = {0x90,0x90,0x90,0x90,0x90};
-    for (std::size_t i = 0; i < kRvaFlyMarkupDetectionCalls.size(); ++i) {
-        const auto* data = patched ? nops : kFlyMarkupDetectionCallSigs[i].data();
-        if (!WriteFlyCodeBytes(kRvaFlyMarkupDetectionCalls[i], data, 5)) {
-            
-            for (std::size_t j = 0; j < kRvaFlyMarkupDetectionCalls.size(); ++j)
-                WriteFlyCodeBytes(kRvaFlyMarkupDetectionCalls[j], kFlyMarkupDetectionCallSigs[j].data(), 5);
-            g_flyTraversalCallsPatched.store(false, std::memory_order_release);
-            return false;
-        }
+void SetFlyMarkupBlocked(bool blocked) {
+    const bool previous = g_flyMarkupBlocked.exchange(blocked, std::memory_order_acq_rel);
+    if (previous == blocked) return;
+    if (blocked) {
+        g_flyMarkupSearchesBlocked.store(0, std::memory_order_relaxed);
+    } else {
+        Log::Detailf("Player: Fly mode's markup block off (%u of Lara's markup searches answered with nothing found)",
+                     g_flyMarkupSearchesBlocked.load(std::memory_order_relaxed));
     }
-    g_flyTraversalCallsPatched.store(patched, std::memory_order_release);
-    return true;
 }
 
 void ResetFlyRuntimeCache(bool keepPlayerState = false) {
@@ -33655,11 +32452,11 @@ void RefreshFlyRuntimeCache(void* knownPlayer = nullptr, void* knownInstance = n
     if (!sameOwner)
         g_flyMarkupTargetsCleared.store(false, std::memory_order_relaxed);
 
-    void* markupComponent = ResolveIndexedPlayerComponent(player, kRvaMarkupDetectionComponentIndex);
+    void* markupComponent = ResolveInstanceComponent(instance, kRvaMarkupDetectionComponentIndex);
     if (markupComponent) {
         const auto* markupBytes = reinterpret_cast<const std::uint8_t*>(markupComponent);
-        if (!IsReadableRange(markupBytes + 0x08, sizeof(void*)) ||
-            *reinterpret_cast<void* const*>(markupBytes + 0x08) != instance) {
+        if (!IsReadableRange(markupBytes + kComponentOwnerInstanceOffset, sizeof(void*)) ||
+            *reinterpret_cast<void* const*>(markupBytes + kComponentOwnerInstanceOffset) != instance) {
             markupComponent = nullptr;
         }
     }
@@ -33696,6 +32493,97 @@ bool ClearCachedFlyMarkupTargets() {
         g_markupDetectionClearTarget(component, targetType, false);
     g_flyMarkupTargetsCleared.store(true, std::memory_order_release);
     return true;
+}
+
+// (v1.1.18) Fly mode through walls (see kRvaPlayerProcessCollision); game thread.
+using TryToGetProxyComponentFn = void*(__fastcall*)(void* instance);
+using ProxyDisableCollisionFn = void(__fastcall*)(void* proxy, bool disable, int reason);
+TryToGetProxyComponentFn g_tryToGetProxyComponent = nullptr;
+ProxyDisableCollisionFn g_proxyDisableCollision = nullptr;
+std::ptrdiff_t g_cameraEnableCollisionSlot = -1;   // bytes into a camera controller's vtable
+bool g_flyNoclipAvailable = false;
+std::atomic_bool g_flyNoclip{true};                // [Gameplay] FlyNoclip
+void* g_flyNoclipInstance = nullptr;               // whose proxy has kFlyNoclipProxyReason set
+void* g_flyNoclipProxy = nullptr;
+struct FlyNoclipCamera {
+    void* controller;
+    void* vtable;
+    std::ptrdiff_t flag;
+    std::uint8_t had;
+};
+std::vector<FlyNoclipCamera> g_flyNoclipCameras;   // the camera controllers whose collision is off, what they had
+bool g_flyNoclipLogged = false;
+
+// The flag a camera controller's EnableCollision stores (mov byte ptr [rcx+disp], dl; ret), -1 when it is something else.
+std::ptrdiff_t CameraControllerCollisionFlag(void* controller, void** vtableOut) {
+    if (!controller || g_cameraEnableCollisionSlot < 0 || !IsReadableRange(controller, sizeof(void*))) return -1;
+    auto** vtable = *reinterpret_cast<void***>(controller);
+    const std::size_t slot = static_cast<std::size_t>(g_cameraEnableCollisionSlot) / sizeof(void*);
+    if (!vtable || !IsReadableRange(vtable, (slot + 1) * sizeof(void*))) return -1;
+    const auto fn = reinterpret_cast<std::uintptr_t>(vtable[slot]);
+    const std::uintptr_t base = GameBuild::Base();
+    if (!base || fn < base || fn + 8 > base + GameBuild::ImageSize()) return -1;
+    const auto* code = reinterpret_cast<const std::uint8_t*>(fn);
+    std::ptrdiff_t flag = -1;
+    if (code[0] == 0x88 && code[1] == 0x91 && code[6] == 0xC3) flag = *reinterpret_cast<const std::int32_t*>(code + 2);
+    else if (code[0] == 0x88 && code[1] == 0x51 && code[3] == 0xC3) flag = static_cast<std::int8_t>(code[2]);
+    if (flag <= 0 || flag >= 0x4000 || !IsWritableRange(static_cast<std::uint8_t*>(controller) + flag, 1)) return -1;
+    if (vtableOut) *vtableOut = vtable;
+    return flag;
+}
+
+void CallCameraEnableCollision(void* controller, bool on) {
+    auto** vtable = *reinterpret_cast<void***>(controller);
+    reinterpret_cast<void(__fastcall*)(void*, bool)>(
+        vtable[static_cast<std::size_t>(g_cameraEnableCollisionSlot) / sizeof(void*)])(controller, on);
+}
+
+void UpdateFlyNoclipGameThread(bool on) {
+    if (!g_flyNoclipAvailable) return;
+    void* instance = CurrentPlayerInstance();
+    // her proxy: its collision off while she flies through walls
+    if (on && instance) {
+        void* proxy = g_tryToGetProxyComponent(instance);
+        if (instance != g_flyNoclipInstance || proxy != g_flyNoclipProxy) {   // (a new one: an outfit swap, a respawn)
+            g_flyNoclipInstance = instance;
+            g_flyNoclipProxy = proxy;
+        }
+        if (proxy && IsReadableRange(static_cast<std::uint8_t*>(proxy) + kProxyFlagsOffset, 8) &&
+            !(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uint8_t*>(proxy) + kProxyDisableMaskOffset) &
+              (1u << kFlyNoclipProxyReason)))
+            g_proxyDisableCollision(proxy, true, kFlyNoclipProxyReason);
+    } else if (g_flyNoclipProxy) {
+        if (instance && instance == g_flyNoclipInstance && g_tryToGetProxyComponent(instance) == g_flyNoclipProxy)
+            g_proxyDisableCollision(g_flyNoclipProxy, false, kFlyNoclipProxyReason);
+        g_flyNoclipInstance = g_flyNoclipProxy = nullptr;
+    }
+    // the camera: every controller on its stacks without collision while she does, each back as it was after
+    void* component = on ? CurrentCameraComponent() : nullptr;
+    if (component) {
+        ForEachCameraStackController(component, [&](void* controller) {
+            void* vtable = nullptr;
+            const std::ptrdiff_t flag = CameraControllerCollisionFlag(controller, &vtable);
+            if (flag < 0) return;
+            const std::uint8_t now = *(static_cast<std::uint8_t*>(controller) + flag);
+            bool known = false;
+            for (const FlyNoclipCamera& c : g_flyNoclipCameras) known = known || c.controller == controller;
+            if (!known) g_flyNoclipCameras.push_back({controller, vtable, flag, now});
+            if (now) CallCameraEnableCollision(controller, false);
+        });
+        if (!g_flyNoclipLogged) {
+            g_flyNoclipLogged = true;
+            Log::Detailf("Player: Fly mode goes through walls (her proxy %p: its collision off; %zu camera controller(s): "
+                         "theirs off)", g_flyNoclipProxy, g_flyNoclipCameras.size());
+        }
+    } else if (!on && !g_flyNoclipCameras.empty()) {
+        for (const FlyNoclipCamera& c : g_flyNoclipCameras) {   // (the same object still: its vtable and flag unchanged)
+            void* vtable = nullptr;
+            if (CameraControllerCollisionFlag(c.controller, &vtable) == c.flag && vtable == c.vtable)
+                CallCameraEnableCollision(c.controller, c.had != 0);
+        }
+        g_flyNoclipCameras.clear();
+        g_flyNoclipLogged = false;
+    }
 }
 
 void PrepareFlyModeGameThread() {
@@ -33736,26 +32624,10 @@ void PrepareFlyModeGameThread() {
     const bool effectiveFly = fly && !deathSuspend && !deathFollowActive;
     g_flyPhysicsHoldActive.store(effectiveFly, std::memory_order_release);
 
-    const bool callsPatched = g_flyTraversalCallsPatched.load(std::memory_order_relaxed);
-    const bool wantTraversal = effectiveFly;
-    if (!fly && !callsPatched) return;
-
-    
-    
-    
-    
-    
-    
-    if (callsPatched != wantTraversal) {
-        if (!SetFlyTraversalCallsPatched(wantTraversal)) {
-            Log::Write("Player: failed to change Fly traversal call-site state");
-            if (wantTraversal) {
-                g_flyMode.store(false, std::memory_order_release);
-                g_flyPhysicsHoldActive.store(false, std::memory_order_release);
-                Log::Write("Player: Fly disabled because traversal call-site patching failed");
-            }
-        }
-    }
+    // (v1.1.0) Lara's markup searches answer nothing while the flight is in effect (not during an F11 death's camera)
+    SetFlyMarkupBlocked(effectiveFly);
+    // (v1.1.18) and she (and the camera) goes through walls
+    UpdateFlyNoclipGameThread(effectiveFly && g_flyNoclip.load(std::memory_order_relaxed));
 }
 
 unsigned int g_flyIdentityFramesUntilCheck = 0;
@@ -33876,6 +32748,26 @@ void __fastcall HookPlayerPhysicsProcess(void* playerPhysics, const Vec4* curren
     }
 
     g_originalPlayerPhysicsProcess(playerPhysics, currentPosition, dt);
+}
+
+// (v1.1.0) Every markup search of Lara's while she flies: nothing found (see kRvaMarkupDetectionCore). Her component is
+// the one whose owner Instance is hers; the first search of a flight clears its targets (the ones found before it), so
+// what she found the frame before she took off is not grabbed either. Every other instance's searches (the enemies'
+// climbs) are the game's.
+bool __fastcall HookMarkupDetectionCore(void* component, void* output, const void* params) {
+    if (component && g_flyMarkupBlocked.load(std::memory_order_relaxed)) {
+        void* instance = g_flyCachedInstance.load(std::memory_order_relaxed);
+        if (instance &&
+            *reinterpret_cast<void* const*>(static_cast<std::uint8_t*>(component) + kComponentOwnerInstanceOffset) == instance) {
+            if (!g_flyMarkupTargetsCleared.load(std::memory_order_acquire)) {
+                g_flyCachedMarkupComponent.store(component, std::memory_order_relaxed);
+                ClearCachedFlyMarkupTargets();
+            }
+            g_flyMarkupSearchesBlocked.fetch_add(1, std::memory_order_relaxed);
+            return false;
+        }
+    }
+    return g_originalMarkupDetectionCore(component, output, params);
 }
 
 void ProcessPlayerMovementCheatsGameThread() {
@@ -34341,7 +33233,7 @@ void ProcessMarkupDrawScanGameThread() {
 // offset, a too-narrow or too-wide projection: right at the screen's centre only, sliding off towards the edges as
 // the camera turned, moved or zoomed. Captured after every UpdateScreens; the game-thread snapshot (distance
 // culling, near plane) takes its pose and fov from it while it is fresh.
-constexpr std::uintptr_t kRvaGameRenderUpdateScreens = 0x0087B650ull;
+const std::uintptr_t kRvaGameRenderUpdateScreens = GameBuild::Rva(0x0087B650ull);
 constexpr std::uint8_t kGameRenderUpdateScreensSig[] = {
     0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x10, 0x48, 0x89, 0x68, 0x18, 0x56, 0x41, 0x56, 0x41, 0x57
 };
@@ -34350,13 +33242,13 @@ struct RenderCameraProof {
     std::uint8_t bytes[8];
     std::size_t size;
 };
-constexpr RenderCameraProof kRenderCameraProofs[] = {
-    {0x0087B701ull, {0x48, 0x8D, 0x9D, 0xD0, 0x00, 0x00, 0x00}, 7},         // lea rbx,[rbp+0xD0]  (screen 0)
-    {0x0087B760ull, {0x44, 0x38, 0xBB, 0x08, 0x04, 0x00, 0x00}, 7},         // cmp [rbx+0x408],r15b (enabled)
-    {0x0087B7C5ull, {0x48, 0x8D, 0x8B, 0x10, 0x04, 0x00, 0x00}, 7},         // lea rcx,[rbx+0x410]  (Camera)
-    {0x0087B899ull, {0xF3, 0x0F, 0x11, 0x83, 0x70, 0xFF, 0xFF, 0xFF}, 8},   // movss [rbx-0x90],xmm0 (fov)
-    {0x0087B8C4ull, {0x48, 0x8D, 0x8B, 0x40, 0xFF, 0xFF, 0xFF}, 7},         // lea rcx,[rbx-0xC0]   (viewport)
-    {0x0087B9F4ull, {0xF3, 0x0F, 0x11, 0x83, 0x70, 0xFF, 0xFF, 0xFF}, 8},   // movss [rbx-0x90],xmm0 (aspect fix)
+const RenderCameraProof kRenderCameraProofs[] = {
+    {GameBuild::Rva(0x0087B701ull), {0x48, 0x8D, 0x9D, 0xD0, 0x00, 0x00, 0x00}, 7},         // lea rbx,[rbp+0xD0]  (screen 0)
+    {GameBuild::Rva(0x0087B760ull), {0x44, 0x38, 0xBB, 0x08, 0x04, 0x00, 0x00}, 7},         // cmp [rbx+0x408],r15b (enabled)
+    {GameBuild::Rva(0x0087B7C5ull), {0x48, 0x8D, 0x8B, 0x10, 0x04, 0x00, 0x00}, 7},         // lea rcx,[rbx+0x410]  (Camera)
+    {GameBuild::Rva(0x0087B899ull), {0xF3, 0x0F, 0x11, 0x83, 0x70, 0xFF, 0xFF, 0xFF}, 8},   // movss [rbx-0x90],xmm0 (fov)
+    {GameBuild::Rva(0x0087B8C4ull), {0x48, 0x8D, 0x8B, 0x40, 0xFF, 0xFF, 0xFF}, 7},         // lea rcx,[rbx-0xC0]   (viewport)
+    {GameBuild::Rva(0x0087B9F4ull), {0xF3, 0x0F, 0x11, 0x83, 0x70, 0xFF, 0xFF, 0xFF}, 8},   // movss [rbx-0x90],xmm0 (aspect fix)
 };
 constexpr std::ptrdiff_t kGameRenderScreen0Enabled = 0xD0 + 0x408;
 constexpr std::ptrdiff_t kGameRenderScreen0Camera = 0xD0 + 0x410;
@@ -35500,10 +34392,10 @@ void ApplyInvulnerabilityIfNeeded() {
 // out; its preload / release of the object, flag bits 2..4, still run) and then given its extra frame, so the script
 // gets its "done" as usual and carries on with Lara in her own outfit. A node that respawns her as the object she wears
 // is left alone.
-constexpr std::uintptr_t kRvaPlayerRespawnNodeProcessMsg = 0x0072DFC0ull;     // AGPlayerRespawnNode::ProcessMsg
+const std::uintptr_t kRvaPlayerRespawnNodeProcessMsg = GameBuild::Rva(0x0072DFC0ull);     // AGPlayerRespawnNode::ProcessMsg
 constexpr std::uint8_t kPlayerRespawnNodeProcessMsgSig[] = {0x40, 0x56, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0xF1, 0x83, 0xFA,
                                                             0x02, 0x0F, 0x85, 0xDA, 0x01, 0x00, 0x00, 0xF6, 0x41, 0x14, 0x01};
-constexpr std::uintptr_t kRvaActionGraphSetProcessEachFrame = 0x007238B0ull;  // ActionGraphNode::SetProcessEachFrame
+const std::uintptr_t kRvaActionGraphSetProcessEachFrame = GameBuild::Rva(0x007238B0ull);  // ActionGraphNode::SetProcessEachFrame
 constexpr std::uint8_t kActionGraphSetProcessEachFrameSig[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0xB7,
                                                                0x51, 0x10, 0x48, 0x8B, 0xF9, 0x0F, 0xB6, 0xC2};
 constexpr std::ptrdiff_t kPlayerRespawnNodeFlags = 0x14;     // u32: bit 0 respawn, bits 2..4 the object's preload
@@ -36300,7 +35192,10 @@ bool CreateHooks() {
         Verify(kRvaObjectZoneManagerGetZoneName, kObjectZoneManagerGetZoneNameSig,
                sizeof(kObjectZoneManagerGetZoneNameSig), "ObjectZoneManager::GetZoneName") &&
         Verify(kRvaNetManagerGet, kNetManagerGetSig, sizeof(kNetManagerGetSig), "NetManagerPC::Get") &&
-        Verify(kRvaNetManagerIsLoadLevelPending, kNetManagerIsLoadLevelPendingSig,
+        Verify(kRvaNetManagerIsLoadLevelPending,
+               GameBuild::MatchingSig(kRvaNetManagerIsLoadLevelPending,
+                                      {{kNetManagerIsLoadLevelPendingSigGog, sizeof(kNetManagerIsLoadLevelPendingSigGog)}}) == 0
+                   ? kNetManagerIsLoadLevelPendingSigGog : kNetManagerIsLoadLevelPendingSig,
                sizeof(kNetManagerIsLoadLevelPendingSig), "NetManager::IsLoadLevelPending") &&
         Verify(kRvaNetManagerLoadLevel, kNetManagerLoadLevelSig,
                sizeof(kNetManagerLoadLevelSig), "NetManager::LoadLevel");
@@ -36323,7 +35218,16 @@ bool CreateHooks() {
         localPlayerFn && g_gameplayDispatchAvailable &&
         Verify(kRvaPlayerTraitsGetTrait, kPlayerTraitsGetTraitSig, sizeof(kPlayerTraitsGetTraitSig), "PlayerTraits::GetTrait") &&
         Verify(kRvaGetPlayerPersistentData, kGetPlayerPersistentDataSig, sizeof(kGetPlayerPersistentDataSig), "Player::GetPlayerPersistentData") &&
-        Verify(kRvaGetSkillPointState, kGetSkillPointStateSig, sizeof(kGetSkillPointStateSig), "persistent skill-point state accessor") &&
+        Verify(kRvaGetSkillPointState,
+               [] {   // (v1.1.0) each build's own bytes, whichever matches
+                   switch (GameBuild::MatchingSig(kRvaGetSkillPointState, {{kGetSkillPointStateSigGog, sizeof(kGetSkillPointStateSigGog)},
+                                                                           {kGetSkillPointStateSigEgs, sizeof(kGetSkillPointStateSigEgs)}})) {
+                       case 0: return kGetSkillPointStateSigGog;
+                       case 1: return kGetSkillPointStateSigEgs;
+                       default: return kGetSkillPointStateSig;
+                   }
+               }(),
+               sizeof(kGetSkillPointStateSig), "persistent skill-point state accessor") &&
         Verify(kRvaPlayerPersistentGiveTrait, kPlayerPersistentGiveTraitSig, sizeof(kPlayerPersistentGiveTraitSig), "PlayerPersistentData::GiveTrait") &&
         Verify(kRvaPlayerPersistentRemoveTrait, kPlayerPersistentRemoveTraitSig, sizeof(kPlayerPersistentRemoveTraitSig), "PlayerPersistentData::RemoveTrait");
     if (skillFns) {
@@ -36414,7 +35318,7 @@ bool CreateHooks() {
                   Verify(kRvaSendEventByEnum, kSendEventByEnumSig, sizeof(kSendEventByEnumSig), "EventSystem::SendEvent (GlobalEnum)");
         for (const auto& c : kCraftedRecipeChecks) {
             if (!ok) break;
-            if (!GameBuild::VerifyBytes(c.rva, c.bytes, c.size)) {
+            if (!GameBuild::VerifyBytes(c.rva, c.bytes, c.size) && !(c.other[0] && GameBuild::VerifyBytes(c.rva, c.other, c.size))) {
                 Log::Writef("Features: Crafting::LocalPlayerCraftedRecipe's %s differs (0x%llX): Inventory > Equipment unavailable",
                             c.what, static_cast<unsigned long long>(c.rva));
                 ok = false;
@@ -36446,7 +35350,7 @@ bool CreateHooks() {
                        "InventoryComponent::DeleteItem") &&
                 Verify(kRvaInventoryDeleteItemAction, kInventoryDeleteItemActionSig, sizeof(kInventoryDeleteItemActionSig),
                        "InventoryComponent::DeleteItem's Item::Clear (delete)") &&
-                reaches(kRvaInventoryDeleteItemAction + 9, kRvaItemClear) && reaches(0x005C8A92ull, kRvaInventoryRemoveInstance))
+                reaches(kRvaInventoryDeleteItemAction + 9, kRvaItemClear) && reaches(GameBuild::Rva(0x005C8A92ull), kRvaInventoryRemoveInstance))
                 g_inventoryDeleteItem = At<InventoryDeleteItemFn>(kRvaInventoryDeleteItem);
             else
                 Log::Write("Features: InventoryComponent::DeleteItem not verified: Inventory > Equipment keeps the items it takes away");
@@ -36463,12 +35367,12 @@ bool CreateHooks() {
                        "CapabilitiesComponent::AddTrait") &&
                 Verify(kRvaCapabilitiesRemoveTrait, kCapabilitiesTraitSig, sizeof(kCapabilitiesTraitSig),
                        "CapabilitiesComponent::RemoveTrait") &&
-                Verify(0x00642AB6ull, kHasTraitKindSig, sizeof(kHasTraitKindSig), "Trait_HasTrait's transient kind (+8 == 2)") &&
-                Verify(0x00642B41ull, kHasTraitBitsSig, sizeof(kHasTraitBitsSig), "CapabilitiesComponent +0x2D8 trait bits") &&
-                Verify(0x006532ECull, kNodeTraitKindSig, sizeof(kNodeTraitKindSig), "the trait list's transient kind") &&
-                Verify(0x00731FBEull, kNodeTraitKindSig, sizeof(kNodeTraitKindSig), "the remove-trait node's transient kind") &&
-                reaches(0x00642AB1ull, kRvaTryToGetCapabilities) && reaches(0x00731FC7ull, kRvaTryToGetCapabilities) &&
-                reaches(0x006532FDull, kRvaCapabilitiesAddTrait) && reaches(0x00731FD8ull, kRvaCapabilitiesRemoveTrait)) {
+                Verify(GameBuild::Rva(0x00642AB6ull), kHasTraitKindSig, sizeof(kHasTraitKindSig), "Trait_HasTrait's transient kind (+8 == 2)") &&
+                Verify(GameBuild::Rva(0x00642B41ull), kHasTraitBitsSig, sizeof(kHasTraitBitsSig), "CapabilitiesComponent +0x2D8 trait bits") &&
+                Verify(GameBuild::Rva(0x006532ECull), kNodeTraitKindSig, sizeof(kNodeTraitKindSig), "the trait list's transient kind") &&
+                Verify(GameBuild::Rva(0x00731FBEull), kNodeTraitKindSig, sizeof(kNodeTraitKindSig), "the remove-trait node's transient kind") &&
+                reaches(GameBuild::Rva(0x00642AB1ull), kRvaTryToGetCapabilities) && reaches(GameBuild::Rva(0x00731FC7ull), kRvaTryToGetCapabilities) &&
+                reaches(GameBuild::Rva(0x006532FDull), kRvaCapabilitiesAddTrait) && reaches(GameBuild::Rva(0x00731FD8ull), kRvaCapabilitiesRemoveTrait)) {
                 g_tryGetCapabilities = At<TryToGetCapabilitiesFn>(kRvaTryToGetCapabilities);
                 g_capabilitiesAddTrait = At<CapabilitiesAddTraitFn>(kRvaCapabilitiesAddTrait);
                 g_capabilitiesRemoveTrait = At<CapabilitiesRemoveTraitFn>(kRvaCapabilitiesRemoveTrait);
@@ -36484,8 +35388,12 @@ bool CreateHooks() {
     const bool cardFns =
         g_gameplayDispatchAvailable &&
         Verify(kRvaCardSystemGet, kCardSystemGetSig, sizeof(kCardSystemGetSig), "TRXCardSystem::Get") &&
-        Verify(kRvaCardInitializeDatabase, kCardInitializeDatabaseSig, sizeof(kCardInitializeDatabaseSig), "TRXCardSystem card-database initialization path") &&
-        Verify(kRvaCardDatabaseInitOnCooldown, kCardDatabaseInitOnCooldownSig, sizeof(kCardDatabaseInitOnCooldownSig), "TRXCardSystem card-database initialization cooldown") &&
+        (kRvaCardDatabaseInitOnCooldown
+             ? (GameBuild::MatchingSig(kRvaCardInitializeDatabase, {{kCardInitializeDatabaseSigEgs, sizeof(kCardInitializeDatabaseSigEgs)}}) == 0 ||
+                Verify(kRvaCardInitializeDatabase, kCardInitializeDatabaseSig, sizeof(kCardInitializeDatabaseSig), "TRXCardSystem card-database initialization path")) &&
+                   Verify(kRvaCardDatabaseInitOnCooldown, kCardDatabaseInitOnCooldownSig, sizeof(kCardDatabaseInitOnCooldownSig), "TRXCardSystem card-database initialization cooldown")
+             : Verify(kRvaCardInitializeDatabase, kCardInitializeDatabaseSigGog, sizeof(kCardInitializeDatabaseSigGog),
+                      "TRXCardSystem card-database initialization (local, no cooldown)")) &&
         Verify(kRvaCardSetActive, kCardSetActiveSig, sizeof(kCardSetActiveSig), "TRXCardSystem::SetActiveCard") &&
         Verify(kRvaCardApplyEffectPostInit, kCardApplyEffectPostInitSig, sizeof(kCardApplyEffectPostInitSig), "TRXCardSystem::ApplyCardEffectPostInit") &&
         Verify(kRvaCardRemoveEffects, kCardRemoveEffectsSig, sizeof(kCardRemoveEffectsSig), "TRXCardSystem::RemoveCardEffects") &&
@@ -36496,7 +35404,9 @@ bool CreateHooks() {
     if (cardFns) {
         g_cardSystemGet = At<CardSystemGetFn>(kRvaCardSystemGet);
         g_cardInitializeDatabase = At<CardInitializeDatabaseFn>(kRvaCardInitializeDatabase);
-        g_cardDatabaseInitOnCooldown = At<CardDatabaseInitOnCooldownFn>(kRvaCardDatabaseInitOnCooldown);
+        // (v1.1.0: none in GOG's build; At(0) would be the image's header)
+        g_cardDatabaseInitOnCooldown = kRvaCardDatabaseInitOnCooldown
+            ? At<CardDatabaseInitOnCooldownFn>(kRvaCardDatabaseInitOnCooldown) : nullptr;
         g_cardSetActive = At<CardSetActiveFn>(kRvaCardSetActive);
         g_cardApplyEffectPostInit = At<CardApplyEffectPostInitFn>(kRvaCardApplyEffectPostInit);
         g_cardRemoveEffects = At<CardRemoveEffectsFn>(kRvaCardRemoveEffects);
@@ -36585,17 +35495,13 @@ bool CreateHooks() {
                           reinterpret_cast<void**>(&g_originalClothStateSimulate)) == MH_OK) {
             g_clothStateSimulateHookAvailable = true;
             Log::Detail("Features: ClothState::Simulate hook verified for live capsule propagation");
-            // Cloth level collision probes the level on the game thread, after the cloth jobs (see HookClothStateSimulate).
-            if (Verify(kRvaClothFinishJobs, kClothFinishJobsSig, sizeof(kClothFinishJobsSig),
-                       "ClothComponentManager::FinishJobs for Cloth level collision") &&
+            // The cloth jobs' cost for the log, once they are done ((v1.1.18) only that).
+            if (!Verify(kRvaClothFinishJobs, kClothFinishJobsSig, sizeof(kClothFinishJobsSig),
+                        "ClothComponentManager::FinishJobs for the cloth's cost") ||
                 MH_CreateHook(reinterpret_cast<void*>(base + kRvaClothFinishJobs),
                               reinterpret_cast<void*>(&HookClothFinishJobs),
-                              reinterpret_cast<void**>(&g_originalClothFinishJobs)) == MH_OK) {
-                g_clothFinishJobsHookAvailable.store(true, std::memory_order_release);
-            } else {
-                Log::Write("Features: ClothComponentManager::FinishJobs hook unavailable; Cloth level collision only runs "
-                           "for cloth the game thread simulates");
-            }
+                              reinterpret_cast<void**>(&g_originalClothFinishJobs)) != MH_OK)
+                Log::Write("Features: ClothComponentManager::FinishJobs hook unavailable; no cloth cost in the log");
         } else {
             Log::Write("Features: failed to create ClothState::Simulate hook; live capsule propagation unavailable");
         }
@@ -36857,15 +35763,9 @@ bool CreateHooks() {
         Log::Detail("Features: TRMarkupManager native traversal-segment drawing verified");
     }
 
-    bool flyMarkupCallsites = true;
-    for (std::size_t i = 0; i < kRvaFlyMarkupDetectionCalls.size(); ++i) {
-        char label[96]{};
-        std::snprintf(label, sizeof(label), "Player Fly traversal DoMarkupDetection call %u", static_cast<unsigned>(i));
-        flyMarkupCallsites = Verify(kRvaFlyMarkupDetectionCalls[i], kFlyMarkupDetectionCallSigs[i].data(),
-                                    kFlyMarkupDetectionCallSigs[i].size(), label) && flyMarkupCallsites;
-    }
     const bool flyTraversalFns =
-        flyMarkupCallsites &&
+        Verify(kRvaMarkupDetectionCore, kMarkupDetectionCoreSig, sizeof(kMarkupDetectionCoreSig),
+               "MarkupDetectionComponent::DoMarkupDetection (its owner Instance +0x08)") &&
         Verify(kRvaMarkupDetectionClearTarget, kMarkupDetectionClearTargetSig, sizeof(kMarkupDetectionClearTargetSig), "MarkupDetectionComponent::ClearTarget") &&
         Verify(kRvaPlayerPhysicsProcess, kPlayerPhysicsProcessSig, sizeof(kPlayerPhysicsProcessSig), "PlayerPhysics::Process") &&
         Verify(kRvaPlayerPhysicsGetVelocityProof, kPlayerPhysicsGetVelocityProofSig, sizeof(kPlayerPhysicsGetVelocityProofSig), "PlayerPhysics::GetVelocity native velocity path");
@@ -36877,11 +35777,51 @@ bool CreateHooks() {
                           reinterpret_cast<void*>(&HookPlayerPhysicsProcess),
                           reinterpret_cast<void**>(&g_originalPlayerPhysicsProcess)) == MH_OK;
 
-        g_flyTraversalSuppressionAvailable = playerPhysicsHook;
+        const bool markupHook =
+            playerPhysicsHook &&
+            MH_CreateHook(reinterpret_cast<void*>(base + kRvaMarkupDetectionCore),
+                          reinterpret_cast<void*>(&HookMarkupDetectionCore),
+                          reinterpret_cast<void**>(&g_originalMarkupDetectionCore)) == MH_OK;
+
+        g_flyTraversalSuppressionAvailable = playerPhysicsHook && markupHook;
         if (g_flyTraversalSuppressionAvailable)
-            Log::Detail("Features: Fly cache-once runtime + temporary PlayerPhysics bypass + traversal call-site suppression verified");
+            Log::Detail("Features: Fly cache-once runtime + temporary PlayerPhysics bypass verified; Lara finds no markup "
+                        "while flying (any kind: ledges, ropes and zip lines among them)");
         else
-            Log::Write("Features: Fly PlayerPhysics hook creation failed");
+            Log::Write(playerPhysicsHook ? "Features: Fly mode's markup detection hook creation failed"
+                                         : "Features: Fly PlayerPhysics hook creation failed");
+    }
+    // (v1.1.18) Fly mode through walls: her proxy's collision switch, the camera controllers' (kRvaPlayerProcessCollision)
+    g_flyNoclip.store(Settings::Get().flyNoclip, std::memory_order_relaxed);
+    if (g_flyTraversalSuppressionAvailable &&
+        Verify(kRvaPlayerProcessCollision, kPlayerProcessCollisionSig, sizeof(kPlayerProcessCollisionSig),
+               "Player::ProcessCollision (its proxy)") &&
+        Verify(kRvaProxyDisableCollision, kProxyDisableCollisionSig, sizeof(kProxyDisableCollisionSig),
+               "ProxyComponent::DisableCollision") &&
+        Verify(kRvaProxyDisableCollisionMask, kProxyDisableCollisionMaskSig, sizeof(kProxyDisableCollisionMaskSig),
+               "ProxyComponent::DisableCollision's reasons +0x1C") &&
+        Verify(kRvaNtCameraEnableCollision, kNtCameraEnableCollisionSig, sizeof(kNtCameraEnableCollisionSig),
+               "NtCamera::EnableCollision")) {
+        const auto base = GameBuild::Base();
+        const std::uintptr_t call = base + kRvaPlayerProcessCollision + kPlayerProcessCollisionProxyCall;
+        const std::uintptr_t proxyLookup = call + 5 + static_cast<std::intptr_t>(*reinterpret_cast<const std::int32_t*>(call + 1));
+        const auto* enable = reinterpret_cast<const std::uint8_t*>(base + kRvaNtCameraEnableCollision);
+        const std::int32_t slot = *reinterpret_cast<const std::int32_t*>(enable + sizeof(kNtCameraEnableCollisionSig));
+        const bool lookupOk = proxyLookup >= base && proxyLookup + sizeof(kTryToGetProxyComponentSig) <= base + GameBuild::ImageSize() &&
+                              std::memcmp(reinterpret_cast<const void*>(proxyLookup), kTryToGetProxyComponentSig,
+                                          sizeof(kTryToGetProxyComponentSig)) == 0;
+        const bool slotOk = slot > 0 && slot < 0x1000 && slot % 8 == 0 && enable[sizeof(kNtCameraEnableCollisionSig) + 4] == 0xC3;
+        if (lookupOk && slotOk) {
+            g_tryToGetProxyComponent = reinterpret_cast<TryToGetProxyComponentFn>(proxyLookup);
+            g_proxyDisableCollision = At<ProxyDisableCollisionFn>(kRvaProxyDisableCollision);
+            g_cameraEnableCollisionSlot = slot;
+            g_flyNoclipAvailable = true;
+            Log::Detailf("Features: Fly mode through walls verified (Lara's proxy collision, the camera controllers' "
+                         "EnableCollision at +0x%X)", static_cast<unsigned>(slot));
+        } else {
+            Log::Writef("Features: Fly mode through walls unavailable (%s)",
+                        lookupOk ? "NtCamera::EnableCollision's slot" : "Player::ProcessCollision's proxy lookup");
+        }
     }
 
     const bool drawLayoutFns =
@@ -37604,7 +36544,7 @@ void ServiceStartupUiHideSafety() {
     if ((state & 2048u) == 0u || (state & 8192u) != 0u) {
         if ((state & 8192u) != 0u) {
             finished = true;
-            Log::Detail("Startup: Legal/profile-load/DLC-mount UI was hidden until the main menu (Scaleform layer mask released)");
+            Log::Write("Startup: Legal/profile-load/DLC-mount UI was hidden until the main menu (Scaleform layer mask released)");
         } else if ((state & 1u) != 0u && (state & 2048u) == 0u) {
             finished = true;
             Log::Write("Startup: Legal UI hide not armed (signature mismatch); logos may flash for a frame");
@@ -37627,8 +36567,8 @@ void ServiceStartupUiHideSafety() {
     if (HMODULE faultrep = GetModuleHandleW(L"faultrep.dll")) {
         if (auto release = reinterpret_cast<ReleaseFn>(GetProcAddress(faultrep, "RottrStartupUiRelease"))) {
             release();
-            Log::Detail(noDlcMount ? "Startup: no DLC mounting after the profile load; UI drawing restored"
-                                  : "Startup: Legal UI hide safety timeout; UI drawing restored");
+            Log::Write(noDlcMount ? "Startup: no DLC mounting after the profile load; UI drawing restored"
+                                 : "Startup: Legal UI hide safety timeout; UI drawing restored");   // (v1.1.2: important)
         }
     }
     finished = true;
@@ -38192,6 +37132,14 @@ void SetMoonJump(bool value) {
         Log::Detail(value ? "Player: Moon Jump enabled" : "Player: Moon Jump disabled");
 }
 
+// (v1.1.18) Fly mode through walls
+bool FlyNoclipAvailable() { return g_flyNoclipAvailable; }
+bool FlyNoclip() { return g_flyNoclip.load(std::memory_order_relaxed); }
+void SetFlyNoclip(bool value) {
+    g_flyNoclip.store(value, std::memory_order_relaxed);
+    Settings::Get().flyNoclip = value;
+}
+
 bool FlyModeAvailable() {
     return g_instanceToolsAvailable && g_gameplayDispatchAvailable && g_instanceSetPosition != nullptr &&
            g_flyTraversalSuppressionAvailable && g_originalPlayerPhysicsProcess != nullptr;
@@ -38226,7 +37174,8 @@ bool SetFlyMode(bool value) {
                     ClearCachedFlyMarkupTargets();
                 }
                 g_flyPhysicsHoldActive.store(true, std::memory_order_release);
-                Log::Detailf("Player: Fly mode enabled (transform controls + zero-delta PlayerPhysics hold; player=%p instance=%p physics=%p runtime=%p markup=%p)",
+                SetFlyMarkupBlocked(true);   // (v1.1.0)
+                Log::Detailf("Player: Fly mode enabled (transform controls + zero-delta PlayerPhysics hold, no markup found; player=%p instance=%p physics=%p runtime=%p markup=%p)",
                             g_flyCachedPlayer.load(std::memory_order_relaxed),
                             g_flyCachedInstance.load(std::memory_order_relaxed),
                             g_flyCachedPlayerPhysics.load(std::memory_order_relaxed),
@@ -38245,6 +37194,7 @@ bool SetFlyMode(bool value) {
             
             
             g_flyPhysicsHoldActive.store(false, std::memory_order_release);
+            SetFlyMarkupBlocked(false);   // (v1.1.0)
             if (!g_deathCameraFollowActive.load(std::memory_order_acquire))
                 NeutralizePlayerFlightState();
             g_flySuspendedForF11Death.store(false, std::memory_order_release);
@@ -38489,9 +37439,9 @@ const char* OutfitSwapStatus() {
 // v0.9.342 (the cutscene viewer): the outfit's name as the game shows it (its string ID at +0 through localstr_get, which
 // CustomOutfits answers for its own outfits), and the local player's character profile the next spawn uses
 // (NetPlayerInfo +0x6019; NetPlayerInfo::SetCharacterProfileIndex, retail 0x58F3B0, as TR2 0x5C3EC0).
-constexpr std::uintptr_t kRvaLocalstrGetForOutfits = 0x000832D0ull;
+const std::uintptr_t kRvaLocalstrGetForOutfits = GameBuild::Rva(0x000832D0ull);
 constexpr std::uint8_t kLocalstrGetForOutfitsSig[] = {0x48, 0x85, 0xD2, 0x74, 0x03, 0xC6, 0x02, 0x01, 0x83, 0xF9, 0xFF, 0x75};
-constexpr std::uintptr_t kRvaSetCharacterProfileIndex = 0x0058F3B0ull;
+const std::uintptr_t kRvaSetCharacterProfileIndex = GameBuild::Rva(0x0058F3B0ull);
 constexpr std::uint8_t kSetCharacterProfileIndexSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57,
                                                          0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x01, 0x41, 0x0F, 0xB6, 0xF0};
 constexpr std::ptrdiff_t kNetPlayerInfoProfileIndexOffset = 0x6019;
@@ -38527,8 +37477,8 @@ void* LocalNetPlayerInfo() { return g_getLocalNetPlayerInfo ? g_getLocalNetPlaye
 // DrawableComponent::InvalidateFlags (retail 0x3E3930), then DrawableComponent::HideStaticMeshes (retail 0x3DFAD0)).
 // For the Cutscene Viewer: a gameplay copy of a prop that the story hides before its cutscene (cutscenes.json "hide").
 namespace {
-constexpr std::uintptr_t kRvaDrawableInvalidateFlags = 0x003E3930ull, kRvaDrawableHideStaticMeshes = 0x003DFAD0ull,
-                         kRvaSetCapabilities = 0x003EC6D0ull;
+const std::uintptr_t kRvaDrawableInvalidateFlags = GameBuild::Rva(0x003E3930ull), kRvaDrawableHideStaticMeshes = GameBuild::Rva(0x003DFAD0ull),
+                         kRvaSetCapabilities = GameBuild::Rva(0x003EC6D0ull);
 constexpr std::uint8_t kSetCapabilitiesSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x56, 0x48,
                                                 0x83, 0xEC, 0x20, 0x48, 0x89, 0x7C, 0x24, 0x30, 0x48, 0x8B, 0xEA, 0x33};
 int g_hideFnsState = 0;   // 0 unchecked, 1 ready, -1 not where expected
@@ -38655,11 +37605,13 @@ bool HideFnsReady() {
         auto callTarget = [&](std::uintptr_t at) {
             return at + 5 + static_cast<std::intptr_t>(*reinterpret_cast<const std::int32_t*>(base + at + 1));
         };
+        const std::uintptr_t invalidateCall = GameBuild::Rva(0x003EC742ull), hideCall = GameBuild::Rva(0x003EC751ull);
         g_hideFnsState = Verify(kRvaSetCapabilities, kSetCapabilitiesSig, sizeof(kSetCapabilitiesSig), "InstanceUtils::SetCapabilities") &&
-                                 *reinterpret_cast<const std::uint8_t*>(base + 0x3EC742) == 0xE8 &&
-                                 *reinterpret_cast<const std::uint8_t*>(base + 0x3EC751) == 0xE8 &&
-                                 callTarget(0x3EC742) == kRvaDrawableInvalidateFlags &&
-                                 callTarget(0x3EC751) == kRvaDrawableHideStaticMeshes
+                                 invalidateCall && hideCall &&
+                                 *reinterpret_cast<const std::uint8_t*>(base + invalidateCall) == 0xE8 &&
+                                 *reinterpret_cast<const std::uint8_t*>(base + hideCall) == 0xE8 &&
+                                 callTarget(invalidateCall) == kRvaDrawableInvalidateFlags &&
+                                 callTarget(hideCall) == kRvaDrawableHideStaticMeshes
                              ? 1
                              : -1;
     }
@@ -38763,7 +37715,8 @@ bool SetLocalPlayerCharacterProfile(int profileIndex) {
     return LocalPlayerCharacterProfile() == profileIndex;
 }
 
-bool RequestOutfitSwap(unsigned int outfitIndex) {
+// (v1.1.1) force: the outfit worn already is respawned too (F10, its reload)
+bool RequestOutfitSwapImpl(unsigned int outfitIndex, bool force) {
     if (!g_outfitControlsAvailable || !g_objectZoneLoadAndAddRef2 || OutfitSwapInProgress())
         return false;
     // (v0.9.440: the respawn would end the cutscene; the flag a tick old confirmed now: the Cutscene Viewer asks right
@@ -38780,7 +37733,7 @@ bool RequestOutfitSwap(unsigned int outfitIndex) {
         return false;
 
     const std::uint16_t currentObjectId = CurrentOutfitObjectId();
-    if (currentObjectId != 0 && currentObjectId == objectId) {
+    if (!force && currentObjectId != 0 && currentObjectId == objectId) {
         g_outfitSwapState.store(OutfitSwapState::Ready, std::memory_order_relaxed);
         return true;
     }
@@ -38813,6 +37766,42 @@ bool RequestOutfitSwap(unsigned int outfitIndex) {
                 static_cast<unsigned int>(objectId), objectName ? objectName : "unnamed",
                 outfitIndex, profileIndex);
     return true;
+}
+
+bool RequestOutfitSwap(unsigned int outfitIndex) { return RequestOutfitSwapImpl(outfitIndex, false); }
+
+// The outfit list's entry Lara wears: the one asked for last when it is hers, else the first with her object (none:
+// UINT_MAX)
+unsigned int CurrentRawOutfit(std::uint16_t currentObjectId, unsigned int rawCount) {
+    const unsigned int requestedRaw = g_requestedOutfitIndex.load(std::memory_order_relaxed);
+    std::uint16_t objectId = 0;
+    int profileIndex = -1;
+    const char* objectName = nullptr;
+    if (requestedRaw < rawCount && GetRawOutfit(requestedRaw, objectId, profileIndex, objectName) &&
+        objectId == currentObjectId)
+        return requestedRaw;
+    for (unsigned int raw = 0; raw < rawCount; ++raw)
+        if (GetRawOutfit(raw, objectId, profileIndex, objectName) && objectId == currentObjectId) return raw;
+    return std::numeric_limits<unsigned int>::max();
+}
+
+// (v1.1.1) F10: the outfit Lara wears loaded again: the swap's way (its object preloaded or the pinned one reused,
+// Lara respawned in it at her pose, the new instance waited for) with the same outfit
+bool RequestReloadOutfit() {
+    if (!g_outfitControlsAvailable || OutfitSwapInProgress() || g_cutscenePlaying.load(std::memory_order_acquire))
+        return false;
+    const std::uint16_t currentObjectId = CurrentOutfitObjectId();
+    unsigned int rawCount = 0;
+    const std::uint8_t* list = nullptr;
+    if (currentObjectId == 0 || !GetOutfitTable(rawCount, list) || rawCount == 0 || !CharacterProfileTableReady())
+        return false;
+    const unsigned int raw = CurrentRawOutfit(currentObjectId, rawCount);
+    if (raw == std::numeric_limits<unsigned int>::max()) {
+        Log::Writef("Outfits: the outfit worn (object %u) is not in the outfit list; not reloaded",
+                    static_cast<unsigned int>(currentObjectId));
+        return false;
+    }
+    return RequestOutfitSwapImpl(raw, true);
 }
 
 bool RequestNextOutfit() {
@@ -38977,41 +37966,8 @@ bool ClothLevelCollisionEnabled() {
 void SetClothLevelCollisionEnabled(bool enabled) {
     if (!ClothLevelCollisionAvailable()) enabled = false;
     g_clothLevelCollisionEnabled.store(enabled, std::memory_order_release);
-    
-    
-    
-    
-    if (!enabled) {
-        if (g_clothLevelDiagnosticsEnabled.exchange(false, std::memory_order_acq_rel))
-            Log::Detail("ClothLevelDiag disabled because Cloth level collision was disabled");
-        g_clothLevelTargetStateCount.store(0, std::memory_order_release);
-        g_clothLevelPublishedScene.store(0, std::memory_order_release);
-        g_clothLevelPublishedPlayer.store(0, std::memory_order_release);
-        ClearClothLevelSupportCache();
-    }
+    if (!enabled) ClothLevel::Clear();   // (v1.1.17)
     Settings::Get().clothLevelCollision = enabled;
-}
-
-bool ClothLevelCollisionDiagnosticsEnabled() {
-    return ClothLevelCollisionEnabled() &&
-           g_clothLevelDiagnosticsEnabled.load(std::memory_order_relaxed);
-}
-
-void SetClothLevelCollisionDiagnosticsEnabled(bool enabled) {
-    if (!ClothLevelCollisionEnabled()) enabled = false;
-    const bool previous = g_clothLevelDiagnosticsEnabled.load(std::memory_order_acquire);
-    if (enabled) {
-        if (!previous) {
-            ResetClothLevelDiagnostics();
-            g_clothLevelDiagnosticsManifestPending.store(true, std::memory_order_release);
-            g_clothLevelDiagnosticsEnabled.store(true, std::memory_order_release);
-            Log::Detail(
-                "ClothLevelDiag enabled: throttled per-ClothState collision diagnostics will be written once per second");
-        }
-    } else if (previous) {
-        g_clothLevelDiagnosticsEnabled.store(false, std::memory_order_release);
-        Log::Detail("ClothLevelDiag disabled");
-    }
 }
 
 bool ClothWaterBehaviorAvailable() { return g_clothWaterAvailable; }
@@ -41549,8 +40505,8 @@ bool g_gearAxePhys = false;                // (v0.9.455) her hip's axe hidden to
 constexpr std::int32_t kGearAxeMarker = 17;
 constexpr std::int32_t kGearLightMarker = 29;
 constexpr std::int32_t kGearAxePhysMarker = -2;   // (a label only: wp_axe_phys, on Phys_Axe_Attach-jrobins1, no ID)
-constexpr std::uintptr_t kRvaGearInvalidateFlags = 0x003E3930ull, kRvaGearHideStaticMeshes = 0x003DFAD0ull,
-                         kRvaGearUnHideStaticMeshes = 0x003EF080ull;
+const std::uintptr_t kRvaGearInvalidateFlags = GameBuild::Rva(0x003E3930ull), kRvaGearHideStaticMeshes = GameBuild::Rva(0x003DFAD0ull),
+                         kRvaGearUnHideStaticMeshes = GameBuild::Rva(0x003EF080ull);
 constexpr std::uint8_t kGearInvalidateFlagsSig[] = {0x40, 0x56, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x83, 0x79, 0x48, 0x00, 0x48,
                                                     0x8B, 0xF1, 0x0F, 0x84, 0xC5, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x49, 0x50};
 // (HideStaticMeshes and UnHideStaticMeshes begin alike: their static meshes' +0x88 bit 0x100 cleared / set tells them apart)
@@ -41558,7 +40514,7 @@ constexpr std::uint8_t kGearStaticMeshesSig[] = {0x48, 0x83, 0x79, 0x70, 0x00, 0
                                                  0x51, 0x78, 0x33, 0xC0};
 constexpr std::uint8_t kGearHideStaticMeshBitSig[] = {0x81, 0xA1, 0x88, 0x00, 0x00, 0x00, 0xFF, 0xFE, 0xFF, 0xFF};    // +0x44
 constexpr std::uint8_t kGearUnHideStaticMeshBitSig[] = {0x81, 0x89, 0x88, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00};  // +0x44
-constexpr std::uintptr_t kRvaInventoryMemberComponentVtable = 0x00D5C320ull;   // RTTI .?AVInventoryMemberComponent@@
+const std::uintptr_t kRvaInventoryMemberComponentVtable = GameBuild::Rva(0x00D5C320ull);   // RTTI .?AVInventoryMemberComponent@@
 constexpr std::size_t kInstanceChildCountOffset = 0x90, kInstanceChildIdsOffset = 0x98;
 constexpr std::size_t kGearDrawableFlagsOffset = 0xC8;
 constexpr std::size_t kGearMaxChildren = 16;
@@ -41580,9 +40536,9 @@ constexpr std::size_t kHierarchyOwnerOffset = 0x08, kHierarchyLinkParentOffset =
 // (COLLIDE_GetHMarkerTransformFromID), 0: a bone. Her fx_light_glow_soft glows are linked with type 2, index 41.
 constexpr std::size_t kHierarchyLinkChildOffset = 0xB8, kHierarchyLinkSiblingOffset = 0xC0;
 constexpr int kGearMaxDepth = 3;
-constexpr std::uintptr_t kRvaGearMarkerFromId = 0x00179D10ull, kRvaGearMarkerFromIndex = 0x00179EC0ull,
-                         kRvaGearItemDataList = 0x00235800ull;   // ObjectZone::GetFullItemDataList
-constexpr std::uintptr_t kRvaGearCollisionMarkerType = 0x01AA0860ull;   // ZoneItemDataListType::kCollisionMarker (set at start)
+const std::uintptr_t kRvaGearMarkerFromId = GameBuild::Rva(0x00179D10ull), kRvaGearMarkerFromIndex = GameBuild::Rva(0x00179EC0ull),
+                         kRvaGearItemDataList = GameBuild::Rva(0x00235800ull);   // ObjectZone::GetFullItemDataList
+const std::uintptr_t kRvaGearCollisionMarkerType = GameBuild::Rva(0x01AA0860ull);   // ZoneItemDataListType::kCollisionMarker (set at start)
 constexpr std::uint8_t kGearMarkerFromIdSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74,
                                                  0x24, 0x18, 0x48, 0x89, 0x7C, 0x24, 0x20, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57,
                                                  0x48, 0x81, 0xEC, 0xB0, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xA9, 0x80, 0x00, 0x00,
@@ -41602,8 +40558,8 @@ constexpr std::uint8_t kGearItemDataListSig[] = {0x48, 0x8B, 0x41, 0x08, 0x45, 0
 // again twice a second (a script may start them again). When it had some (FXComponent +0x324 bit 0,
 // m_flagHasActiveFx), its starting FX play again when it is shown again, as at its birth (FXComponent::TriggerInitFx(fx,
 // Instance +0x80, false), retail 0x334E10, TR2 0x357400, as Instance::InitComponents_Generic calls it).
-constexpr std::uintptr_t kRvaGearFxEnd = 0x00323FC0ull, kRvaGearFxTriggerInit = 0x00334E10ull,
-                         kRvaGearGetFxComponent = 0x003DE6F0ull;
+const std::uintptr_t kRvaGearFxEnd = GameBuild::Rva(0x00323FC0ull), kRvaGearFxTriggerInit = GameBuild::Rva(0x00334E10ull),
+                         kRvaGearGetFxComponent = GameBuild::Rva(0x003DE6F0ull);
 constexpr std::size_t kGearFxFlagsOffset = 0x324;
 constexpr ULONGLONG kGearFxRecheckMs = 500;
 constexpr std::uint8_t kGearFxEndSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x44, 0x8B, 0xD2, 0x48, 0x89, 0x7C, 0x24, 0x40,
@@ -42687,7 +41643,7 @@ std::uint32_t ZoneIdByName(const char* name) {
 }
 
 // InventoryComponent::LoadItem(object id, count, slot, bool, bool) (TR2 0x63B1B0, retail 0x604CC0; as GlowColor's)
-constexpr std::uintptr_t kRvaInventoryLoadItem = 0x00604CC0ull;
+const std::uintptr_t kRvaInventoryLoadItem = GameBuild::Rva(0x00604CC0ull);
 constexpr std::uint8_t kInventoryLoadItemSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89,
                                                   0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x41};
 using InventoryLoadItemFn = bool(__fastcall*)(void* inventory, std::uint32_t objectId, std::uint32_t count, int slot,

@@ -10,6 +10,7 @@
 #include "eight_weight_patch.h"
 #include "rt_probe.h"
 #include "larafm.h"
+#include "hotkeys.h"
 #include <Windows.h>
 #include <d3d11.h>
 #include <d3d12.h>
@@ -189,6 +190,10 @@ LRESULT CALLBACK HookWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         ClipCursor(nullptr);
         Features::NotifyFreeCameraFocusLost();
     }
+    // (v1.1.7) the user's own hotkeys: a key being set in the F8 menu is taken; a bound key's press is noted for its
+    // action (the key goes on)
+    if (Hotkeys::HandleMessage(msg, static_cast<unsigned long long>(wParam), static_cast<long long>(lParam), OverlayOwnsInput()))
+        return 0;
     // (v0.9.491) LaraFM's arrow keys in play (they go on to the game as well: it binds none of them by default)
     LaraFM::HandleKey(msg, static_cast<unsigned long long>(wParam), static_cast<long long>(lParam));
 
@@ -318,6 +323,20 @@ LRESULT CALLBACK HookWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         return 0;
     }
 
+    // (v1.1.1) F10: the outfit worn loaded again (Lara respawned in it). F10 comes as WM_SYSKEYDOWN / WM_SYSKEYUP:
+    // both taken, so Windows' menu key handling does not follow.
+    if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && wParam == VK_F10)
+        return 0;
+    if ((msg == WM_KEYUP || msg == WM_SYSKEYUP) && wParam == VK_F10) {
+        if (Features::CutscenePlaying())
+            Log::Write("Input: F10 ignored: a cutscene plays");
+        else if (Features::RequestReloadOutfit())
+            Log::Detail("Input: F10 queued the outfit's reload");
+        else
+            Log::Write("Input: F10 outfit reload unavailable/busy");
+        return 0;
+    }
+
     // Esc while a cutscene plays from the Cutscene Viewer: back to the menu
     if (CutsceneViewer::HandleKey(msg, wParam))
         return 0;
@@ -368,7 +387,7 @@ bool ShouldMaskStartupLegalPresentation() {
     const bool requestedActive = Features::StartupLegalVisualSuppressionActive();
     if (!requestedActive) {
         if (g_legalMaskWasActive) {
-            Log::Detail("Overlay: startup Legal presentation mask released by native state exit");
+            Log::Write("Overlay: startup Legal presentation mask released by native state exit");   // (v1.1.2: an important line)
             g_legalMaskFinished = true;
             g_legalFirstUnmaskedPresentPending = true;
         }
@@ -382,7 +401,7 @@ bool ShouldMaskStartupLegalPresentation() {
         g_legalMaskWasActive = true;
         g_legalMaskStartedAt = now;
         g_legalMaskSafetyReleased = false;
-        Log::Detail("Overlay: hiding startup Legal/logo presentation while native readiness continues");
+        Log::Write("Overlay: hiding startup Legal/logo presentation while native readiness continues");   // (v1.1.2: an important line)
         const std::uint64_t firstProcessMs = Features::StartupTimingMilestoneMs(0u);
         const std::uint64_t deltaMs = (firstProcessMs && now >= firstProcessMs) ? (static_cast<std::uint64_t>(now) - firstProcessMs) : 0ull;
         Log::Detailf("StartupTiming: +%llu ms | framework Legal black mask first active",

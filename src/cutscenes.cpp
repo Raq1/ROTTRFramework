@@ -14,6 +14,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <set>
@@ -45,55 +46,55 @@ using GameArchive::Lower;
 // +0 index, +4 its stream ID (-1: not created), +8 unit ID. (The unit comes first: a new object gets +0 = the second
 // argument, +8 = the first, retail 0x1F85AF. 0.9.341's first tests passed them the other way round: the "unit" was the
 // index, no level had that ID, nothing was created.)
-constexpr std::uintptr_t kRvaCineGet = 0x001F84F0ull;
+const std::uintptr_t kRvaCineGet = GameBuild::Rva(0x001F84F0ull);
 constexpr std::uint8_t kCineGetSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x6C, 0x24, 0x20, 0x57, 0x48, 0x83,
                                         0xEC, 0x30, 0x4C, 0x8B, 0x1D, 0x92, 0x74, 0x85, 0x01, 0x33, 0xED};
 // _NtCineImpl::Play(impl, create): EVENT_CreateCinematic(UnitData list[index], unitId) when not created, then
 // EVENT_PlayCinematic(streamId).
-constexpr std::uintptr_t kRvaCinePlay = 0x001FE470ull;
+const std::uintptr_t kRvaCinePlay = GameBuild::Rva(0x001FE470ull);
 constexpr std::uint8_t kCinePlaySig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9,
                                          0x0F, 0xB6, 0xFA};
 // _NtCineImpl::IsPlaying(impl): its stream's CinematicHandler is the current one and it plays.
-constexpr std::uintptr_t kRvaCineIsPlaying = 0x001FCFD0ull;
+const std::uintptr_t kRvaCineIsPlaying = GameBuild::Rva(0x001FCFD0ull);
 constexpr std::uint8_t kCineIsPlayingSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x48, 0x8B, 0x0D,
                                               0xF8, 0xA9, 0xB5, 0x02};
 // NtCinematic::Stop(NtCinematic*): (an NtCinematic is a pointer to the impl) stops and releases the stream.
-constexpr std::uintptr_t kRvaCineStop = 0x00206700ull;
+const std::uintptr_t kRvaCineStop = GameBuild::Rva(0x00206700ull);
 constexpr std::uint8_t kCineStopSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x19, 0x48, 0x85, 0xDB, 0x74,
                                          0x45, 0x48, 0x8B};
 // NtCinematic::GetFrameNumber(NtCinematic*): the current CinematicHandler's frame (-1: none).
-constexpr std::uintptr_t kRvaCineFrame = 0x001F8F00ull;
+const std::uintptr_t kRvaCineFrame = GameBuild::Rva(0x001F8F00ull);
 constexpr std::uint8_t kCineFrameSig[] = {0x48, 0x83, 0x39, 0x00, 0x74, 0x10, 0x48, 0x8B, 0x0D, 0xCB, 0xEA, 0xB5, 0x02,
                                           0x48, 0x85, 0xC9};
 // STREAM_GetLevelWithID(unitId) -> Level (+0x30 UnitData: +0x68 cutscene count, +0x78 their names).
-constexpr std::uintptr_t kRvaGetLevelWithId = 0x004215F0ull;
+const std::uintptr_t kRvaGetLevelWithId = GameBuild::Rva(0x004215F0ull);
 constexpr std::uint8_t kGetLevelWithIdSig[] = {0x4C, 0x8D, 0x15, 0xD9, 0xCC, 0x91, 0x02, 0x45, 0x33, 0xC0, 0x49, 0x8B,
                                                0xC2, 0x4C, 0x8D, 0x0D};
 // The current CinematicHandler (global pointer) and CinematicHandler::IsCinematicPlaying(handler, bool).
-constexpr std::uintptr_t kRvaCurrentCineHandler = 0x02D579D8ull;
-constexpr std::uintptr_t kRvaHandlerIsPlaying = 0x00169D30ull;
+const std::uintptr_t kRvaCurrentCineHandler = GameBuild::Rva(0x02D579D8ull);
+const std::uintptr_t kRvaHandlerIsPlaying = GameBuild::Rva(0x00169D30ull);
 constexpr std::uint8_t kHandlerIsPlayingSig[] = {0x80, 0xB9, 0x68, 0x03, 0x00, 0x00, 0x00, 0x74, 0x13, 0x83, 0x79, 0x40,
                                                  0xFF, 0x74, 0x0D, 0x84};
 // CinematicHandler: +0x38 the cutscene's name (GetDebugCineName, 0x1694F0; the game's cloth / hair / inventory read
 // it), +0x48 its frame position (float, GetFramePosition 0x169510).
 constexpr std::size_t kHandlerNameOffset = 0x38, kHandlerFrameOffset = 0x48;
 constexpr std::uint8_t kHandlerNameSig[] = {0x48, 0x8B, 0x51, 0x38, 0x48, 0x8D, 0x05};
-constexpr std::uintptr_t kRvaHandlerName = 0x001694F0ull;
+const std::uintptr_t kRvaHandlerName = GameBuild::Rva(0x001694F0ull);
 // NetManagerPC::Get and NetManager::ReturnToMainMenu(netManager, true) (what the PC benchmark calls when it is done).
-constexpr std::uintptr_t kRvaNetManagerGet = 0x005817A0ull;
+const std::uintptr_t kRvaNetManagerGet = GameBuild::Rva(0x005817A0ull);
 constexpr std::uint8_t kNetManagerGetSig[] = {0x48, 0x8B, 0x05, 0xA9, 0xA3, 0x80, 0x02, 0xC3};
-constexpr std::uintptr_t kRvaReturnToMainMenu = 0x0058D8A0ull;
+const std::uintptr_t kRvaReturnToMainMenu = GameBuild::Rva(0x0058D8A0ull);
 constexpr std::uint8_t kReturnToMainMenuSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x56, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0xB6,
                                                  0xF2, 0x48, 0x8B, 0xD9};
 // NetManager::GetCurrGameState / GetCurrNetState (TR2 PDB, ??_7NetManager@@6B@ +0x80 / +0xA8; retail NetManagerPC's
 // vtable 0xD57120 has them there, and ReturnToMainMenu calls +0x80, +0x90 GetNextGameState and +0x78 SetNextGameState
 // as TR2's does): the game's GameStateID (2 menuing, 3 loading, 4 waiting, 5 playing, 6 resetting the intros, 7 quitting,
 // 8 post-playing) and NetStateID (0 idle, 7 in a session, 8 leaving).
-constexpr std::uintptr_t kRvaGetCurrGameState = 0x005818A0ull, kRvaGetCurrNetState = 0x005818B0ull;
+const std::uintptr_t kRvaGetCurrGameState = GameBuild::Rva(0x005818A0ull), kRvaGetCurrNetState = GameBuild::Rva(0x005818B0ull);
 constexpr std::uint8_t kGetCurrGameStateSig[] = {0x48, 0x83, 0xE9, 0x80, 0x48, 0x8B, 0x01, 0x48, 0xFF, 0x60, 0x28};
 constexpr std::uint8_t kGetCurrNetStateSig[] = {0x48, 0x8B, 0x41, 0x10, 0x48, 0x83, 0xC1, 0x10, 0x48, 0xFF, 0x60, 0x28};
 // StreamTracker: 32 StreamUnit of 0x2A0 bytes (+0 ID, +4 state: low 7 bits, 0 free, 4 being dumped; +0x18 name).
-constexpr std::uintptr_t kRvaStreamTracker = 0x02D3E2D0ull;
+const std::uintptr_t kRvaStreamTracker = GameBuild::Rva(0x02D3E2D0ull);
 constexpr std::size_t kUnitStride = 0x2A0, kUnitNameOffset = 0x18;
 constexpr int kUnitCount = 32;
 constexpr std::size_t kLevelUnitDataOffset = 0x30, kUnitDataCineCountOffset = 0x68, kUnitDataCineListOffset = 0x78;
@@ -1118,7 +1119,7 @@ int CineIndex(int unitId, const char* name) noexcept {
 // that node does: StreamLayerManager::ActivateStreamLayer(manager, unit ID, layer) (retail 0x3F51F0, TR2 0x41FA30:
 // SetStreamLayerSafely(GenerateHashKeyForUnitObject(unit), layer, 2); its other caller NsUnit::ActivateStreamLayer, retail
 // 0x1F57D0, takes the manager from StreamLayerManager::Get, retail 0x401FB0).
-constexpr std::uintptr_t kRvaStreamLayerManagerGet = 0x00401FB0ull, kRvaActivateStreamLayer = 0x003F51F0ull;
+const std::uintptr_t kRvaStreamLayerManagerGet = GameBuild::Rva(0x00401FB0ull), kRvaActivateStreamLayer = GameBuild::Rva(0x003F51F0ull);
 constexpr std::uint8_t kStreamLayerManagerGetSig[] = {0x48, 0x8B, 0x05, 0xC1, 0xEA, 0x92, 0x02, 0xC3};
 constexpr std::uint8_t kActivateStreamLayerSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48,
                                                     0x8B, 0xF9, 0x41, 0x8B, 0xD8, 0x48, 0x8D, 0x4C, 0x24, 0x48, 0xE8};
@@ -1163,7 +1164,7 @@ bool ActivateLayer(int unitId, int layer) noexcept {
 
 // StreamLayerManager::DeactivateStreamLayer(manager, unit ID, layer) (retail 0x3FE970, TR2 0x429810): as
 // ActivateStreamLayer, with action 3 (deactivate). Its bytes up to that action are checked.
-constexpr std::uintptr_t kRvaDeactivateStreamLayer = 0x003FE970ull;
+const std::uintptr_t kRvaDeactivateStreamLayer = GameBuild::Rva(0x003FE970ull);
 constexpr std::uint8_t kDeactivateStreamLayerSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B,
                                                       0xF9, 0x41, 0x8B, 0xD8, 0x48, 0x8D, 0x4C, 0x24, 0x48, 0xE8};
 constexpr std::uint8_t kDeactivateStreamLayerActionSig[] = {0x48, 0x8B, 0x54, 0x24, 0x48, 0x41, 0xB1, 0x03};
@@ -1428,7 +1429,7 @@ bool CineIsPlaying() noexcept {
 
 // Our stream's state (MultiplexStream: +0x128 state, 4 = ready; +0x3E3D play requested, +0x3E40 started, +0x3E3F
 // done, +0x3DF8 its CinematicHandler). SEH only.
-constexpr std::uintptr_t kRvaFindStream = 0x003D8850ull;   // EVENT_FindMultiplexStream(id)
+const std::uintptr_t kRvaFindStream = GameBuild::Rva(0x003D8850ull);   // EVENT_FindMultiplexStream(id)
 bool StreamState(void* impl, int& id, int& state, int& requested, int& started, int& done, int& handler) noexcept {
     __try {
         id = impl ? *reinterpret_cast<int*>(static_cast<std::uint8_t*>(impl) + 4) : 0;
@@ -1451,19 +1452,19 @@ bool StreamState(void* impl, int& id, int& state, int& requested, int& started, 
 // CinematicHandler's ReadyToPlay (retail 0x16BBF0) says so: the handler's +0x348 set and every actor (+0xA0 count,
 // +0xA8 list, 0xF0 each, +0 its placement key) found as an Instance (GetCineActorInstance 0x1691D0) or at least queued
 // for birth (PlacementManager::IsQueued 0x40C7F0). Written into text. SEH only.
-constexpr std::uintptr_t kRvaReadyToPlay = 0x0016BBF0ull, kRvaGetCineActor = 0x001691D0ull, kRvaIsQueued = 0x0040C7F0ull;
+const std::uintptr_t kRvaReadyToPlay = GameBuild::Rva(0x0016BBF0ull), kRvaGetCineActor = GameBuild::Rva(0x001691D0ull), kRvaIsQueued = GameBuild::Rva(0x0040C7F0ull);
 // (retail ReadyToPlay 0x16BBF0, TR2 0x17F500) keys -1..-255: s_getCinematicInstanceCallback (retail 0x11042A8; the
 // game's WORLD callback: -1 the player, the others the player's inventory items: -102 type 2, -108 type 0x48, ...);
 // NULL = not ready. A special with Instance +0xC8 bit 5 (a player) is also checked for its busy byte and
 // "delayed_death_pending"; at least one must pass. Then MOVIE_IsPlaying (retail 0x1EBE00) and the bytes 0x2D573F6 /
 // 0x2D573F7 must be 0.
-constexpr std::uintptr_t kRvaCineInstanceCallback = 0x011042A8ull, kRvaMovieIsPlaying = 0x001EBE00ull,
-                         kRvaReadyBlockA = 0x02D573F6ull, kRvaReadyBlockB = 0x02D573F7ull;
+const std::uintptr_t kRvaCineInstanceCallback = GameBuild::Rva(0x011042A8ull), kRvaMovieIsPlaying = GameBuild::Rva(0x001EBE00ull),
+                         kRvaReadyBlockA = GameBuild::Rva(0x02D573F6ull), kRvaReadyBlockB = GameBuild::Rva(0x02D573F7ull);
 // GetCineActorInstance (TR2 0x17CAA0) finds an actor under its unit's root instance: InstanceManager::FindByKey (retail
 // 0x3DCCD0) of PlacementRef::GenerateHashKeyForUnitObject(unit) (retail 0x234110; the unit: handler +0x2C), the actor's
 // key hashed onto that root's +0x60; without the root (the unit not loaded) every actor is missing. When the unit at
 // +0x30 differs, MacroPermutationManager::GetReplacementCineActorInDerivedUnit may name another placement.
-constexpr std::uintptr_t kRvaUnitObjectKey = 0x00234110ull, kRvaFindInstanceByKey = 0x003DCCD0ull;
+const std::uintptr_t kRvaUnitObjectKey = GameBuild::Rva(0x00234110ull), kRvaFindInstanceByKey = GameBuild::Rva(0x003DCCD0ull);
 constexpr std::uint8_t kUnitObjectKeySig[] = {0x85, 0xD2, 0x8B, 0xC2, 0x49, 0xB8, 0x25, 0x23, 0x22, 0x84};
 constexpr std::uint8_t kFindInstanceByKeySig[] = {0x48, 0x3B, 0x0D, 0xA1, 0x4E, 0x10, 0x02, 0x4C, 0x8B, 0xC2};
 void ActorReport(void* impl, char* out, std::size_t capacity) noexcept {
@@ -1561,14 +1562,14 @@ void StopCine() noexcept {
 // the node runs itself (msg 1 each frame) and sends its outputs when the cutscene ends, as when the story plays it.
 // Chapter Select starts a few scenes before their cutscene (a checkpoint where Lara walks to it): there the viewer
 // fires the node's Play input itself.
-constexpr std::uintptr_t kRvaCineNodeCtor = 0x0078A870ull, kRvaCineNodeDtor = 0x00796250ull,
-                         kRvaCineNodeVtable = 0x00D75E18ull;
+const std::uintptr_t kRvaCineNodeCtor = GameBuild::Rva(0x0078A870ull), kRvaCineNodeDtor = GameBuild::Rva(0x00796250ull),
+                         kRvaCineNodeVtable = GameBuild::Rva(0x00D75E18ull);
 constexpr std::uint8_t kCineNodeCtorSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48,
                                              0x83, 0xEC, 0x50, 0x49, 0x8B, 0xF9};
 constexpr std::uint8_t kCineNodeDtorSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x80, 0xB9, 0x92, 0x00, 0x00, 0x00, 0x00};
 constexpr std::uint8_t kCineNodeProcessSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x56,
                                                 0x57, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x50, 0x0F, 0xB7, 0x59, 0x7E};
-constexpr std::uintptr_t kRvaCineNodeProcess = 0x0075B1D0ull;
+const std::uintptr_t kRvaCineNodeProcess = GameBuild::Rva(0x0075B1D0ull);
 using CineNodeCtorFn = void*(__fastcall*)(void*, void*, int, void*);
 using CineNodeDtorFn = void(__fastcall*)(void*);
 using CineNodeProcessFn = void(__fastcall*)(void*, int, void*);
@@ -1677,7 +1678,7 @@ void* NodeImpl(void* node) noexcept {
 // The story fires a cutscene node's Play input from another node (a trigger, a sequence) whose same output often
 // drives more: hiding the gameplay copy of a prop the cutscene animates (Empty Tomb: bp_sarcophagus_01 stayed next to
 // bp_prologue_sarcophagus_rig when only the Play input was fired, 0.9.354). So the viewer delivers that whole output.
-constexpr std::uintptr_t kRvaAgAddMessage = 0x0071D6D0ull, kRvaAllPlacementsBirthed = 0x0041FA10ull;
+const std::uintptr_t kRvaAgAddMessage = GameBuild::Rva(0x0071D6D0ull), kRvaAllPlacementsBirthed = GameBuild::Rva(0x0041FA10ull);
 constexpr std::uint8_t kAgAddMessageSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0xB6,
                                              0x81, 0xC8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xD9, 0xC0, 0xE8, 0x06, 0x49};
 constexpr std::uint8_t kAllPlacementsBirthedSig[] = {0x48, 0x89, 0x6C, 0x24, 0x18, 0x56, 0x48, 0x83, 0xEC, 0x20, 0x0F,
@@ -1734,7 +1735,7 @@ int AgSources(std::uint8_t* graph, int target, int input, int& firstSource, int&
 // Source's graph is AGGraphicsOverrideNode -> AGInstanceGiveBirth -> its Cine_PlayCinematic; fired out of the
 // GiveBirth, the scene played without the override and the birth: white around its actors). RTTI of the retail
 // vtables: .?AVAGGraphicsOverrideNode@@ 0xD6C730, .?AVAGInstanceGiveBirth@@ 0xD6FCF8.
-constexpr std::uintptr_t kRvaGraphicsOverrideNodeVtable = 0x00D6C730ull, kRvaInstanceGiveBirthVtable = 0x00D6FCF8ull;
+const std::uintptr_t kRvaGraphicsOverrideNodeVtable = GameBuild::Rva(0x00D6C730ull), kRvaInstanceGiveBirthVtable = GameBuild::Rva(0x00D6FCF8ull);
 bool StoryWorkNode(std::uint8_t* node) {
     const std::uintptr_t vt = VtableRva(node);
     return vt == kRvaGraphicsOverrideNodeVtable || vt == kRvaInstanceGiveBirthVtable;
@@ -1750,8 +1751,8 @@ bool StoryWorkNode(std::uint8_t* node) {
 // ActionGraphNode::OutputData): each relay sends output i in its own graph. The story's output 8 of "Mini Boss - Spawn"
 // was a signal (the trace records type 2 only); a signal's data is not read (ActionGraph_ConvertActionGraphTypes writes
 // the target type's "true" for a signal source), so none is passed.
-constexpr std::uintptr_t kRvaAgRelayNodeVtable = 0x00D663D8ull, kRvaAgManagerPtr = 0x02D9AA50ull,
-                         kRvaAgRelaysOf = 0x00720400ull, kRvaAgManagerRef = 0x00755CB6ull, kRvaAgRelaysCall = 0x00755CC5ull;
+const std::uintptr_t kRvaAgRelayNodeVtable = GameBuild::Rva(0x00D663D8ull), kRvaAgManagerPtr = GameBuild::Rva(0x02D9AA50ull),
+                         kRvaAgRelaysOf = GameBuild::Rva(0x00720400ull), kRvaAgManagerRef = GameBuild::Rva(0x00755CB6ull), kRvaAgRelaysCall = GameBuild::Rva(0x00755CC5ull);
 bool g_storyEventReady = false;
 constexpr int kMaxNodeScan = 4096;
 struct EventRelay {
@@ -1766,8 +1767,8 @@ struct EventRelay {
 // output 0 (its input's value, +0x20, a bool), stops being processed each frame and deletes the state (unregistering
 // the timer). ActionGraphNode::OutputData (retail 0x720CC0, TR2 0x75A090): the relay's ForwardDataToOutput (its vtable
 // +0x28, retail 0x71AA90) is a jump to it.
-constexpr std::uintptr_t kRvaTimeDelayNodeVtable = 0x00D6EBA0ull, kRvaTimeDelayProcessMsg = 0x0073C4D0ull,
-                         kRvaAgOutputData = 0x00720CC0ull;
+const std::uintptr_t kRvaTimeDelayNodeVtable = GameBuild::Rva(0x00D6EBA0ull), kRvaTimeDelayProcessMsg = GameBuild::Rva(0x0073C4D0ull),
+                         kRvaAgOutputData = GameBuild::Rva(0x00720CC0ull);
 constexpr std::uint8_t kTimeDelayProcessMsgSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x85, 0xD2,
                                                     0x75, 0x1C, 0xF6, 0x41, 0x14, 0x01};
 constexpr std::uint8_t kAgOutputDataSig[] = {0x4C, 0x8B, 0xDC, 0x41, 0x54, 0x41, 0x55, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x50,
@@ -2099,7 +2100,7 @@ int FireCinePlayThroughGraph(void* cineNode, char* text, std::size_t capacity) n
 // met through output 0 or 2 had their layer on before the scene: those layers are turned on as well (A Connection:
 // its props did not show in 0.9.361 with its Cine_Props_Scene_23_A_Connection layer on). Every layer node of the
 // graph is logged, for what the walk does not reach.
-constexpr std::uintptr_t kRvaUnitStreamLayerNodeVtable = 0x00D72490ull, kRvaUnitStreamLayerNodeProcess = 0x0074F940ull;
+const std::uintptr_t kRvaUnitStreamLayerNodeVtable = GameBuild::Rva(0x00D72490ull), kRvaUnitStreamLayerNodeProcess = GameBuild::Rva(0x0074F940ull);
 constexpr int kMaxGraphNodes = 4096, kStoryWalkDepth = 8, kMaxLayerSwitches = 64;
 struct LayerSwitch {
     int node, unit, layer, output;   // output: the one through which it leads to the scene (-1: it does not)
@@ -2302,7 +2303,7 @@ void LookForCineLayers(int unitId, ULONGLONG now) {
 
 // STREAM_QueueUnitLoad(unit ID) (retail 0x4232F0, TR2 0x44EDB0: STREAM_QueueUnitLoad(id, 0, 0)): a unit streamed in
 // beside the ones loaded, as the action graphs' AGLoadUnitNode does (TR2 0x761AD0, input 2 without its "hard load" flag).
-constexpr std::uintptr_t kRvaQueueUnitLoad = 0x004232F0ull;
+const std::uintptr_t kRvaQueueUnitLoad = GameBuild::Rva(0x004232F0ull);
 constexpr std::uint8_t kQueueUnitLoadSig[] = {0x45, 0x33, 0xC0, 0x33, 0xD2, 0xE9, 0x06, 0x00, 0x00, 0x00, 0xCC, 0xCC, 0xCC,
                                               0xCC, 0xCC, 0xCC, 0x40, 0x55, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57};
 bool g_unitLoadReady = false;
@@ -2419,10 +2420,16 @@ void LookForStoryLayers(void* node, const std::string& cineId, ULONGLONG now) {
 // The unit's stream layers that are on, by name (for the log at the cutscene's start): StreamLayerManager::
 // IsStreamLayerActive(manager, StreamUnit*, layer) (retail 0x40C9F0, TR2 0x4382C0: the unit's root instance's
 // StreamLayerComponent, bit layer + 1). The StreamUnit: the tracker's entry of the unit.
-constexpr std::uintptr_t kRvaIsStreamLayerActive = 0x0040C9F0ull;
+const std::uintptr_t kRvaIsStreamLayerActive = GameBuild::Rva(0x0040C9F0ull);
 constexpr std::uint8_t kIsStreamLayerActiveSig[] = {0x48, 0x8B, 0x82, 0x28, 0x02, 0x00, 0x00, 0x45, 0x8B, 0xC8, 0x48,
                                                     0x8B, 0x48, 0x68};
 bool g_layerActiveReady = false;
+// (v1.1.5) The unit's root (StreamUnit +0x228: IsStreamLayerActive's first read, then its +0x68) is not there while the
+// unit is made or let go: no call then (the call faulted, caught, in an EGS player's log)
+constexpr std::size_t kStreamUnitRoot = 0x228;
+bool UnitHasRoot(const std::uint8_t* unit) noexcept {
+    return unit && *reinterpret_cast<void* const*>(unit + kStreamUnitRoot) != nullptr;
+}
 std::uint8_t* StreamUnitOf(int unitId) noexcept {
     __try {
         auto* tracker = reinterpret_cast<std::uint8_t*>(GameBuild::Base() + kRvaStreamTracker);
@@ -2441,7 +2448,7 @@ int LayerActive(int unitId, int layer) noexcept {
     std::uint8_t* streamUnit = StreamUnitOf(unitId);
     __try {
         void* manager = reinterpret_cast<void*(__fastcall*)()>(GameBuild::Base() + kRvaStreamLayerManagerGet)();
-        if (!streamUnit || !manager) return -1;
+        if (!streamUnit || !manager || !UnitHasRoot(streamUnit)) return -1;
         return reinterpret_cast<bool(__fastcall*)(void*, void*, int)>(GameBuild::Base() + kRvaIsStreamLayerActive)(
                    manager, streamUnit, layer)
                    ? 1
@@ -2454,7 +2461,7 @@ int ActiveLayerFlags(int unitId, int count, bool* active) noexcept {
     std::uint8_t* streamUnit = StreamUnitOf(unitId);
     __try {
         void* manager = reinterpret_cast<void*(__fastcall*)()>(GameBuild::Base() + kRvaStreamLayerManagerGet)();
-        if (!streamUnit || !manager) return 0;
+        if (!streamUnit || !manager || !UnitHasRoot(streamUnit)) return 0;
         using IsActiveFn = bool(__fastcall*)(void*, void*, int);
         auto isActive = reinterpret_cast<IsActiveFn>(GameBuild::Base() + kRvaIsStreamLayerActive);
         int on = 0;
@@ -2471,6 +2478,7 @@ int ActiveTimeOfDay() noexcept;
 struct LoadedUnit {
     int id;
     char name[64];
+    int state;   // (v1.1.10) the slot's: 1 being loaded, 2 loaded, 3 not wanted
 };
 int LoadedUnits(LoadedUnit* out, int capacity) noexcept {
     int n = 0;
@@ -2481,6 +2489,7 @@ int LoadedUnits(LoadedUnit* out, int capacity) noexcept {
             const int state = unit[4] & 0x7F;
             if (state == 0 || state == 4) continue;
             out[n].id = *reinterpret_cast<const int*>(unit);
+            out[n].state = state;
             const char* name = reinterpret_cast<const char*>(unit + kUnitNameOffset);
             std::size_t k = 0;
             for (; k + 1 < sizeof(out[n].name) && name[k]; ++k) out[n].name[k] = name[k];
@@ -2644,6 +2653,7 @@ void Play(const std::string& id, int unitId) {
 }  // namespace
 
 void Initialize() {
+    if (!GameBuild::IsSupportedRetail()) return;   // (v1.1.0) an address of this file not found in this build
     g_gameReady = GameBuild::VerifyBytes(kRvaCineGet, kCineGetSig, sizeof(kCineGetSig)) &&
                   GameBuild::VerifyBytes(kRvaCinePlay, kCinePlaySig, sizeof(kCinePlaySig)) &&
                   GameBuild::VerifyBytes(kRvaCineIsPlaying, kCineIsPlayingSig, sizeof(kCineIsPlayingSig)) &&
@@ -2711,8 +2721,8 @@ namespace {
 // ProcessMsgTimeOfDayChange); its types are GlobalWeather's (retail 0x2D588B8: +0x10 the list, 8 bytes each, its debug
 // name first; +0x18 the count). Logged outside the game's loading, with the code that asked (ROTTR.exe+...), 300 lines
 // a minute at most; an activate of a layer already on and a deactivate of one already off are left out.
-constexpr std::uintptr_t kRvaSetStreamLayerSafely = 0x00428B10ull, kRvaActivateTimeOfDayType = 0x004859F0ull,
-                         kRvaWeatherManagerPtr = 0x02D58860ull, kRvaGlobalWeatherPtr = 0x02D588B8ull;
+const std::uintptr_t kRvaSetStreamLayerSafely = GameBuild::Rva(0x00428B10ull), kRvaActivateTimeOfDayType = GameBuild::Rva(0x004859F0ull),
+                         kRvaWeatherManagerPtr = GameBuild::Rva(0x02D58860ull), kRvaGlobalWeatherPtr = GameBuild::Rva(0x02D588B8ull);
 constexpr std::uint8_t kSetStreamLayerSafelySig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24,
                                                      0x18, 0x48, 0x89, 0x54, 0x24, 0x10, 0x57, 0x48, 0x83,
                                                      0xEC, 0x20, 0x48, 0x8B, 0xF1, 0x41, 0x0F, 0xB6, 0xD9};
@@ -2875,8 +2885,11 @@ namespace {
 struct UnitTimeOfDayLayers {
     std::map<std::string, std::vector<std::string>> natural;   // by time of day (lower case): the layers the game gave
     std::uint64_t session = ~0ull;                              // the loading session it was last looked at in
+    std::string lastTod;                                        // (v1.1.10) the time of day of the latest set taken
 };
 std::map<std::string, UnitTimeOfDayLayers> g_unitTimeOfDay;   // (game thread) by unit name
+std::map<std::string, ULONGLONG> g_unitLoadedSince;            // (v1.1.10, game thread) a unit seen loaded since (ms)
+ULONGLONG g_newUnitsCheckMs = 0;
 std::uint64_t g_todDoneSession = ~0ull;                       // (game thread) TimeOfDayLayersDue
 std::uint64_t g_todSettleSession = ~0ull;
 ULONGLONG g_todSettleSince = 0;
@@ -2932,12 +2945,15 @@ bool TimeOfDayLayersDue() {
     return true;
 }
 
-void SwitchTimeOfDayLayers(int toType, const char* reason) {
+void SwitchTimeOfDayLayers(int toType, const char* reason, int ownType, bool newUnitsOnly) {
     if (!g_layersReady || !g_layersOffReady || !g_layerActiveReady) return;
     if (toType < 0 || toType == 0xFF || Features::LoadingProfilerSessionActive()) return;
     char to[64];
     TimeOfDayName(unsigned(toType), to, sizeof(to));
     if (!to[0]) return;
+    char levelTod[64];   // (v1.1.10) the level's own time of day (before the Weather tab's), for a unit's lighting
+    levelTod[0] = 0;
+    if (ownType >= 0 && ownType != 0xFF && ownType != toType) TimeOfDayName(unsigned(ownType), levelTod, sizeof(levelTod));
     std::vector<std::string> todNames;   // every time of day's name (GlobalWeather's list)
     for (unsigned t = 0; t < 16; ++t) {
         char name[64];
@@ -2957,7 +2973,15 @@ void SwitchTimeOfDayLayers(int toType, const char* reason) {
     LoadedUnit units[32];
     const int unitCount = LoadedUnits(units, 32);
     int withLayers = 0, changed = 0;
+    const ULONGLONG nowMs = GetTickCount64();
     for (int u = 0; u < unitCount; ++u) {
+        if (newUnitsOnly) {   // (v1.1.10) a unit come in since (loaded 2 s or more: the game's own switches done)
+            if (units[u].state != 2) continue;
+            const auto seen = g_unitTimeOfDay.find(units[u].name);
+            if (seen != g_unitTimeOfDay.end() && seen->second.session == session) continue;
+            const ULONGLONG since = g_unitLoadedSince.emplace(units[u].name, nowMs).first->second;
+            if (nowMs - since < 2000) continue;
+        }
         const int count = UnitLayerNames(units[u].id);
         if (count <= 0) continue;
         std::vector<std::string> names(static_cast<std::size_t>(count));
@@ -3019,6 +3043,7 @@ void SwitchTimeOfDayLayers(int toType, const char* reason) {
             }
             unit.natural[TodLower(at)] = now;
             unit.session = session;
+            unit.lastTod = TodLower(at);
             Log::Writef("Weather: %s's time-of-day layers as the game gave them (%s): %s", units[u].name, at.c_str(),
                         TodList(now).c_str());
         }
@@ -3034,6 +3059,47 @@ void SwitchTimeOfDayLayers(int toType, const char* reason) {
                 for (const std::string& l : mapTo(layers, to, &missing))
                     if (!TodHas(target, l)) target.push_back(l);
                 from += (from.empty() ? "from the game's at " : ", ") + tod;
+            }
+        }
+        // (v1.1.10) no lighting layer (TOD_) in the target while the unit has some: it would be left without its lights,
+        // its reflection probes among them (a cave then reflected the level's sky cube map wherever the screen-space
+        // reflections end: the screen's edges). Its own TOD_<time of day> if it has one; else the game's lighting from
+        // another time of day it gave the unit (the latest first); else its TOD_<the level's own time of day>.
+        auto lighting = [&](const std::string& layer) { return TodSame(TodSplit(layer)[0], "TOD"); };
+        auto unitLayer = [&](const std::string& want) -> const std::string* {
+            for (const int i : tagged)
+                if (TodSame(names[std::size_t(i)], want)) return &names[std::size_t(i)];
+            return nullptr;
+        };
+        bool lit = false, unitLit = false;
+        for (const std::string& l : target) lit = lit || lighting(l);
+        for (const int i : tagged) unitLit = unitLit || lighting(names[std::size_t(i)]);
+        std::string kept;
+        if (!lit && unitLit) {
+            if (const std::string* generic = unitLayer(std::string("TOD_") + to)) {
+                target.push_back(*generic);
+                kept = *generic + " (its own for " + to + ")";
+            } else {
+                std::vector<std::string> order;
+                if (!unit.lastTod.empty() && unit.lastTod != TodLower(to)) order.push_back(unit.lastTod);
+                for (const auto& [tod, layers] : unit.natural)
+                    if (tod != TodLower(to) && std::find(order.begin(), order.end(), tod) == order.end()) order.push_back(tod);
+                for (const std::string& tod : order) {
+                    for (const std::string& l : unit.natural[tod])
+                        if (lighting(l) && !TodHas(target, l)) {
+                            target.push_back(l);
+                            kept += (kept.empty() ? "" : ", ") + l;
+                        }
+                    if (!kept.empty()) {
+                        kept += " (the game's at " + tod + ")";
+                        break;
+                    }
+                }
+                if (kept.empty() && levelTod[0])
+                    if (const std::string* level = unitLayer(std::string("TOD_") + levelTod)) {
+                        target.push_back(*level);
+                        kept = *level + " (the level's own time of day)";
+                    }
             }
         }
         std::vector<std::string> on, off;
@@ -3056,12 +3122,33 @@ void SwitchTimeOfDayLayers(int toType, const char* reason) {
         std::string none;
         for (const std::string& m : missing)
             if (!TodHas(target, m)) none += (none.empty() ? "; the unit has no " : ", ") + m;
+        if (!kept.empty()) none += "; its lighting kept: " + kept;
+        else if (!lit && unitLit) none += std::string("; no lighting layer for ") + to + " (its lights and reflection probes off)";
         Log::Writef("Weather: %s's time-of-day layers to %s (%s, %s): on %s; off %s%s", units[u].name, to, from.c_str(),
                     reason, TodList(on).c_str(), TodList(off).c_str(), none.c_str());
     }
-    if (!changed)
+    if (!changed && !newUnitsOnly)
         Log::Writef("Weather: the time-of-day layers of the loaded units (%d, %d with any) already as for %s (%s)", unitCount,
                     withLayers, to, reason);
+}
+
+void MatchNewUnitsTimeOfDay(int toType, int ownType) {
+    const ULONGLONG now = GetTickCount64();
+    if (now - g_newUnitsCheckMs < 2000) return;
+    g_newUnitsCheckMs = now;
+    // (not before this load's own matching, 2 s after it: TimeOfDayLayersDue)
+    if (Features::LoadingProfilerSessionActive() || Features::LoadingSessionId() != g_todDoneSession) return;
+    if (g_unitLoadedSince.size() > 256) g_unitLoadedSince.clear();
+    {   // (units gone are forgotten here: come in again, they wait their 2 s again)
+        LoadedUnit units[32];
+        const int count = LoadedUnits(units, 32);
+        for (auto it = g_unitLoadedSince.begin(); it != g_unitLoadedSince.end();) {
+            bool there = false;
+            for (int u = 0; u < count && !there; ++u) there = units[u].state == 2 && it->first == units[u].name;
+            it = there ? std::next(it) : g_unitLoadedSince.erase(it);
+        }
+    }
+    SwitchTimeOfDayLayers(toType, "a unit come in since", ownType, true);
 }
 
 bool CreateHooks() {
@@ -3097,13 +3184,16 @@ bool CreateHooks() {
             kRvaAgRelaysCall + 5 + std::uintptr_t(std::intptr_t(*reinterpret_cast<const std::int32_t*>(call + 1))) == kRvaAgRelaysOf;
         if (!g_storyEventReady) Log::Write("Cutscenes: the action graph manager is not where expected; no story events are sent");
         // AGTimeDelayNode's ProcessMsg (its vtable +8) and ActionGraphNode::OutputData (the relay's forward jumps there)
-        const auto* forward = reinterpret_cast<const std::uint8_t*>(
-            *reinterpret_cast<const std::uintptr_t*>(base + kRvaAgRelayNodeVtable + 0x28));
+        // (v1.1.0) the relay's entry followed only once it is a place in the game's code (on another build than Steam's a
+        // wrong vtable address read a pointer of all ones there, and the game closed as it started)
+        const std::uintptr_t forwardAt = *reinterpret_cast<const std::uintptr_t*>(base + kRvaAgRelayNodeVtable + 0x28);
+        const auto* forward = reinterpret_cast<const std::uint8_t*>(forwardAt);
         g_storyDelaysReady =
             g_storyEventReady &&
             GameBuild::VerifyBytes(kRvaTimeDelayProcessMsg, kTimeDelayProcessMsgSig, sizeof(kTimeDelayProcessMsgSig)) &&
             GameBuild::VerifyBytes(kRvaAgOutputData, kAgOutputDataSig, sizeof(kAgOutputDataSig)) &&
             *reinterpret_cast<const std::uintptr_t*>(base + kRvaTimeDelayNodeVtable + 8) == base + kRvaTimeDelayProcessMsg &&
+            forwardAt >= base && forwardAt - base + 5 <= GameBuild::ImageSize() &&
             forward[0] == 0xE9 &&
             reinterpret_cast<std::uintptr_t>(forward) + 5 + std::uintptr_t(std::intptr_t(*reinterpret_cast<const std::int32_t*>(forward + 1))) ==
                 base + kRvaAgOutputData;
@@ -3319,8 +3409,8 @@ void HideForCutscene(ULONGLONG now) {
 // retail 0x7025CF; the NpcComponent's Instance at +0x3C8, retail 0x4CA7F2: as enemy_ai.cpp reads them). The actors: the
 // playing handler's (+0xA0 count, +0xA8 list of 0xF0, the placement key first; keys -1..-255 through the game's
 // callback, the others through GetCineActorInstance, as ActorReport finds them).
-constexpr std::uintptr_t kRvaNpcList = 0x02D62CE8ull, kRvaNpcListLoad = 0x0070259Full, kRvaNpcListNextUse = 0x007025CFull,
-                         kRvaNpcInstanceUse = 0x004CA7F2ull;
+const std::uintptr_t kRvaNpcList = GameBuild::Rva(0x02D62CE8ull), kRvaNpcListLoad = GameBuild::Rva(0x0070259Full), kRvaNpcListNextUse = GameBuild::Rva(0x007025CFull),
+                         kRvaNpcInstanceUse = GameBuild::Rva(0x004CA7F2ull);
 constexpr std::uint8_t kNpcListNextUseSig[] = {0x48, 0x8B, 0x9B, 0x58, 0x1A, 0x00, 0x00};
 constexpr std::uint8_t kNpcInstanceUseSig[] = {0x48, 0x8B, 0x96, 0xC8, 0x03, 0x00, 0x00};
 constexpr std::size_t kNpcNext = 0x1A58, kNpcInstance = 0x3C8;
@@ -3425,11 +3515,11 @@ void HideOtherNpcs(ULONGLONG now) {
 // music group is globalSoundInfo (retail 0x233C488) +0x68 [0], as SOUND_InitFromGlobalSoundInfo (retail 0x3B7BC0)
 // makes the music volume's controller for it. Owners in that group or under it are given 5 (ended with a fade).
 // "keepLevelMusic" leaves them.
-constexpr std::uintptr_t kRvaGlobalSoundInfo = 0x0233C488ull, kRvaSoundGroups = 0x00FF7380ull,
-                         kRvaSoundOwners = 0x02400D90ull, kRvaStopAllSoundLoad = 0x003B8B29ull,
-                         kRvaStopAllSoundEnd = 0x003B8B4Dull, kRvaAssignmentGroup = 0x00395ECAull,
-                         kRvaAssignmentGroupsLoad = 0x00395EDFull, kRvaSoundInitInfoLoad = 0x003B7BD3ull,
-                         kRvaSoundInitGroupsLea = 0x003B7BDAull;
+const std::uintptr_t kRvaGlobalSoundInfo = GameBuild::Rva(0x0233C488ull), kRvaSoundGroups = GameBuild::Rva(0x00FF7380ull),
+                         kRvaSoundOwners = GameBuild::Rva(0x02400D90ull), kRvaStopAllSoundLoad = GameBuild::Rva(0x003B8B29ull),
+                         kRvaStopAllSoundEnd = GameBuild::Rva(0x003B8B4Dull), kRvaAssignmentGroup = GameBuild::Rva(0x00395ECAull),
+                         kRvaAssignmentGroupsLoad = GameBuild::Rva(0x00395EDFull), kRvaSoundInitInfoLoad = GameBuild::Rva(0x003B7BD3ull),
+                         kRvaSoundInitGroupsLea = GameBuild::Rva(0x003B7BDAull);
 constexpr std::uint8_t kStopAllSoundEndSig[] = {0xC6, 0x81, 0xF4, 0x03, 0x00, 0x00, 0x05};
 constexpr std::uint8_t kAssignmentGroupSig[] = {0x49, 0x8B, 0x47, 0x30, 0x8B, 0x48, 0x28,
                                                0x89, 0x8D, 0x94, 0x00, 0x00, 0x00};

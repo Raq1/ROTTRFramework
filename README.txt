@@ -1,5 +1,5 @@
-ROTTRFramework - Rise of the Tomb Raider (Steam, DX12/DX11) mod framework: source
-==================================================================================
+ROTTRFramework - Rise of the Tomb Raider (Steam, GOG, Epic; DX12/DX11) mod framework: source
+============================================================================================
 
 Contents
 --------
@@ -14,6 +14,8 @@ Contents
   tools\re\      shader bytecode helpers (dxbc_disasm.cpp, dxbc_reflect.py)
   tools\verify_retail_offsets.py, tools\memwatch.ps1
                   checks the retail signatures against ROTTR.exe; a memory / VRAM monitor for the game
+  tools\patterns\ make_patterns.py: src\game_patterns.inc (the game's addresses in the GOG and Epic Games Store
+                  builds: byte patterns, and the Epic build's own table); manual.txt: addresses given by hand
   third_party\    Dear ImGui, MinHook, Lua 5.4.9, nlohmann/json, stb_image / stb_dxt, bcdec
   screenshots\   the pictures in README.md
   CMakeLists.txt  build (faultrep.dll, ROTTRFramework.asi)
@@ -39,6 +41,14 @@ Main modules (src\)
                              skeleton / skinning limits patches
   blendshape_patch.cpp       blendshape (facial morph) output buffer: 10 MB -> [Rendering] BlendShapeBufferMB
                              (default 64) + overflow guard, fixes corrupted faces on large models in cutscenes
+  hair_ground.cpp            (v1.1.14) PureHair against the ground; (v1.1.15) against the level: line probes
+                             around the hair as spheres in its collision capsules ([Hair] GroundCollision;
+                             level_spheres.h: the probes and the spheres)
+  cloth_level.cpp            (v1.1.17) the player's cloth against the level inside the cloth's own solver: the
+                             level around its knots as spheres among each cloth state's collision primitives
+                             for its simulation ([General] ClothLevelCollision; level_spheres.h)
+  level_spheres.h            (v1.1.15 hair_level.h; v1.1.17) the level as spheres from line probes (pure
+                             geometry; tools/level_spheres: its offline test)
   hair_layout.cpp            PureHair's strand layout put into memory at startup ([Hair] StrandLayout = Stock,
                              PH64, PH128 or PH256; SimTempArray for PH128 / PH256): what rottr_hair.py v12
                              patches into ROTTR.exe, with the exe left as it is (every hair must be exported
@@ -62,8 +72,15 @@ Main modules (src\)
                              in a colour of your own and its brightness (contributed; F8 > Glowstick;
                              ROTTRFramework.ini [GlowstickColour]; a lit stick changes at once; "Back to the game's
                              colour" restores the blue / amber)
+  hotkeys.cpp                (v1.1.7) the user's own hotkeys (the glowstick in her hand / on her belt / let go, the
+                             slow motion): a key set in the F8 menu, kept in ROTTRFramework.ini [Hotkeys];
+                             (v1.1.8) ActionButton: the glowstick's buttons with their key in them
   language_options.cpp       Options > Audio's voice and text languages enabled in game (the game's own reload)
+  resolution_scale.cpp       (v1.1.4) Options > Display's Resolution Modifier in fullscreen too, 50% to 200% of the
+                             selected resolution, its percentage on the slider
   steam_save_cache.cpp       the save checks without asking Steam per file; the main menu's missed save data read again
+  game_build.cpp             (v1.1.0) which ROTTR.exe this is (Steam, GOG, Epic Games Store) and every game address
+                             in it (game_patterns.inc); a feature whose address is not found there stays off
 
 Install
 -------

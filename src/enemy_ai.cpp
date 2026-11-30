@@ -52,26 +52,26 @@
 // Marvel's Avengers (same engine) has this built in: exclusive attacks with a cooldown, on screen time as an input.
 namespace EnemyAI {
 namespace {
-constexpr std::uintptr_t kRvaAreWeReadyToFire = 0x004BEC90ull;   // Action_Attack_Ranged::AreWeReadyToFire(npc, target, mobile, reason)
-constexpr std::uintptr_t kRvaGameTimeUse = 0x004BECC2ull;        // mov eax,[game time ms]; cmp eax,[rdx+17ECh]
-constexpr std::uintptr_t kRvaGameTime = 0x02D5796Cull;
-constexpr std::uintptr_t kRvaDoneAttacking = 0x004D4FA0ull;      // BattleConductor::DoneAttacking(attacker, target, type)
-constexpr std::uintptr_t kRvaNpcInstanceUse = 0x004CA7F2ull;     // mov rdx,[rsi+3C8h] (Action_Attack_Base::CheckAttackPermission)
-constexpr std::uintptr_t kRvaNpcOnCameraUse = 0x004BF49Aull;     // mov ecx,[rbx+179Ch] (NpcComponent::AssaultMode_Valid)
-constexpr std::uintptr_t kRvaInstanceSlots = 0x024EEAD0ull;
-constexpr std::uintptr_t kRvaTryToGetStateControl = 0x00218BE0ull; // cdc::TryToGetStateControlComponent(instance handle)
-constexpr std::uintptr_t kRvaGetAgent = 0x006D9540ull;             // StateControlComponent::GetAgent(index)
-constexpr std::uintptr_t kRvaNpcListLoad = 0x0070259Full;          // mov rbx,[NpcComponent list head]
-constexpr std::uintptr_t kRvaNpcList = 0x02D62CE8ull;
-constexpr std::uintptr_t kRvaNpcListNextUse = 0x007025CFull;       // mov rbx,[rbx+1A58h]
-constexpr std::uintptr_t kRvaNpcTuneUse = 0x004ADE41ull;           // mov r14,[rax+3C0h] (Action_Attack_Melee's constructor)
-constexpr std::uintptr_t kRvaMeleeTuneUse = 0x004ADE57ull;         // mov ecx,[r14+9E0h]
-constexpr std::uintptr_t kRvaMeleePermissionUse = 0x004A97E7ull;   // shr eax,4; and al,1 (Action_Attack_Melee::IsViableForPlan)
-constexpr std::uintptr_t kRvaConductorUse = 0x004CA6BBull;         // lea rcx,[BattleConductor::s_BattleConductor]
-constexpr std::uintptr_t kRvaConductor = 0x02D5B250ull;
-constexpr std::uintptr_t kRvaGetLocalPlayerInstance = 0x00403BF0ull;
-constexpr std::uintptr_t kRvaNpcAlertLevelUse = 0x004BF533ull;     // cmp dword ptr [rbx+18F0h],3 (NpcComponent::AssaultMode_Valid)
-constexpr std::uintptr_t kRvaNpcDeadUse = 0x004F28D7ull;           // test byte ptr [rcx+1931h],1
+const std::uintptr_t kRvaAreWeReadyToFire = GameBuild::Rva(0x004BEC90ull);   // Action_Attack_Ranged::AreWeReadyToFire(npc, target, mobile, reason)
+const std::uintptr_t kRvaGameTimeUse = GameBuild::Rva(0x004BECC2ull);        // mov eax,[game time ms]; cmp eax,[rdx+17ECh]
+const std::uintptr_t kRvaGameTime = GameBuild::Rva(0x02D5796Cull);
+const std::uintptr_t kRvaDoneAttacking = GameBuild::Rva(0x004D4FA0ull);      // BattleConductor::DoneAttacking(attacker, target, type)
+const std::uintptr_t kRvaNpcInstanceUse = GameBuild::Rva(0x004CA7F2ull);     // mov rdx,[rsi+3C8h] (Action_Attack_Base::CheckAttackPermission)
+const std::uintptr_t kRvaNpcOnCameraUse = GameBuild::Rva(0x004BF49Aull);     // mov ecx,[rbx+179Ch] (NpcComponent::AssaultMode_Valid)
+const std::uintptr_t kRvaInstanceSlots = GameBuild::Rva(0x024EEAD0ull);
+const std::uintptr_t kRvaTryToGetStateControl = GameBuild::Rva(0x00218BE0ull); // cdc::TryToGetStateControlComponent(instance handle)
+const std::uintptr_t kRvaGetAgent = GameBuild::Rva(0x006D9540ull);             // StateControlComponent::GetAgent(index)
+const std::uintptr_t kRvaNpcListLoad = GameBuild::Rva(0x0070259Full);          // mov rbx,[NpcComponent list head]
+const std::uintptr_t kRvaNpcList = GameBuild::Rva(0x02D62CE8ull);
+const std::uintptr_t kRvaNpcListNextUse = GameBuild::Rva(0x007025CFull);       // mov rbx,[rbx+1A58h]
+const std::uintptr_t kRvaNpcTuneUse = GameBuild::Rva(0x004ADE41ull);           // mov r14,[rax+3C0h] (Action_Attack_Melee's constructor)
+const std::uintptr_t kRvaMeleeTuneUse = GameBuild::Rva(0x004ADE57ull);         // mov ecx,[r14+9E0h]
+const std::uintptr_t kRvaMeleePermissionUse = GameBuild::Rva(0x004A97E7ull);   // shr eax,4; and al,1 (Action_Attack_Melee::IsViableForPlan)
+const std::uintptr_t kRvaConductorUse = GameBuild::Rva(0x004CA6BBull);         // lea rcx,[BattleConductor::s_BattleConductor]
+const std::uintptr_t kRvaConductor = GameBuild::Rva(0x02D5B250ull);
+const std::uintptr_t kRvaGetLocalPlayerInstance = GameBuild::Rva(0x00403BF0ull);
+const std::uintptr_t kRvaNpcAlertLevelUse = GameBuild::Rva(0x004BF533ull);     // cmp dword ptr [rbx+18F0h],3 (NpcComponent::AssaultMode_Valid)
+const std::uintptr_t kRvaNpcDeadUse = GameBuild::Rva(0x004F28D7ull);           // test byte ptr [rcx+1931h],1
 
 constexpr std::uint8_t kAreWeReadyToFireSig[] = {0x48, 0x89, 0x5C, 0x24, 0x20, 0x56, 0x57, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x60,
                                                  0x45, 0x0F, 0xB6, 0xF9, 0x49, 0x8B, 0xF8, 0x48, 0x8B, 0xDA, 0x48, 0x8B, 0xF1};
@@ -166,7 +166,7 @@ const std::uint8_t* g_settingsSeenMelee = nullptr;
 // after an outfit swap had loaded new data over it. Each tick: the DTP the settings are in must still be in use, else
 // the conductor goes back to its default settings (SetDtpSettings(null): the game's own path), and our own melee
 // writes (maxNumAttackers, minTimeBetween) only go to settings found in a loaded DTP.
-constexpr std::uintptr_t kRvaSetDtpSettings = 0x00525D30ull;  // BattleConductor::SetDtpSettings(this, settings)
+const std::uintptr_t kRvaSetDtpSettings = GameBuild::Rva(0x00525D30ull);  // BattleConductor::SetDtpSettings(this, settings)
 constexpr std::size_t kConductorSettingsFlags = 0x6106;
 constexpr std::uint8_t kConductorCustomSettings = 0x04;
 constexpr std::uint8_t kSetDtpSettingsSig[] = {

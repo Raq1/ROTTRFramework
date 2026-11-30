@@ -57,14 +57,14 @@ namespace {
 // HideOption: alpha 0, its mouse hitbox removed), but its OnEnter makes every option a mouse button again
 // (CreateMouseButton for all 13: a hitbox under the last option). A click there reaches OnUiSelect with 12, which plays
 // the select sound and does nothing (its switch stops at 11): HideOption(12) again after OnEnter removes the hitbox.
-constexpr std::uintptr_t kRvaMainMenuOnEnter = 0x0090C640ull;
+const std::uintptr_t kRvaMainMenuOnEnter = GameBuild::Rva(0x0090C640ull);
 constexpr std::uint8_t kMainMenuOnEnterSig[] = {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x08, 0x48, 0x89, 0x70, 0x10,
                                                 0x48, 0x89, 0x78, 0x18, 0x55, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56,
                                                 0x41, 0x57, 0x48, 0x8D, 0x68, 0xA1, 0x48, 0x81, 0xEC, 0x90};
-constexpr std::uintptr_t kRvaMainMenuOnUiSelect = 0x009311F0ull;
+const std::uintptr_t kRvaMainMenuOnUiSelect = GameBuild::Rva(0x009311F0ull);
 constexpr std::uint8_t kMainMenuOnUiSelectSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x01, 0xBA,
                                                    0x03, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xD9, 0xFF, 0x90, 0xC0};
-constexpr std::uintptr_t kRvaInvokeStateMovie = 0x008B9750ull;   // UiMenuStateBase::InvokeStateMovie
+const std::uintptr_t kRvaInvokeStateMovie = GameBuild::Rva(0x008B9750ull);   // UiMenuStateBase::InvokeStateMovie
 constexpr std::uint8_t kInvokeStateMovieSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74,
                                                  0x24, 0x10, 0x57, 0x48, 0x81, 0xEC, 0x40, 0x01};
 constexpr std::size_t kStateSelected = 0x2C, kStateNavCount = 0x38, kStateVtablePlaySound = 0xC0;
@@ -78,8 +78,8 @@ constexpr int kRetailOptionCount = 12, kLeaderboardsOption = 6, kOptionsOption =
 // (UiWidgetInfocast::Process and RefreshInfocast fill the ticker, and stop while it is hidden; UiWidgetUsername's
 // Process only names it). Hidden (vfunc +0x38, as GameStateMenuing::HideLiveInfoWidget) after OnEnter.
 constexpr std::size_t kMainMenuUsernameWidget = 0x1F0, kGsmInfocastWidget = 0x78;
-constexpr std::uintptr_t kRvaMainMenuUsernameStore = 0x0090C8EFull, kRvaMainMenuNetManager = 0x0090C740ull,
-                         kRvaMainMenuInfocastRead = 0x0090C76Dull, kRvaMainMenuInfocastShow = 0x0090C798ull;
+const std::uintptr_t kRvaMainMenuUsernameStore = GameBuild::Rva(0x0090C8EFull), kRvaMainMenuNetManager = GameBuild::Rva(0x0090C740ull),
+                         kRvaMainMenuInfocastRead = GameBuild::Rva(0x0090C76Dull), kRvaMainMenuInfocastShow = GameBuild::Rva(0x0090C798ull);
 constexpr std::uint8_t kMainMenuUsernameStoreSig[] = {0x41, 0x8D, 0x50, 0x4E, 0x41, 0xFF, 0x52, 0x10,
                                                       0x8B, 0xD8, 0x89, 0x87, 0xF0, 0x01, 0x00, 0x00};
 constexpr std::uint8_t kMainMenuNetManagerSig[] = {0xE8, 0x5B, 0x50, 0xC7, 0xFF, 0x8B, 0xD6, 0x48, 0x8B,
@@ -88,7 +88,8 @@ constexpr std::uint8_t kMainMenuInfocastReadSig[] = {0x41, 0x8B, 0x5E, 0x78, 0xE
                                                      0x8B, 0xC8, 0xE8, 0xE0, 0xDD, 0x76, 0xFF, 0x48, 0x8B, 0xD8, 0x48, 0x85};
 constexpr std::uint8_t kMainMenuInfocastShowSig[] = {0x48, 0x8B, 0x13, 0x48, 0x8B, 0xCB, 0xF3, 0x0F, 0x10,
                                                      0x0D, 0x5E, 0x44, 0x40, 0x00, 0xFF, 0x52, 0x30};
-bool g_menuWidgetsReady = false;
+bool g_menuWidgetsReady = false;   // the username's code checked
+bool g_menuNewsReady = false;      // (v1.1.0) the news ticker's too (GOG's build has none: its username hidden alone)
 // The pause menu's online widgets (0.9.455): UiMenuStatePause::OnEnter (retail 0x90D530; TR2 0x950DD0) makes and shows
 // UiWidgetLiveLevelStats (type 0x7B, m_... +0x244: the player's name and the level's online stats, when the profile's live
 // notifications are on, outside game modes 5 and 10) and UiWidgetInfocast (type 0x22, +0x24C: the Square Enix online
@@ -96,7 +97,7 @@ bool g_menuWidgetsReady = false;
 // made already, Show (+0x30), so hiding them after OnEnter would not last: each block is jumped over instead (the
 // first's mov ebx, [rdi + 0x244] becomes jmp 0x90E39D, the second's jne 0x90E410 after IsVrGamePlayActive a jmp). Their
 // IDs stay -1; OnPreExit / CloseWidgets skip widgets that are not there.
-constexpr std::uintptr_t kRvaPauseLiveStats = 0x0090E333ull, kRvaPauseInfocast = 0x0090E3A4ull;
+const std::uintptr_t kRvaPauseLiveStats = GameBuild::Rva(0x0090E333ull), kRvaPauseInfocast = GameBuild::Rva(0x0090E3A4ull);
 constexpr std::uint8_t kPauseLiveStatsSig[] = {0x8B, 0x9F, 0x44, 0x02, 0x00, 0x00, 0xE8};     // mov ebx, [rdi + 0x244]; call
 constexpr std::uint8_t kPauseLiveStatsGateSig[] = {0x83, 0xF8, 0x0A, 0x74, 0x6A};             // cmp eax, 0xA; je 0x90E39D
 constexpr std::uint8_t kPauseInfocastSig[] = {0x84, 0xC0, 0x75, 0x6A, 0x8B, 0x9F, 0x4C, 0x02, 0x00, 0x00};   // (from +0x90E3A2)
@@ -113,6 +114,21 @@ bool WritePauseCode(std::uintptr_t rva, const std::uint8_t* bytes, std::size_t s
     return true;
 }
 void RemovePauseOnlineWidgets() {
+    // (v1.1.0) GOG's build has no online services notice (the IsVrGamePlayActive block is gone from OnEnter: the live
+    // stats' jump lands on what followed it); its live stats widget, "FRIENDS' SCORES" under the menu, is the same block
+    // as Steam's and is jumped over alone
+    if (!kRvaPauseInfocast) {
+        const bool liveStats = GameBuild::VerifyBytes(kRvaPauseLiveStats, kPauseLiveStatsSig, sizeof(kPauseLiveStatsSig)) &&
+                               GameBuild::VerifyBytes(kRvaPauseLiveStats - 5, kPauseLiveStatsGateSig, sizeof(kPauseLiveStatsGateSig));
+        if (!liveStats) {
+            Log::Write("CutsceneViewer: the pause menu's widget code does not match; its friends' scores stay");
+            return;
+        }
+        Log::Detail(WritePauseCode(kRvaPauseLiveStats, kPauseLiveStatsPatch, sizeof(kPauseLiveStatsPatch))
+                        ? "CutsceneViewer: the pause menu shows no friends' scores (this build has no online services notice)"
+                        : "CutsceneViewer: the pause menu's widget code could not be changed");
+        return;
+    }
     if (!GameBuild::VerifyBytes(kRvaPauseLiveStats, kPauseLiveStatsSig, sizeof(kPauseLiveStatsSig)) ||
         !GameBuild::VerifyBytes(kRvaPauseLiveStats - 5, kPauseLiveStatsGateSig, sizeof(kPauseLiveStatsGateSig)) ||
         !GameBuild::VerifyBytes(kRvaPauseInfocast - 2, kPauseInfocastSig, sizeof(kPauseInfocastSig))) {
@@ -128,8 +144,8 @@ constexpr int kExtrasShownAt = kQuitOption, kQuitShownAt = kBenchmarkOption;   /
 
 // The user's sound volumes (SOUND_GetUser/SetUser Music, Sfx, Speech volume: retail 0x3B7AB0 / 0x3B7AD0 / 0x3B7AF0 read
 // *(float*)global * 128; the setters store the float and clear the next one). The fades scale the floats and put them back.
-constexpr std::uintptr_t kRvaVolumeGlobals[3] = {0x02400E48ull, 0x02458BD8ull, 0x02458BE0ull};
-constexpr std::uintptr_t kRvaVolumeGetters[3] = {0x003B7AB0ull, 0x003B7AD0ull, 0x003B7AF0ull};
+const std::uintptr_t kRvaVolumeGlobals[3] = {GameBuild::Rva(0x02400E48ull), GameBuild::Rva(0x02458BD8ull), GameBuild::Rva(0x02458BE0ull)};
+const std::uintptr_t kRvaVolumeGetters[3] = {GameBuild::Rva(0x003B7AB0ull), GameBuild::Rva(0x003B7AD0ull), GameBuild::Rva(0x003B7AF0ull)};
 
 struct GfxValue {   // Scaleform GFx 3 GFxValue
     void* iface = nullptr;
@@ -256,7 +272,7 @@ void RestoreVolumes() {
 
 // NetPlayerInfo::SetCharacterProfileIndex (retail 0x58F3B0): while a chosen outfit plays, the chapter's own profile
 // (set while it loads) is replaced by the chosen one, so Lara spawns in it.
-constexpr std::uintptr_t kRvaSetProfileIndex = 0x0058F3B0ull;
+const std::uintptr_t kRvaSetProfileIndex = GameBuild::Rva(0x0058F3B0ull);
 constexpr std::uint8_t kSetProfileIndexSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57,
                                                 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x01, 0x41, 0x0F, 0xB6, 0xF0};
 using SetProfileIndexFn = void(__fastcall*)(void*, char, bool);
@@ -294,7 +310,7 @@ void __fastcall HookSetProfileIndex(void* info, char profile, bool flag) {
 // - PauseQueue::RequestPause (retail 0x41DAE0: queue, callback, group, debug name): logged, to see what stops a cutscene.
 // - UiWidgetSavingIcon::Show (retail 0x9C8C90, its vtable's Show): not shown (the chapter's saves showed it over the
 //   cutscene; its 3 s timer runs on game time, which stands while the game is paused).
-constexpr std::uintptr_t kRvaDlcCheckProcess = 0x00756DE0ull, kRvaRequestPause = 0x0041DAE0ull, kRvaSavingIconShow = 0x009C8C90ull;
+const std::uintptr_t kRvaDlcCheckProcess = GameBuild::Rva(0x00756DE0ull), kRvaRequestPause = GameBuild::Rva(0x0041DAE0ull), kRvaSavingIconShow = GameBuild::Rva(0x009C8C90ull);
 constexpr std::uint8_t kDlcCheckProcessSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x56, 0x57,
                                                 0x41, 0x54, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x50};
 constexpr std::uint8_t kRequestPauseSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89,
@@ -337,7 +353,7 @@ void __fastcall HookRequestPause(void* queue, void* callback, int group, const c
 // Cathedral Ambush / The Race froze the cutscene that way (0.9.351: frame 71 / 67, the game "running", no RequestPause):
 // with the card left out nothing ended the pause. While the viewer plays, the world is not paused; the matching end is
 // skipped as well.
-constexpr std::uintptr_t kRvaStartPauseWorld = 0x008C3FB0ull, kRvaEndPauseWorld = 0x008B2E20ull;
+const std::uintptr_t kRvaStartPauseWorld = GameBuild::Rva(0x008C3FB0ull), kRvaEndPauseWorld = GameBuild::Rva(0x008B2E20ull);
 constexpr std::uint8_t kStartPauseWorldSig[] = {0x48, 0x83, 0xEC, 0x28, 0xB2, 0x01, 0xE8, 0xA5, 0x3E, 0xAF, 0xFF, 0xE8};
 constexpr std::uint8_t kEndPauseWorldSig[] = {0x48, 0x83, 0xEC, 0x28, 0x33, 0xD2, 0xE8, 0x35, 0x50, 0xB0, 0xFF, 0xE8};
 using PauseWorldFn = void(__fastcall*)(int);
@@ -374,11 +390,11 @@ void __fastcall HookEndPauseWorld(int group) {
 // ends the video when it is set, 0x1EC1CE, as the skip's fade does after 0.75 s): the video ends at its next frame, and
 // when the load is not over Gameloop::LoadingDisplay (TR2 0x486160) goes on with the game's loading screen
 // (MOVIE_PlayEnd, state 0x4F), as when a loading video ends before the load.
-constexpr std::uintptr_t kRvaMovieEndCheck = 0x001EC1CEull, kRvaMoviePlayClear = 0x001EBF74ull,
-                         kRvaMovieEndFlag = 0x0165AFC0ull;
+const std::uintptr_t kRvaMovieEndCheck = GameBuild::Rva(0x001EC1CEull), kRvaMoviePlayClear = GameBuild::Rva(0x001EBF74ull),
+                         kRvaMovieEndFlag = GameBuild::Rva(0x0165AFC0ull);
 constexpr std::uint8_t kMovieEndCheckSig[] = {0x0F, 0xB6, 0x05, 0xEB, 0xED, 0x46, 0x01};   // movzx eax, byte [end flag]
 constexpr std::uint8_t kMoviePlayClearSig[] = {0xC6, 0x05, 0x45, 0xF0, 0x46, 0x01, 0x00};  // mov byte [end flag], 0
-constexpr std::uintptr_t kRvaMovieSkip = 0x001EBB70ull, kRvaMovieIsPlaying = 0x001EBE00ull;
+const std::uintptr_t kRvaMovieSkip = GameBuild::Rva(0x001EBB70ull), kRvaMovieIsPlaying = GameBuild::Rva(0x001EBE00ull);
 constexpr std::uint8_t kMovieSkipSig[] = {0xC6, 0x05, 0xFF, 0xF3, 0x46, 0x01, 0x01, 0xC3};
 constexpr std::uint8_t kMovieIsPlayingSig[] = {0x48, 0x83, 0x3D, 0x90, 0xF1, 0x46, 0x01, 0x00, 0x0F, 0x95, 0xC0, 0xC3};
 bool g_movieFnsReady = false, g_movieEndReady = false;
@@ -405,7 +421,7 @@ void SkipMovies(double now) {
 // going around the cutscene: 0.9.361 kept the NPCs off Lara (NpcComponent::IsEnemyOf answered false for her), and the
 // shooting and explosions went on all the same (presumably among the level's teams). The cutscene's actors are driven
 // by the cutscene, not by their AI.
-constexpr std::uintptr_t kRvaTeamsAreEnemies = 0x009F7790ull;
+const std::uintptr_t kRvaTeamsAreEnemies = GameBuild::Rva(0x009F7790ull);
 constexpr std::uint8_t kTeamsAreEnemiesSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x8B,
                                                 0xF9, 0x8B, 0xDA, 0x48, 0x8B, 0x0D, 0xAB, 0x43, 0x39, 0x02};
 using TeamsAreEnemiesFn = bool(__fastcall*)(int, int);
@@ -429,8 +445,8 @@ bool __fastcall HookTeamsAreEnemies(int a, int b) {
 // 0x553700, reads them) have their sounds stopped (Dialogue::StopAllSounds, retail 0x55D380, TR2 0x5906E0: what
 // Dialogue::AbortDialogue calls). BarkComponentManager::Process (retail 0x3ACA50, TR2 0x3D0680) is skipped too: no new
 // barks. A cutscene's own lines are in its stream. Both go on as before between two cutscenes of a chain.
-constexpr std::uintptr_t kRvaDialogueProcess = 0x0055A650ull, kRvaDialogueStopSounds = 0x0055D380ull,
-                         kRvaBarkProcess = 0x003ACA50ull;
+const std::uintptr_t kRvaDialogueProcess = GameBuild::Rva(0x0055A650ull), kRvaDialogueStopSounds = GameBuild::Rva(0x0055D380ull),
+                         kRvaBarkProcess = GameBuild::Rva(0x003ACA50ull);
 constexpr std::uint8_t kDialogueProcessSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x80, 0xB9, 0x3C, 0x03,
                                                 0x00, 0x00, 0x00, 0x48, 0x8B, 0xD9, 0x0F, 0x29, 0x74, 0x24};
 constexpr std::uint8_t kDialogueStopSoundsSig[] = {0x40, 0x55, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x83, 0x79, 0x58,
@@ -635,45 +651,45 @@ float Progress(double now, double length) { return float(std::clamp((now - g_t0)
 // widget (live_widgetheader: SetTitle, ClearAllRibbonItems, AddRibbonItem, SetActiveRibbon) and the info widget
 // (live_widgetinfo: SetFrame("Info"), SetMode, SetLevel, SetDifficultyDescription, PlayAnimation...) are
 // GameStateMenuing's (ShowLiveHeaderWidget / ShowLiveInfoWidget).
-constexpr std::uintptr_t kRvaStateManager = 0x02E1E758ull;      // UiMenuStateManager* (main menu OnUiSelect, 0x9312E9)
-constexpr std::uintptr_t kRvaSetState = 0x008C2D70ull;          // UiMenuStateManager::SetState(const MENU_STATE&, float)
-constexpr std::uintptr_t kRvaGetStateObjectPtr = 0x008B4C90ull; // UiMenuStateManager::GetStateObjectPtr (+0x328 + id*8)
-constexpr std::uintptr_t kRvaComboVtable = 0x00DB9090ull;       // UiMenuStateLiveSelectionCombo vftable
-constexpr std::uintptr_t kRvaComboOnEnter = 0x0090BBF0ull, kRvaComboPressed = 0x0091D1D0ull, kRvaComboOnExit = 0x009143F0ull;
-constexpr std::uintptr_t kRvaSetAllInputBlockTimer = 0x008C15E0ull, kRvaSetStatePrevious = 0x008C2E10ull;  // (the combo's Back)
+const std::uintptr_t kRvaStateManager = GameBuild::Rva(0x02E1E758ull);      // UiMenuStateManager* (main menu OnUiSelect, 0x9312E9)
+const std::uintptr_t kRvaSetState = GameBuild::Rva(0x008C2D70ull);          // UiMenuStateManager::SetState(const MENU_STATE&, float)
+const std::uintptr_t kRvaGetStateObjectPtr = GameBuild::Rva(0x008B4C90ull); // UiMenuStateManager::GetStateObjectPtr (+0x328 + id*8)
+const std::uintptr_t kRvaComboVtable = GameBuild::Rva(0x00DB9090ull);       // UiMenuStateLiveSelectionCombo vftable
+const std::uintptr_t kRvaComboOnEnter = GameBuild::Rva(0x0090BBF0ull), kRvaComboPressed = GameBuild::Rva(0x0091D1D0ull), kRvaComboOnExit = GameBuild::Rva(0x009143F0ull);
+const std::uintptr_t kRvaSetAllInputBlockTimer = GameBuild::Rva(0x008C15E0ull), kRvaSetStatePrevious = GameBuild::Rva(0x008C2E10ull);  // (the combo's Back)
 // UiMenuStateManager::IsInputBlocked (retail 0x8B9CF0, TR2 0x8FBE20: the block timers +0xA90 / +0xA88 against
 // TIMER_GetTimeMS). The combo's left / right (ProcessLeftRightSelectionInput, TR2 0x9857E0) blocks all input for 0.3 s
 // (SetAllInputBlockTimer) before CycleOption: the row's text slides for 0.25 s (MenuSpinner.ChangeSpinnerValue tweens
 // textMain_mc / textHidden_mc), and a change asked for while neither stands in place is dropped (the row showed another
 // cutscene than the info panel). UiMenuStateManager::ProcessInput (TR2 0x8FF9F1) holds the keys while blocked; its
 // OnMouseDown checks IsInputBlocked itself before a spinner's arrow.
-constexpr std::uintptr_t kRvaIsInputBlocked = 0x008B9CF0ull;
+const std::uintptr_t kRvaIsInputBlocked = GameBuild::Rva(0x008B9CF0ull);
 constexpr float kCycleBlockSeconds = 0.3f;
-constexpr std::uintptr_t kRvaGenericOnEnter = 0x008BB0D0ull;    // UiMenuStateGeneric::OnEnter
+const std::uintptr_t kRvaGenericOnEnter = GameBuild::Rva(0x008BB0D0ull);    // UiMenuStateGeneric::OnEnter
 // UiMenuStateBase::IsSelectionAccessible (its nav items' accessible flags, +0x90), SetSelectionIndex,
 // PushHighlightIndexToMovie; a ret 0 (the vtables' empty entries)
-constexpr std::uintptr_t kRvaGenericAccessible = 0x008B9ED0ull, kRvaGenericSetSelection = 0x008C27F0ull,
-                         kRvaGenericPushHighlight = 0x008BE430ull, kRvaNop = 0x009F98A0ull;
-constexpr std::uintptr_t kRvaRegisterNavItems = 0x008BEC80ull, kRvaInitContextbar = 0x008B8BD0ull,
-                         kRvaGetContextbar = 0x008B38C0ull, kRvaContextbarClear = 0x009799D0ull,
-                         kRvaContextbarAdd = 0x00973000ull, kRvaIsCurrentState = 0x008B9A80ull;
-constexpr std::uintptr_t kRvaNetManagerGet = 0x005817A0ull;     // NetManagerPC::Get (vfunc +0x70 (2): GameStateMenuing)
-constexpr std::uintptr_t kRvaShowLiveHeader = 0x00590C60ull, kRvaShowLiveInfo = 0x00590D70ull,
-                         kRvaSetCreditsVisible = 0x0058F7A0ull;
-constexpr std::uintptr_t kRvaWidgetManagerGet = 0x008B35E0ull, kRvaGetWidget = 0x0007A560ull,
-                         kRvaInvokeAS = 0x00995D80ull;          // UiWidgetScaleform::InvokeASFunction
-constexpr std::uintptr_t kRvaObjGetMember = 0x00AF4A70ull, kRvaObjInvoke = 0x00AF4F00ull, kRvaObjRelease = 0x00AF5700ull,
-                         kRvaObjSetMember = 0x00AF6A10ull;   // (GFxValue::ObjectInterface::SetMember, as CustomOutfits')
+const std::uintptr_t kRvaGenericAccessible = GameBuild::Rva(0x008B9ED0ull), kRvaGenericSetSelection = GameBuild::Rva(0x008C27F0ull),
+                         kRvaGenericPushHighlight = GameBuild::Rva(0x008BE430ull), kRvaNop = GameBuild::Rva(0x009F98A0ull);
+const std::uintptr_t kRvaRegisterNavItems = GameBuild::Rva(0x008BEC80ull), kRvaInitContextbar = GameBuild::Rva(0x008B8BD0ull),
+                         kRvaGetContextbar = GameBuild::Rva(0x008B38C0ull), kRvaContextbarClear = GameBuild::Rva(0x009799D0ull),
+                         kRvaContextbarAdd = GameBuild::Rva(0x00973000ull), kRvaIsCurrentState = GameBuild::Rva(0x008B9A80ull);
+const std::uintptr_t kRvaNetManagerGet = GameBuild::Rva(0x005817A0ull);     // NetManagerPC::Get (vfunc +0x70 (2): GameStateMenuing)
+const std::uintptr_t kRvaShowLiveHeader = GameBuild::Rva(0x00590C60ull), kRvaShowLiveInfo = GameBuild::Rva(0x00590D70ull),
+                         kRvaSetCreditsVisible = GameBuild::Rva(0x0058F7A0ull);
+const std::uintptr_t kRvaWidgetManagerGet = GameBuild::Rva(0x008B35E0ull), kRvaGetWidget = GameBuild::Rva(0x0007A560ull),
+                         kRvaInvokeAS = GameBuild::Rva(0x00995D80ull);          // UiWidgetScaleform::InvokeASFunction
+const std::uintptr_t kRvaObjGetMember = GameBuild::Rva(0x00AF4A70ull), kRvaObjInvoke = GameBuild::Rva(0x00AF4F00ull), kRvaObjRelease = GameBuild::Rva(0x00AF5700ull),
+                         kRvaObjSetMember = GameBuild::Rva(0x00AF6A10ull);   // (GFxValue::ObjectInterface::SetMember, as CustomOutfits')
 // The Extras menu's: UiMenuStateCroftManor's vtable and own entries (checked in it), UiMenuStateGeneric::OnExit /
 // OnInputActionPressed, UiMenuStateBase::SetVariable / PushEnableIndexToMovie / PushDisableIndexToMovie /
 // NavigationDisableInputDirection (TR2 0x8FD9B0 / 0x8FDE40 / 0x905D50 / 0x9004B0 / 0x900400 / 0x8FCB80, matched by code)
-constexpr std::uintptr_t kRvaCroftVtable = 0x00DBCD80ull;
-constexpr std::uintptr_t kRvaCroftUiSelect = 0x00930F90ull, kRvaCroftOnEnter = 0x00909010ull, kRvaCroftPressed = 0x0091BCB0ull,
-                         kRvaCroftProcess = 0x0093E1F0ull, kRvaCroftHighlight = 0x00943750ull;
-constexpr std::uintptr_t kRvaGenericOnExit = 0x008BB880ull, kRvaGenericPressed = 0x008BBD10ull,
-                         kRvaSetVariable = 0x008C37E0ull, kRvaPushEnable = 0x008BE370ull, kRvaPushDisable = 0x008BE2C0ull,
-                         kRvaNavDisableDirection = 0x008BAA50ull;
-constexpr int kStateCombo = 0x82, kStateExtras = 0x93, kStateCredits = 0x0B;
+const std::uintptr_t kRvaCroftVtable = GameBuild::Rva(0x00DBCD80ull);
+const std::uintptr_t kRvaCroftUiSelect = GameBuild::Rva(0x00930F90ull), kRvaCroftOnEnter = GameBuild::Rva(0x00909010ull), kRvaCroftPressed = GameBuild::Rva(0x0091BCB0ull),
+                         kRvaCroftProcess = GameBuild::Rva(0x0093E1F0ull), kRvaCroftHighlight = GameBuild::Rva(0x00943750ull);
+const std::uintptr_t kRvaGenericOnExit = GameBuild::Rva(0x008BB880ull), kRvaGenericPressed = GameBuild::Rva(0x008BBD10ull),
+                         kRvaSetVariable = GameBuild::Rva(0x008C37E0ull), kRvaPushEnable = GameBuild::Rva(0x008BE370ull), kRvaPushDisable = GameBuild::Rva(0x008BE2C0ull),
+                         kRvaNavDisableDirection = GameBuild::Rva(0x008BAA50ull);
+constexpr int kStateCombo = 0x82, kStateExtras = 0x93, kStateCredits = 0x0B, kStateMainMenu = 6;
 constexpr int kStateList = 0x5C;   // (v0.9.497) UiMenuStateCollectibleListRelics: the Cutscene Viewer's list
 std::atomic<bool> g_listMode{false};   // the Relics list is the Cutscene Viewer screen (its vtable is our copy)
 constexpr std::size_t kVtableEntries = 30;
@@ -766,7 +782,7 @@ bool IsCurrentState(void* state) {
 // while the viewer plays as their own end closes them (ScaleformMovieInstance::DefaultCallback, retail 0x9E0D2B: the
 // current state 0x0B -> GetStateObjectPtr(0x0B) -> UIMenuStateCredits::ExitState(state, false); retail 0x8E9570, TR2
 // 0x92C300: in game it pops the state, SetStatePrevious, and OnExit unpauses group 4).
-constexpr std::uintptr_t kRvaCreditsExitState = 0x008E9570ull;
+const std::uintptr_t kRvaCreditsExitState = GameBuild::Rva(0x008E9570ull);
 constexpr std::uint8_t kCreditsExitStateSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x0D, 0xD3, 0x25, 0x4A, 0x02,
                                                  0x0F, 0xB6, 0xDA, 0x48, 0x8B, 0x01, 0xFF, 0x90, 0x80, 0x00, 0x00, 0x00};
 bool g_creditsExitReady = false;
@@ -874,12 +890,17 @@ struct ExtrasEntry {
 const ExtrasEntry kExtras[] = {
     {ViewerText::CutsceneViewer, ViewerText::AboutCutsceneViewer, true},
     {ViewerText::ModelViewer, ViewerText::AboutModelViewer, true},   // (when the Model Viewer is available)
+    {ViewerText::Benchmark, ViewerText::AboutBenchmark, true},       // (v1.1.1: the main menu's Start Benchmark)
     {ViewerText::Credits, ViewerText::AboutCredits, true},
 };
 constexpr int kExtrasCount = int(sizeof(kExtras) / sizeof(kExtras[0]));
-constexpr int kExtrasViewer = 0, kExtrasModels = 1, kExtrasCredits = 2;
+constexpr int kExtrasViewer = 0, kExtrasModels = 1, kExtrasBenchmark = 2, kExtrasCredits = 3;
 bool g_modelScreensReady = false;   // the Model Viewer's screens (the game's Collectibles list and relic viewer)
-bool EntryEnabled(int i) { return i == kExtrasModels ? g_modelScreensReady && ModelViewer::Available() : kExtras[i].enabled; }
+bool EntryEnabled(int i) {
+    if (i == kExtrasModels) return g_modelScreensReady && ModelViewer::Available();
+    if (i == kExtrasBenchmark) return g_hooksReady && g_origOnUiSelect;   // (the main menu's own option 11)
+    return kExtras[i].enabled;
+}
 std::atomic<bool> g_extrasMode{false};   // the Croft Manor menu is the Extras menu (its vtable is our copy)
 void* g_extrasState = nullptr;
 std::uintptr_t* g_croftVtable = nullptr;
@@ -978,9 +999,9 @@ void PushDots(void* state) {
 // hook answers. cdc::RenderFormat is DXGI's numbering up to 66 and three less from BC1 on (g_renderFormats' DXGI
 // families; GetMipLevelSize and GetFormatPitch: 68, 69 8-byte blocks, 71 to 75 16-byte): 75 is BC3_UNORM_SRGB (sRGB, as
 // 0.9.365's R8G8B8A8_UNORM_SRGB, 29, was).
-constexpr std::uintptr_t kRvaRenderDevice = 0x01A53E40ull, kRvaCreateTexture = 0x00307960ull,
-                         kRvaGetBasePointer = 0x00343240ull, kRvaTextureSection = 0x01AA05D8ull,
-                         kRvaLoadImage = 0x009EC5F0ull, kRvaImageInfoVtable = 0x00E08748ull;
+const std::uintptr_t kRvaRenderDevice = GameBuild::Rva(0x01A53E40ull), kRvaCreateTexture = GameBuild::Rva(0x00307960ull),
+                         kRvaGetBasePointer = GameBuild::Rva(0x00343240ull), kRvaTextureSection = GameBuild::Rva(0x01AA05D8ull),
+                         kRvaLoadImage = GameBuild::Rva(0x009EC5F0ull), kRvaImageInfoVtable = GameBuild::Rva(0x00E08748ull);
 constexpr std::uint8_t kCreateTextureSig[] = {0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x48, 0x89,
                                               0x7C, 0x24, 0x20, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x50, 0x4C, 0x8B, 0xF1};
 constexpr std::uint8_t kGetBasePointerSig[] = {0x48, 0x83, 0x79, 0x18, 0x00, 0x44, 0x8B, 0xC2, 0x74, 0x24,
@@ -1861,27 +1882,27 @@ bool OpenViewer();   // (v0.9.497: the Relics list, else OpenComboViewer; below)
 //   textures, 256x512, shown at 128x256).
 // - Back from the viewer the grid is not entered again (the viewer is not a full screen: see ModelGridReturn).
 constexpr int kStateModelGrid = 0x59, kStateModelView = 0x5E;
-constexpr std::uintptr_t kRvaModelGridVtable = 0x00DB6618ull, kRvaModelViewVtable = 0x00DB8000ull;
+const std::uintptr_t kRvaModelGridVtable = GameBuild::Rva(0x00DB6618ull), kRvaModelViewVtable = GameBuild::Rva(0x00DB8000ull);
 constexpr std::size_t kModelGridEntries = 45, kModelViewEntries = 32;
-constexpr std::uintptr_t kRvaGearOnUiSelect = 0x00930020ull, kRvaGearOnEnter = 0x00907730ull, kRvaGearPressed = 0x0091A640ull,
-                         kRvaGearProcess = 0x0093C140ull, kRvaGearOnExit = 0x00912610ull, kRvaGearSetupInfo = 0x0094BBE0ull,
-                         kRvaSkillsSetSelection = 0x0094A7A0ull, kRvaGearHighlight = 0x00942B70ull;
-constexpr std::uintptr_t kRvaViewOwnOnEnter = 0x00908DF0ull, kRvaViewOwnProcess = 0x0093E190ull,
-                         kRvaGenericOnEnterAsync = 0x008BB6A0ull, kRvaGenericOnPreExit = 0x008BBE10ull;
-constexpr std::uintptr_t kRvaCollectionLoad = 0x008BA050ull, kRvaCollectionUnload = 0x008C5850ull,
-                         kRvaMovieAvailable = 0x008B9D50ull, kRvaPlayingCollections = 0x005862A0ull,
-                         kRvaWidgetMovieData = 0x008B4980ull, kRvaWidgetMovieDataCall = 0x0094BC61ull,
-                         kRvaObjectNamesRead = 0x0023C189ull;
-constexpr std::uintptr_t kRvaSendOutfitName = 0x009B9A30ull, kRvaSendOutfitDescription = 0x009B9940ull,
-                         kRvaWidgetIsVisible = 0x0007B820ull;
-constexpr std::uintptr_t kRvaImageLoaderRead = 0x008FE031ull, kRvaLoadImageW = 0x008BA530ull, kRvaUnloadImage = 0x008C5AC0ull,
-                         kRvaGearCategoryTypes = 0x00DB4088ull;
+const std::uintptr_t kRvaGearOnUiSelect = GameBuild::Rva(0x00930020ull), kRvaGearOnEnter = GameBuild::Rva(0x00907730ull), kRvaGearPressed = GameBuild::Rva(0x0091A640ull),
+                         kRvaGearProcess = GameBuild::Rva(0x0093C140ull), kRvaGearOnExit = GameBuild::Rva(0x00912610ull), kRvaGearSetupInfo = GameBuild::Rva(0x0094BBE0ull),
+                         kRvaSkillsSetSelection = GameBuild::Rva(0x0094A7A0ull), kRvaGearHighlight = GameBuild::Rva(0x00942B70ull);
+const std::uintptr_t kRvaViewOwnOnEnter = GameBuild::Rva(0x00908DF0ull), kRvaViewOwnProcess = GameBuild::Rva(0x0093E190ull),
+                         kRvaGenericOnEnterAsync = GameBuild::Rva(0x008BB6A0ull), kRvaGenericOnPreExit = GameBuild::Rva(0x008BBE10ull);
+const std::uintptr_t kRvaCollectionLoad = GameBuild::Rva(0x008BA050ull), kRvaCollectionUnload = GameBuild::Rva(0x008C5850ull),
+                         kRvaMovieAvailable = GameBuild::Rva(0x008B9D50ull), kRvaPlayingCollections = GameBuild::Rva(0x005862A0ull),
+                         kRvaWidgetMovieData = GameBuild::Rva(0x008B4980ull), kRvaWidgetMovieDataCall = GameBuild::Rva(0x0094BC61ull),
+                         kRvaObjectNamesRead = GameBuild::Rva(0x0023C189ull);
+const std::uintptr_t kRvaSendOutfitName = GameBuild::Rva(0x009B9A30ull), kRvaSendOutfitDescription = GameBuild::Rva(0x009B9940ull),
+                         kRvaWidgetIsVisible = GameBuild::Rva(0x0007B820ull);
+const std::uintptr_t kRvaImageLoaderRead = GameBuild::Rva(0x008FE031ull), kRvaLoadImageW = GameBuild::Rva(0x008BA530ull), kRvaUnloadImage = GameBuild::Rva(0x008C5AC0ull),
+                         kRvaGearCategoryTypes = GameBuild::Rva(0x00DB4088ull);
 constexpr std::size_t kGearCategory = 0x1F4, kGearWeaponInfo = 0x150, kGearOutfitInfo = 0x230;
 constexpr int kGearOutfitsCategory = 5, kInfoWidgetType = 0x62;
 constexpr std::size_t kOutfitPicture = 0x38, kImagePathFile = 0x08, kImagePathOffset = 0x10, kImagePathAction = 0x20;
 // UiMenuStateManager::SetHeldInputBlockTimer (retail 0x8C2310: the held actions' block, +0xA80 / +0xA88; TR2 0x904730):
 // UiMenuStateGeneric's navigation sets 0.3 s after a move; the grid's held moves set less
-constexpr std::uintptr_t kRvaSetHeldInputBlockTimer = 0x008C2310ull;
+const std::uintptr_t kRvaSetHeldInputBlockTimer = GameBuild::Rva(0x008C2310ull);
 constexpr float kGridFirstRepeat = 0.3f, kGridRepeat = 0.12f;
 // GameStatePlaying::OnEnter's choice of the collection (retail 0x5862A0..0x586309): the NetSessionBase test, the game
 // mode type, the manager, the global data and its three IDs, the call to UiCollectionManager::Load
@@ -2640,7 +2661,7 @@ std::atomic<bool> g_tabPressKept{false};
 
 // CSCCF_Status_IsMouseKeyboard (retail 0x66A660) reads the flag InputDevice::Update keeps: mouse & keyboard in use (the
 // hover shown only then: with a pad the cursor is hidden where it was left).
-constexpr std::uintptr_t kRvaIsMouseKeyboardStatus = 0x0066A660ull, kRvaUsingMouseKeyboard = 0x00FB6F80ull;
+const std::uintptr_t kRvaIsMouseKeyboardStatus = GameBuild::Rva(0x0066A660ull), kRvaUsingMouseKeyboard = GameBuild::Rva(0x00FB6F80ull);
 constexpr std::uint8_t kIsMouseKeyboardStatusSig[] = {0x41, 0x8B, 0x10, 0x0F, 0xB6, 0x0D, 0x16, 0xC9, 0x94, 0x00};
 int g_mouseKeyboardKnown = 0;   // 1 the reader as expected, -1 not
 bool MouseKeyboardInUse() {
@@ -3577,7 +3598,7 @@ bool CheckModelScreens() {
         !GameBuild::VerifyBytes(kRvaWidgetMovieDataCall, kWidgetMovieDataCallSig, sizeof(kWidgetMovieDataCallSig)) ||
         !GameBuild::VerifyBytes(kRvaObjectNamesRead, kObjectNamesReadSig, sizeof(kObjectNamesReadSig)) ||
         !GameBuild::VerifyBytes(kRvaImageLoaderRead, kImageLoaderReadSig, sizeof(kImageLoaderReadSig)) ||
-        !GameBuild::VerifyBytes(0x00954274ull, kUnloadImageCallSig, sizeof(kUnloadImageCallSig)) ||
+        !GameBuild::VerifyBytes(GameBuild::Rva(0x00954274ull), kUnloadImageCallSig, sizeof(kUnloadImageCallSig)) ||
         !GameBuild::VerifyBytes(kRvaSendOutfitName + 0x4D, kSendOutfitNameText, sizeof(kSendOutfitNameText)) ||
         !GameBuild::VerifyBytes(kRvaSendOutfitDescription + 0x4D, kSendOutfitDescriptionText, sizeof(kSendOutfitDescriptionText))) {
         Log::Write("ModelViewer: the menu collections', the pictures' or the widget's code is not the code expected; no Model Viewer");
@@ -3691,9 +3712,31 @@ bool __fastcall ExtrasOnEnter(void* state, void* prev, void* cur) {
     return entered;
 }
 
+// (v1.1.1) Start Benchmark: the main menu's own option 11 (its OnUiSelect, the original: the select sound,
+// UiMenuStateManager::SetState(-4) and PCBenchmark::Start; retail 0x9312AF, the same in the GOG and EGS builds), called
+// on the main menu's state object with that option selected for the call. The Extras menu's OnExit sees state -4 and
+// puts the Croft Manor menu back; the benchmark's end returns to the main menu (PCBenchmark::QuitToMainMenuCB).
+void StartBenchmark() {
+    void* menu = StateObject(kStateMainMenu);
+    if (!menu || !g_origOnUiSelect) {
+        Log::Write("CutsceneViewer: the main menu's state object is not there; the benchmark is not started");
+        return;
+    }
+    std::int32_t& selected = At<std::int32_t>(menu, kStateSelected);
+    const std::int32_t was = selected;
+    selected = kBenchmarkOption;
+    g_origOnUiSelect(menu, 0);
+    selected = was;
+    Log::Write("CutsceneViewer: Extras > Start Benchmark (the main menu's option 11)");
+}
+
 void ExtrasActivate(void* state, bool sound) {
     const int i = At<std::int32_t>(state, kStateSelected);
     if (i < 0 || i >= kExtrasCount || !EntryEnabled(i) || g_play.load() != Play::None || g_modelUi.waiting) return;
+    if (i == kExtrasBenchmark) {   // (its own select sound)
+        StartBenchmark();
+        return;
+    }
     if (sound) PlaySoundId(state, kSelectSound);
     if (i == kExtrasViewer) {
         if (!OpenViewer()) Log::Write("CutsceneViewer: the Cutscene Viewer screen did not open (see above)");
@@ -3856,7 +3899,7 @@ bool g_menuWidgetsLogged = false;
 void HideMenuWidgets(void* state) {
     if (!g_menuWidgetsReady) return;
     void* username = Widget(At<std::uint32_t>(state, kMainMenuUsernameWidget));
-    void* menuing = GameStateMenuing();
+    void* menuing = g_menuNewsReady ? GameStateMenuing() : nullptr;
     void* news = menuing ? Widget(At<std::uint32_t>(menuing, kGsmInfocastWidget)) : nullptr;
     for (void* widget : {username, news})
         if (widget && reinterpret_cast<bool(__fastcall*)(void*)>(Fn(kRvaWidgetIsVisible))(widget))
@@ -3876,17 +3919,17 @@ void HideMenuWidgets(void* state) {
 // event comes before any node listens and the scene stays black until the next menu change (the user's "it loads once
 // I click on a menu element"). Now a UiMenuStateNode that starts listening while the main menu is current gets the
 // main menu's own enter event again, on the next game tick (sent to every listener, as the game does).
-constexpr std::uintptr_t kRvaMenuNodeSetupListener = 0x007BA340ull;
+const std::uintptr_t kRvaMenuNodeSetupListener = GameBuild::Rva(0x007BA340ull);
 constexpr std::uint8_t kMenuNodeSetupListenerSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B,
                                                       0xD9, 0x48, 0x8B, 0x49, 0x20, 0x48, 0x85, 0xC9, 0x74, 0x12, 0x48, 0x8B};
-constexpr std::uintptr_t kRvaMenuNodeEventName = 0x007BA381ull;   // lea r8, ["evMenuStateChanged"]
-constexpr std::uintptr_t kRvaMenuStateChangedName = 0x00D6ACE8ull;
-constexpr std::uintptr_t kRvaSendEventNoPost = 0x007F9C10ull;     // EventSystem::SendEventNoPost(char*, Instance*, int, void*, u64)
+const std::uintptr_t kRvaMenuNodeEventName = GameBuild::Rva(0x007BA381ull);   // lea r8, ["evMenuStateChanged"]
+const std::uintptr_t kRvaMenuStateChangedName = GameBuild::Rva(0x00D6ACE8ull);
+const std::uintptr_t kRvaSendEventNoPost = GameBuild::Rva(0x007F9C10ull);     // EventSystem::SendEventNoPost(char*, Instance*, int, void*, u64)
 constexpr std::uint8_t kSendEventNoPostSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48,
                                                 0x83, 0xEC, 0x40, 0x49, 0x8B, 0xF8, 0x48, 0x8B, 0xF1, 0x4C, 0x8B, 0xC2};
-constexpr std::uintptr_t kRvaGenericEnterSystem = 0x008BB43Full;  // UiMenuStateGeneric::OnEnter: mov rcx, [EventSystem::s_instance]
-constexpr std::uintptr_t kRvaGenericEnterSend = 0x008BB470ull;    // ...: call SendEventNoPost (its evMenuStateChanged)
-constexpr std::uintptr_t kRvaEventSystemInstance = 0x02E1ACE8ull;
+const std::uintptr_t kRvaGenericEnterSystem = GameBuild::Rva(0x008BB43Full);  // UiMenuStateGeneric::OnEnter: mov rcx, [EventSystem::s_instance]
+const std::uintptr_t kRvaGenericEnterSend = GameBuild::Rva(0x008BB470ull);    // ...: call SendEventNoPost (its evMenuStateChanged)
+const std::uintptr_t kRvaEventSystemInstance = GameBuild::Rva(0x02E1ACE8ull);
 constexpr std::size_t kStateEventSub = 0x2C;
 struct MenuStateEvent {
     std::int32_t type, from, to, sub;
@@ -3920,12 +3963,12 @@ void __fastcall HookMenuNodeSetupListener(void* node) {
 // 5 s (the scene is up), it does the same without the SetState; the game tick then asks for the main menu once the
 // scene's nodes have subscribed and none more for 0.3 s, or after 6 s whatever happens (logged either way), and only
 // while Calibration is still the current state.
-constexpr std::uintptr_t kRvaCalibrationOnEnter = 0x00906120ull;
+const std::uintptr_t kRvaCalibrationOnEnter = GameBuild::Rva(0x00906120ull);
 constexpr std::uint8_t kCalibrationOnEnterSig[] = {
     0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0xF3, 0x0F, 0x10, 0x15, 0xD6, 0xAA, 0x40, 0x00, 0x48, 0x8D, 0x54, 0x24, 0x30, 0x48, 0x8B,
     0xD9, 0xC7, 0x44, 0x24, 0x30, 0x06, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x0D, 0x13, 0x86, 0x51, 0x02, 0xE8, 0x26, 0xCC, 0xFB, 0xFF,
     0x83, 0x7B, 0x38, 0x00, 0xB0, 0x01, 0x75, 0x07, 0xC7, 0x43, 0x38, 0x02, 0x00, 0x00, 0x00};
-constexpr int kStateCalibration = 0x35, kStateMainMenu = 6;
+constexpr int kStateCalibration = 0x35;
 constexpr std::size_t kCalibrationFlag = 0x38;
 constexpr std::size_t kMgrCurrentState = 0xA28, kMgrNextState = 0xA2C;   // (UiMenuStateManager, retail)
 constexpr ULONGLONG kSceneQuietMs = 300, kSceneWaitMs = 6000, kSceneRecentMs = 5000;
@@ -3968,6 +4011,82 @@ void CalibrationHoldTick() {
                 timedOut && !quiet ? "; waited the longest" : "");
 }
 
+// (v1.1.0) GOG's build has no DLC mounting and no Calibration after the profile load: its UiMenuStateProfileLoad::Process
+// (GOG 0x95AAB0) asks for the main menu itself (SetState(6, ...), after MovieQueue::Get / MOVIE_StopPlay, every frame
+// until the change), where Steam's (0x940650) asks for the EULA, state 0x42 or MOUNTING_DLC 0xCD. So the Calibration
+// wait above never came there, and with the intro logos skipped (faultrep.dll's skip, on GOG since 1.1.0) the main menu
+// came before its scene listened ("the main menu entered (3 -> 6); 0 menu scene node subscription(s)"): black until a
+// menu element was chosen. UiMenuStateManager::SetState is hooked: the session's first main menu asked from the profile
+// load (state 3) while no menu scene node has subscribed in the last 5 s is held (answered as asked, not passed on; the
+// profile load asks again each frame) and the game tick lets it through as the Calibration wait does.
+constexpr int kStateProfileLoad = 3;
+using SetStateFn = bool(__fastcall*)(void* mgr, const int* state, float delay);
+SetStateFn g_origSetState = nullptr;
+std::atomic_bool g_profileLoadHold{false}, g_profileLoadHoldDone{false};
+ULONGLONG g_profileLoadHoldSince = 0;
+int g_profileLoadHoldSubs = 0;
+
+// (v1.1.2) The menu states asked for until the main menu is first entered, among the log's important lines, with the
+// time from the process start: a boot that stops before the main menu says where (an EGS boot stayed black with
+// nothing logged between the launcher and the menu).
+ULONGLONG MsFromProcessStart() {
+    FILETIME created{}, exited{}, kernel{}, user{}, now{};
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) return 0;
+    GetSystemTimeAsFileTime(&now);
+    const auto value = [](const FILETIME& f) { return (ULONGLONG(f.dwHighDateTime) << 32) | f.dwLowDateTime; };
+    return value(now) > value(created) ? (value(now) - value(created)) / 10000ull : 0;
+}
+void LogBootState(void* mgr, int asked) {
+    static int logged = 0;
+    if (g_menuEnters.load() != 0 || logged >= 40) return;
+    ++logged;
+    const std::int32_t current = mgr ? At<std::int32_t>(mgr, kMgrCurrentState) : -1;
+    Log::Writef("Startup: menu state 0x%X asked (current 0x%X), %llu ms from the process start", unsigned(asked),
+                unsigned(current), MsFromProcessStart());
+}
+
+bool __fastcall HookSetState(void* mgr, const int* state, float delay) {
+    if (state) LogBootState(mgr, *state);
+    if (state && *state == kStateMainMenu && mgr && !g_profileLoadHoldDone.load() && g_menuEnters.load() == 0 &&
+        At<std::int32_t>(mgr, kMgrCurrentState) == kStateProfileLoad) {
+        if (g_profileLoadHold.load()) return true;   // (asked again: still held)
+        const ULONGLONG now = GetTickCount64();
+        const ULONGLONG last = g_lastMenuSubscriptionMs.load();
+        if (!(last && now - last < kSceneRecentMs)) {
+            g_profileLoadHoldSince = now;
+            g_profileLoadHoldSubs = g_menuListenerSetups.load();
+            g_profileLoadHold.store(true);
+            Log::Write("CutsceneViewer: the main menu waits for its scene after the profile load (no menu scene node subscribed yet)");
+            return true;
+        }
+        g_profileLoadHoldDone.store(true);   // (the scene is up: as the game asks)
+    }
+    return g_origSetState(mgr, state, delay);
+}
+
+void ProfileLoadHoldTick() {
+    if (!g_profileLoadHold.load()) return;
+    const ULONGLONG now = GetTickCount64();
+    const int subs = g_menuListenerSetups.load() - g_profileLoadHoldSubs;
+    const bool quiet = subs > 0 && now - g_lastMenuSubscriptionMs.load() >= kSceneQuietMs;
+    const bool timedOut = now - g_profileLoadHoldSince >= kSceneWaitMs;
+    if (!quiet && !timedOut) return;
+    g_profileLoadHoldDone.store(true);
+    g_profileLoadHold.store(false);
+    void* mgr = StateManager();
+    const std::int32_t current = mgr ? At<std::int32_t>(mgr, kMgrCurrentState) : -1;
+    const std::int32_t next = mgr ? At<std::int32_t>(mgr, kMgrNextState) : -1;
+    if (current != kStateProfileLoad || next != -1) {
+        Log::Writef("CutsceneViewer: the main menu's wait ended with the menu elsewhere (state %d, next %d): left as it is", current, next);
+        return;
+    }
+    const int mainMenu = kStateMainMenu;
+    const bool asked = g_origSetState(mgr, &mainMenu, 0.25f);
+    Log::Writef("CutsceneViewer: the main menu %s after %llu ms (%d menu scene node subscription(s)%s)",
+                asked ? "comes" : "could not be asked for", static_cast<unsigned long long>(now - g_profileLoadHoldSince), subs,
+                timedOut && !quiet ? "; waited the longest" : "");
+}
+
 bool SendMenuEvent(MenuStateEvent* event) {
     __try {
         void* system = *reinterpret_cast<void* const*>(GameBuild::Base() + kRvaEventSystemInstance);
@@ -3982,6 +4101,7 @@ bool SendMenuEvent(MenuStateEvent* event) {
 // game thread: a scene node that began listening after the main menu came gets its enter event
 void ResendMenuEnterTick() {
     CalibrationHoldTick();   // (v0.9.478)
+    ProfileLoadHoldTick();   // (v1.1.0)
     if (!g_menuEnterKnown.load()) return;
     if (!MainMenuIsCurrent()) {
         g_menuEnterKnown.store(false);
@@ -4061,7 +4181,7 @@ void __fastcall HookOnUiSelect(void* state, char c) {
 // UiMenuStateManager::Process: the main menu's OnEnter). On the viewer's way back its call is timed and profiled as the
 // game's GameStateLoading loads are (Features::BeginOtherLoadProfile: its LoadProf line), and the game ticks inside it
 // counted (0: it blocks the game loop).
-constexpr std::uintptr_t kRvaInitMainMenu = 0x00583400ull;
+const std::uintptr_t kRvaInitMainMenu = GameBuild::Rva(0x00583400ull);
 constexpr std::uint8_t kInitMainMenuSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x55, 0x48, 0x8B, 0xEC, 0x48,
                                              0x83, 0xEC, 0x70, 0x80, 0x79, 0x10, 0x00, 0x48, 0x8B, 0xD9};
 using InitMainMenuFn = void(__fastcall*)(void*);
@@ -4545,7 +4665,7 @@ bool OutfitGridMessage(UINT msg, WPARAM wParam) {
 //   below); the panel's and the grid's movies kept drawn after the list's.
 // - When the list cannot be opened (its object, its movie's collection) the Expeditions screen as before
 //   (OpenComboViewer); without the grid's movies, the list alone (Select plays with the outfit chosen before).
-constexpr std::uintptr_t kRvaListVtable = 0x00DB7ED8ull;
+const std::uintptr_t kRvaListVtable = GameBuild::Rva(0x00DB7ED8ull);
 constexpr std::size_t kListEntries = 36;
 constexpr int kMouseListItem = 1442;   // the list movie's entries' Mouse_Button ID (param: the entry)
 std::uintptr_t g_listStore[kListEntries + 2] = {};   // [0]: the RTTI locator; the vtable from [1]
@@ -4567,10 +4687,10 @@ bool g_listWaitLogged = false;
 bool g_listLeave = false;       // Back on the grid: the list goes back too once it is the screen again
 bool g_pickerTried = false;     // the grid opened over this visit's list once
 // the live information panel (the picture)
-constexpr std::uintptr_t kRvaShowLiveInfoWidget = 0x00590D70ull;
+const std::uintptr_t kRvaShowLiveInfoWidget = GameBuild::Rva(0x00590D70ull);
 constexpr std::uint8_t kShowLiveInfoWidgetSig[] = {0x48, 0x89, 0x6C, 0x24, 0x18, 0x56, 0x48, 0x83, 0xEC, 0x20, 0x80, 0x79, 0x13};
 constexpr std::size_t kGsmInfoShown = 0x13;
-constexpr std::uintptr_t kRvaWidgetGetVariable = 0x0098A680ull;   // UiWidgetScaleform::GetVariable(out, path, "")
+const std::uintptr_t kRvaWidgetGetVariable = GameBuild::Rva(0x0098A680ull);   // UiWidgetScaleform::GetVariable(out, path, "")
 constexpr std::size_t kWidgetMovieOffset = 0x98, kWidgetNameOffset = 0xA8;
 // (v0.9.501) The panel at the game's own size, its picture's frame (Info_mc.image_loader_mc.guide_mc, 512 x 256: the
 // title and the text lie on it) with its top left at kInfoLeft, kInfoTop of the stage. Widget_LiveInfo's own places (its
@@ -4959,9 +5079,9 @@ bool __fastcall ListOnExit(void* state, void* current, void* next) {
 // Campsite_GearSelect.OnEnter fades _root in from 0 at _z 3000 in 0.5 s, a tween its frames run. Each checked every
 // 0.25 s while the grid is over the list and put right (the fades once they had their time, 0.8 s), the movie's flags
 // put back after; what was found logged once, after 1 s.
-constexpr std::uintptr_t kRvaMovieInstanceVtable = 0x00DD4B70ull;   // ScaleformMovieInstance's vftable
-constexpr std::uintptr_t kRvaMovieSetVisible = 0x009F0060ull, kRvaPauseQueueGet = 0x00401F70ull,
-                         kRvaScaleformManagerGet = 0x0014A590ull;
+const std::uintptr_t kRvaMovieInstanceVtable = GameBuild::Rva(0x00DD4B70ull);   // ScaleformMovieInstance's vftable
+const std::uintptr_t kRvaMovieSetVisible = GameBuild::Rva(0x009F0060ull), kRvaPauseQueueGet = GameBuild::Rva(0x00401F70ull),
+                         kRvaScaleformManagerGet = GameBuild::Rva(0x0014A590ull);
 constexpr std::uint8_t kMovieSetVisibleSig[] = {0x38, 0x91, 0xC8, 0x02, 0x00, 0x00, 0x74, 0x03, 0x88,
                                                 0x51, 0x18, 0x88, 0x91, 0xC8, 0x02, 0x00, 0x00, 0xE9};
 constexpr std::uint8_t kPauseQueueGetSig[] = {0x48, 0x8B, 0x05, 0xB1, 0x3B, 0x93, 0x02, 0xC3};
@@ -5847,6 +5967,7 @@ bool OpenViewer() {
 
 // ---- Public -------------------------------------------------------------------------------------------------------
 bool CreateHooks() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     const struct {
         std::uintptr_t rva;
         const std::uint8_t* sig;
@@ -5901,11 +6022,19 @@ bool CreateHooks() {
         g_menuWidgetsReady =
             g_nativeReady &&
             GameBuild::VerifyBytes(kRvaMainMenuUsernameStore, kMainMenuUsernameStoreSig, sizeof(kMainMenuUsernameStoreSig)) &&
+            GameBuild::VerifyBytes(kRvaWidgetIsVisible, kIsVisibleSig, sizeof(kIsVisibleSig));
+        // (v1.1.0) the news ticker apart: GOG's build has no infocast (its main menu OnEnter shows none), and its
+        // username was shown because the two were checked together
+        g_menuNewsReady =
+            g_menuWidgetsReady && kRvaMainMenuInfocastRead && kRvaMainMenuInfocastShow &&
             GameBuild::VerifyBytes(kRvaMainMenuNetManager, kMainMenuNetManagerSig, sizeof(kMainMenuNetManagerSig)) &&
             GameBuild::VerifyBytes(kRvaMainMenuInfocastRead, kMainMenuInfocastReadSig, sizeof(kMainMenuInfocastReadSig)) &&
-            GameBuild::VerifyBytes(kRvaMainMenuInfocastShow, kMainMenuInfocastShowSig, sizeof(kMainMenuInfocastShowSig)) &&
-            GameBuild::VerifyBytes(kRvaWidgetIsVisible, kIsVisibleSig, sizeof(kIsVisibleSig));
-        if (!g_menuWidgetsReady) Log::Write("CutsceneViewer: the main menu's widget code does not match; its username and news stay");
+            GameBuild::VerifyBytes(kRvaMainMenuInfocastShow, kMainMenuInfocastShowSig, sizeof(kMainMenuInfocastShowSig));
+        if (!g_menuWidgetsReady)
+            Log::Write("CutsceneViewer: the main menu's widget code does not match; its username and news stay");
+        else if (!g_menuNewsReady)
+            Log::Detail(kRvaMainMenuInfocastRead ? "CutsceneViewer: the main menu's news code does not match; the username alone is hidden"
+                                                 : "CutsceneViewer: this build's main menu has no news ticker; the username alone is hidden");
     }
     const std::uintptr_t base = GameBuild::Base();
     g_invokeStateMovie = reinterpret_cast<InvokeStateMovieFn>(base + kRvaInvokeStateMovie);   // (CustomOutfits' hook passes on)
@@ -5938,6 +6067,13 @@ bool CreateHooks() {
                 MH_CreateHook(reinterpret_cast<void*>(base + kRvaCalibrationOnEnter), reinterpret_cast<void*>(&HookCalibrationOnEnter),
                               reinterpret_cast<void**>(&g_origCalibrationOnEnter)) != MH_OK)
                 Log::Write("CutsceneViewer: UiMenuStateCalibration::OnEnter does not match; the main menu does not wait for its scene");
+            // (v1.1.0) the profile load's own request for the main menu (GOG's build)
+            static constexpr std::uint8_t kSetStateSig[] = {0x48, 0x83, 0xEC, 0x48, 0x4C, 0x8D, 0x4C, 0x24};
+            if (!GameBuild::VerifyBytes(kRvaSetState, kSetStateSig, sizeof(kSetStateSig)) ||
+                MH_CreateHook(reinterpret_cast<void*>(base + kRvaSetState), reinterpret_cast<void*>(&HookSetState),
+                              reinterpret_cast<void**>(&g_origSetState)) != MH_OK)
+                Log::Write("CutsceneViewer: UiMenuStateManager::SetState does not match; the main menu does not wait for its scene "
+                           "after the profile load");
         } else {
             Log::Write("CutsceneViewer: UiMenuStateNode / evMenuStateChanged code does not match; the main menu's scene may stay black after a fast start");
         }
@@ -6351,7 +6487,7 @@ void __fastcall HookInitMainMenu(void* menuing) {
 // manager that is shown is hidden (each logged, the first few times).
 // UiWidgetManagerBase keeps its widgets in a hash map by ID (TR2 GetWidget 0x14008C830; retail 0x7A560, the same code):
 // +0x08 the buckets, +0x18 the count, +0x20 the bucket count; a node {+0 the next, +8 the ID, +0x10 the widget}.
-constexpr std::uintptr_t kRvaContextbarWidgetVtable = 0x00DCAB00ull;   // UiWidgetContextbar's vftable (features.cpp's)
+const std::uintptr_t kRvaContextbarWidgetVtable = GameBuild::Rva(0x00DCAB00ull);   // UiWidgetContextbar's vftable (features.cpp's)
 constexpr std::size_t kWmBuckets = 0x08, kWmCount = 0x18, kWmBucketCount = 0x20, kWmNodeId = 0x08, kWmNodeWidget = 0x10;
 int g_barsHidden = 0;
 // The shown button bars of the widget manager (at most `max`), with their IDs.

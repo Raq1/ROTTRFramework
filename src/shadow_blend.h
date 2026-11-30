@@ -85,6 +85,10 @@ const D3D12_SHADER_BYTECODE* SunPassBytecode(int variant, std::uint32_t key);
 const char* SunPassName(int variant);
 void SetRtSunShadows(bool on);
 bool RtSunShadows();
+// (v1.1.11) the sun's shadow cascades blended into each other (0.9.516) or not (each pixel its own cascade, as the
+// game): live (the sun pass's key bit 1; with no blend and no ray-traced sun shadows, the game's own shader)
+void SetCascadeBlend(bool on);
+bool CascadeBlend();
 // A pipeline with a patched shader the device refused (the original's used instead): logged.
 void Refused(const D3D12_SHADER_BYTECODE& replacement, long hr);
 }  // namespace ShadowBlend

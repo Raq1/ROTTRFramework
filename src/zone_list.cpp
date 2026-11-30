@@ -7,21 +7,21 @@
 #include <cstdint>
 
 namespace {
-constexpr std::uintptr_t kRvaObjectZoneManagerPtr = 0x01A50B20ull;
+const std::uintptr_t kRvaObjectZoneManagerPtr = GameBuild::Rva(0x01A50B20ull);
 constexpr std::uint32_t kOffsetMaxId = 0x140u;
 constexpr std::uint32_t kOffsetNames = 0x148u;
 constexpr std::uint32_t kSaneMaxId = 1u << 20;
 
 // ObjectZoneManager::GetZoneName: test ecx,ecx / ... / mov rcx,[rip+singleton] / ... / mov rax,[rcx+0x148] / mov rax,[rax+rdx*8]
-constexpr std::uintptr_t kRvaGetZoneName = 0x002378B0ull;
+const std::uintptr_t kRvaGetZoneName = GameBuild::Rva(0x002378B0ull);
 constexpr std::uint8_t kGetZoneNameSig[] = {
     0x85,0xC9,0x75,0x03,0x33,0xC0,0xC3,0x8D,0x41,0xFF,0x48,0x8B,0x0D,0x5F,0x92,0x81,0x01,
     0x48,0x63,0xD0,0x48,0x8B,0x81,0x48,0x01,0x00,0x00,0x48,0x8B,0x04,0xD0,0xC3
 };
 // zonelist.ids loader: mov [r13+0x140], esi (highest ID) and mov [r13+0x148], rax (name array)
-constexpr std::uintptr_t kRvaLoaderStoreMaxId = 0x0024671Eull;
+const std::uintptr_t kRvaLoaderStoreMaxId = GameBuild::Rva(0x0024671Eull);
 constexpr std::uint8_t kLoaderStoreMaxIdSig[] = {0x41,0x89,0xB5,0x40,0x01,0x00,0x00};
-constexpr std::uintptr_t kRvaLoaderStoreNames = 0x00246783ull;
+const std::uintptr_t kRvaLoaderStoreNames = GameBuild::Rva(0x00246783ull);
 constexpr std::uint8_t kLoaderStoreNamesSig[] = {0x49,0x89,0x85,0x48,0x01,0x00,0x00};
 
 enum : int { kUnchecked = 0, kLayoutOk = 1, kLayoutBad = 2 };
@@ -94,6 +94,7 @@ std::uint32_t MaxId() {
 }
 
 void Refresh() {
+    if (!GameBuild::IsSupportedRetail()) return;   // (v1.1.0) an address of this file not found in this build
     if (!LayoutOk()) return;
     const char* const* names = nullptr;
     std::uint32_t maxId = 0;

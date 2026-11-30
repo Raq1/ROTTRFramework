@@ -140,4 +140,8 @@ struct Fidget {
 };
 bool AddFidgets(std::uint32_t instanceId, std::uint64_t componentId, const Fidget* fidgets, int count, float minGap,
                 float maxGap, float fade, std::string& info);
+
+// (v1.1.1) The heading (radians, about the vertical) of the instance as drawn: its TransformComponent's root matrix
+// (the one before its bones'), its x axis. False when it has none or it cannot be read. Game thread.
+bool DrawnHeading(void* instance, float& heading);
 }  // namespace InstanceAnim

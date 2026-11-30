@@ -1,5 +1,5 @@
 // (v0.9.541) Why the HUD stops answering after some loads: logging only (see hud_watch.h). Retail RVAs of the Steam
-// ROTTR.exe (GameBuild::kSupportedTimestamp), found from TR2_x64_final's functions of the same names, each checked
+// ROTTR.exe (GameBuild::kSteamTimestamp), found from TR2_x64_final's functions of the same names, each checked
 // against its first bytes.
 //
 // The weapon keys are not read from the player's controller (as TAB and Escape are, _ProcessPauseModeChanges) but sent
@@ -73,10 +73,10 @@
 
 namespace HudWatch {
 namespace {
-constexpr std::uintptr_t kRvaWidgetManagerGet = 0x008B35E0ull, kRvaWidgetIsVisible = 0x0007B820ull,
-                         kRvaStateManager = 0x02E1E758ull, kRvaWorldPauseByte = 0x02D57965ull,
-                         kRvaWeaponSelectPressed = 0x0099C770ull, kRvaWeaponSelectBlocked = 0x0082AFD0ull,
-                         kRvaWeaponSelectAccess = 0x009A3F90ull, kRvaWidgetProcessInput = 0x0007DBF0ull;
+const std::uintptr_t kRvaWidgetManagerGet = GameBuild::Rva(0x008B35E0ull), kRvaWidgetIsVisible = GameBuild::Rva(0x0007B820ull),
+                         kRvaStateManager = GameBuild::Rva(0x02E1E758ull), kRvaWorldPauseByte = GameBuild::Rva(0x02D57965ull),
+                         kRvaWeaponSelectPressed = GameBuild::Rva(0x0099C770ull), kRvaWeaponSelectBlocked = GameBuild::Rva(0x0082AFD0ull),
+                         kRvaWeaponSelectAccess = GameBuild::Rva(0x009A3F90ull), kRvaWidgetProcessInput = GameBuild::Rva(0x0007DBF0ull);
 // mov rax, [rip + the manager]; ret
 constexpr std::uint8_t kWidgetManagerGetSig[] = {0x48, 0x8B, 0x05, 0xE9, 0x2F, 0x84, 0x00, 0xC3};
 constexpr std::uint8_t kWidgetIsVisibleSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x83, 0x79, 0x24, 0x00, 0x48, 0x8B, 0xD9};
@@ -103,9 +103,9 @@ constexpr std::size_t kWsPlayer = 0x170, kWsFlags = 0x1C8, kPlayerInstance = 0x3
                       kPlayerSlotB = 0x36A8;
 constexpr int kMaxWidgets = 512;
 // (v0.9.587) the system messages and the other input gates
-constexpr std::uintptr_t kRvaNotifyGet = 0x00401F60ull, kRvaWidgetIsInputAllowed = 0x0007B500ull,
-                         kRvaExclusiveWidget = 0x00FB3AF4ull, kRvaNotifyForceClear = 0x00401560ull,
-                         kRvaTimerGetTimeMs = 0x003C8DA0ull, kRvaNotifyProcess = 0x008BCE10ull;
+const std::uintptr_t kRvaNotifyGet = GameBuild::Rva(0x00401F60ull), kRvaWidgetIsInputAllowed = GameBuild::Rva(0x0007B500ull),
+                         kRvaExclusiveWidget = GameBuild::Rva(0x00FB3AF4ull), kRvaNotifyForceClear = GameBuild::Rva(0x00401560ull),
+                         kRvaTimerGetTimeMs = GameBuild::Rva(0x003C8DA0ull), kRvaNotifyProcess = GameBuild::Rva(0x008BCE10ull);
 // mov rax, [rip + the manager (0x2D30AA8)]; ret
 constexpr std::uint8_t kNotifyGetSig[] = {0x48, 0x8B, 0x05, 0x41, 0xEB, 0x92, 0x02, 0xC3};
 // push rbx; sub rsp, 20h; mov rbx, rcx; call Get; cmp qword [rax+28h], 0; jne; mov edx, [the exclusive id]; cmp edx, -1;
@@ -127,7 +127,7 @@ constexpr std::size_t kMsgType = 0x04, kMsgId = 0x08, kMsgFlags = 0x0C, kMsgTime
                       kMsgText = 0x22, kMsgWideText = 0x422, kMsgWidgetType = 0x1834;
 constexpr std::size_t kWNoHeldBefore = 0x40, kWNoInputBefore = 0x48, kWId = 0x18, kSavingIconTimer = 0x170;
 // (v0.9.588) the menu state manager's change
-constexpr std::uintptr_t kRvaMenuProcess = 0x008BD3F0ull, kRvaMenuChangeState = 0x008AEED0ull;
+const std::uintptr_t kRvaMenuProcess = GameBuild::Rva(0x008BD3F0ull), kRvaMenuChangeState = GameBuild::Rva(0x008AEED0ull);
 // mov [rsp+18h], rbx; push rbp; sub rsp, 40h; inc dword [rcx+0AA4h]; mov rbx, rcx
 constexpr std::uint8_t kMenuProcessSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x48, 0x83, 0xEC, 0x40,
                                             0xFF, 0x81, 0xA4, 0x0A, 0x00, 0x00, 0x48, 0x8B, 0xD9};
@@ -255,7 +255,7 @@ struct Notify {
 
 bool ReadNotify(Notify& n) noexcept {
     __try {
-        auto* m = *reinterpret_cast<std::uint8_t* const*>(Fn(0x02D30AA8ull));
+        auto* m = *reinterpret_cast<std::uint8_t* const*>(Fn(GameBuild::Rva(0x02D30AA8ull)));
         n.exclusive = *reinterpret_cast<const std::int32_t*>(Fn(kRvaExclusiveWidget));
         if (!m) return false;
         n.uiOn = m[kNmUiOn];
@@ -457,7 +457,7 @@ bool ForceClearGuarded(void* manager, bool& cleared) noexcept {
 
 void* NotifyManager() noexcept {
     __try {
-        return *reinterpret_cast<void* const*>(Fn(0x02D30AA8ull));
+        return *reinterpret_cast<void* const*>(Fn(GameBuild::Rva(0x02D30AA8ull)));
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return nullptr;
     }
@@ -623,9 +623,9 @@ void RecoverMenu(ULONGLONG now) {
 // the content's left edge goes 24 stage units from the stage's (where 0.9.589's last step put it, the place the user
 // kept), its bottom where the game has it, at "Weapon select size" ([Gameplay] WeaponSelectSize, 30..100% of the
 // game's, default 65: twice the 33% seen).
-constexpr std::uintptr_t kRvaWeaponSelectProcess = 0x009ABFA0ull, kRvaWidgetGetVariable = 0x0098A680ull,
-                         kRvaGfxGetMember = 0x00AF4A70ull, kRvaGfxSetMember = 0x00AF6A10ull,
-                         kRvaGfxInvoke = 0x00AF4F00ull, kRvaGfxObjectRelease = 0x00AF5700ull;
+const std::uintptr_t kRvaWeaponSelectProcess = GameBuild::Rva(0x009ABFA0ull), kRvaWidgetGetVariable = GameBuild::Rva(0x0098A680ull),
+                         kRvaGfxGetMember = GameBuild::Rva(0x00AF4A70ull), kRvaGfxSetMember = GameBuild::Rva(0x00AF6A10ull),
+                         kRvaGfxInvoke = GameBuild::Rva(0x00AF4F00ull), kRvaGfxObjectRelease = GameBuild::Rva(0x00AF5700ull);
 // push rbx; sub rsp, 160h; movaps [rsp+150h], xmm6; mov rbx, rcx; movaps xmm6, xmm1; call (UiWidgetScaleform::Process)
 constexpr std::uint8_t kWeaponSelectProcessSig[] = {0x40, 0x53, 0x48, 0x81, 0xEC, 0x60, 0x01, 0x00, 0x00, 0x0F, 0x29, 0xB4,
                                                     0x24, 0x50, 0x01, 0x00, 0x00, 0x48, 0x8B, 0xD9, 0x0F, 0x28, 0xF1, 0xE8};
@@ -875,9 +875,9 @@ bool GameInFront() {
 // Put right: DestroyWidget(id&) (retail 0x78860, both managers' vtables) given the root's id is refused (the caller's id
 // set to -1 as when it is destroyed, true returned) and logged with the caller's stack; and should the root be gone
 // anyway, Process runs ProcessRecursive on each layer itself (the root's own work), logged once.
-constexpr std::uintptr_t kRvaDestroyWidget = 0x00078860ull, kRvaManagerProcess = 0x0007D800ull,
-                         kRvaProcessRecursive = 0x0007DFC0ull, kRvaGetWidgetById = 0x0007A560ull,
-                         kRvaWidgetFrameScale = 0x02D579B0ull, kRvaWidgetTimeUnit = 0x00D10C00ull;
+const std::uintptr_t kRvaDestroyWidget = GameBuild::Rva(0x00078860ull), kRvaManagerProcess = GameBuild::Rva(0x0007D800ull),
+                         kRvaProcessRecursive = GameBuild::Rva(0x0007DFC0ull), kRvaGetWidgetById = GameBuild::Rva(0x0007A560ull),
+                         kRvaWidgetFrameScale = GameBuild::Rva(0x02D579B0ull), kRvaWidgetTimeUnit = GameBuild::Rva(0x00D10C00ull);
 constexpr std::uint8_t kDestroyWidgetSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x48,
                                               0x83, 0x79, 0x18, 0x00, 0x48, 0x8D, 0x59, 0x08, 0x4C, 0x63, 0x02};
 // push rbx; sub rsp, 20h; cmp qword [rcx+18h], 0; mov rbx, rcx; movss xmm1, [frame scale]; mulss xmm1, [1 / 30];

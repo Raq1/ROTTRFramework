@@ -13,13 +13,13 @@ namespace LanguageOptions {
 namespace {
 // UiMenuStateNixxesOptionsScreenAudio::OnListInitialized: ...; call [rdx+80h] (the game state); cmp eax, 2;
 // lea rcx, [rbp+1D0h]; sete bl; mov [rbp+288h], bl
-constexpr std::uintptr_t kRvaOnListInitialized = 0x00922050ull;
+const std::uintptr_t kRvaOnListInitialized = GameBuild::Rva(0x00922050ull);
 constexpr std::uint8_t kOnListInitializedSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55,
                                                   0x41, 0x56, 0x41, 0x57};
-constexpr std::uintptr_t kRvaInGameCheck = 0x00922085ull;
+const std::uintptr_t kRvaInGameCheck = GameBuild::Rva(0x00922085ull);
 constexpr std::uint8_t kInGameCheckSig[] = {0xFF, 0x92, 0x80, 0x00, 0x00, 0x00, 0x83, 0xF8, 0x02, 0x48, 0x8D, 0x8D,
                                             0xD0, 0x01, 0x00, 0x00, 0x0F, 0x94, 0xC3, 0x88, 0x9D, 0x88, 0x02, 0x00, 0x00};
-constexpr std::uintptr_t kRvaSete = 0x00922095ull;
+const std::uintptr_t kRvaSete = GameBuild::Rva(0x00922095ull);
 constexpr std::uint8_t kSete[] = {0x0F, 0x94, 0xC3};          // sete bl
 constexpr std::uint8_t kMovBl1[] = {0xB3, 0x01, 0x90};        // mov bl, 1; nop (v0.9.474: was xor bl, bl)
 

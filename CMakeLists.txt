@@ -142,6 +142,7 @@ add_library(rottr_framework SHARED
   src/dx12_root_fix.cpp
   src/dlaa.cpp
   src/render_tweaks.cpp
+  src/resolution_scale.cpp
   src/larafm.cpp
   src/zip_reader.cpp
   src/puff.c
@@ -150,6 +151,8 @@ add_library(rottr_framework SHARED
   src/shadow_blend.cpp
   src/blendshape_patch.cpp
   src/hair_layout.cpp
+  src/hair_ground.cpp
+  src/cloth_level.cpp
   src/dxbc_eight_weight_rewriter.cpp
   src/settings.cpp
   src/script_engine.cpp
@@ -164,6 +167,7 @@ add_library(rottr_framework SHARED
   src/enemy_ai.cpp
   src/brawl.cpp
   src/glow_color.cpp
+  src/hotkeys.cpp
   src/language_options.cpp
   src/suite_link.cpp
   src/cursor_release.cpp

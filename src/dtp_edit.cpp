@@ -22,11 +22,11 @@
 // 0x343100) = table[id] + 0x10 when m_refCount != 0; GetPointer (retail 0x3435F0) = the same while not streaming.
 namespace DtpEdit {
 namespace {
-constexpr std::uintptr_t kRvaGetBasePointer = 0x00343100ull;
-constexpr std::uintptr_t kRvaTableDisp = kRvaGetBasePointer + 13;  // lea rcx, [rip + disp32]: the disp32
-constexpr std::uintptr_t kRvaAfterLea = kRvaGetBasePointer + 17;
+const std::uintptr_t kRvaGetBasePointer = GameBuild::Rva(0x00343100ull);
+const std::uintptr_t kRvaTableDisp = kRvaGetBasePointer + 13;  // lea rcx, [rip + disp32]: the disp32
+const std::uintptr_t kRvaAfterLea = kRvaGetBasePointer + 17;
 // DTPDataSection::GetSize(this unused, id): the resolve heap's size of the DTP's block - 0x10 (0: not loaded)
-constexpr std::uintptr_t kRvaGetSize = 0x00343C10ull;
+const std::uintptr_t kRvaGetSize = GameBuild::Rva(0x00343C10ull);
 constexpr std::uint32_t kMaxDtpId = 0x113000;
 constexpr std::size_t kHeaderSize = 0x10;
 constexpr std::size_t kFlagsOffset = 0x6;

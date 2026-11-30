@@ -1,5 +1,5 @@
 // The silencer off and on again with the weapon's key (see silencer.h). Addresses: the retail Steam ROTTR.exe
-// (GameBuild::kSupportedTimestamp), found from TR2_x64_final's functions of the same names; each is checked against
+// (GameBuild::kSteamTimestamp), found from TR2_x64_final's functions of the same names; each is checked against
 // its first bytes and the layout the code reads against the instructions that read it.
 #include "silencer.h"
 
@@ -21,29 +21,29 @@ namespace {
 // ---- the loadouts --------------------------------------------------------------------------------------------------
 // InventoryComponent::CycleWeaponMode() -> bool (TR2 0x5FE010; one caller: UiWidgetWeaponSelect::WeaponAndAmmoSelect,
 // the weapon's key pressed again). It finds the chosen weapon's WeaponComponent and tail-jumps into:
-constexpr std::uintptr_t kRvaCycleWeaponMode = 0x005C7CD0;
+const std::uintptr_t kRvaCycleWeaponMode = GameBuild::Rva(0x005C7CD0);
 // WeaponComponent::CycleWeaponLoadoutCursorNext(LoadoutType, bool) -> bool (TR2 0x5FDEF0): GetNextLoadoutCursor, then
 // SetLoadoutCursor with it and the loadout's linked loadout (+0x78) of another type when usable. Its other callers
 // (Item::NotifyOwnerCapabilitiesChanged, WeaponComponent::ResetLoadouts) set the cursor to -1 first.
-constexpr std::uintptr_t kRvaCycleLoadoutNext = 0x005C7BB0;
+const std::uintptr_t kRvaCycleLoadoutNext = GameBuild::Rva(0x005C7BB0);
 // WeaponComponent::GetNextLoadoutCursor(LoadoutType, bool) -> int (TR2 0x61AAA0): the first loadout after the cursor
 // (wrapping, the cursor's own last) of the type that CanOwnerUseLoadout(index, true, bool) accepts; -1: none.
-constexpr std::uintptr_t kRvaGetNextLoadoutCursor = 0x005E45A0;
+const std::uintptr_t kRvaGetNextLoadoutCursor = GameBuild::Rva(0x005E45A0);
 // WeaponComponent::SetLoadoutCursor(LoadoutType, short) (TR2 0x66F7F0): changed, it reloads that type's clip
 // (ReloadLoadoutCursor) unless that type is the loadout in use.
-constexpr std::uintptr_t kRvaSetLoadoutCursor = 0x00638D20;
+const std::uintptr_t kRvaSetLoadoutCursor = GameBuild::Rva(0x00638D20);
 // WeaponComponent::CanOwnerUseLoadout(index, checkPlayerSelection, bool) -> bool (TR2 0x5F0C10): enableLoadout,
 // m_allowPlayerSelection (+0x28), then OwnerMeetsLoadoutTraitRequirements.
-constexpr std::uintptr_t kRvaCanOwnerUseLoadout = 0x005BABA0;
+const std::uintptr_t kRvaCanOwnerUseLoadout = GameBuild::Rva(0x005BABA0);
 // WeaponComponent::OwnerMeetsLoadoutTraitRequirements(index) -> bool (TR2 0x643D10; its callers: CanOwnerUseLoadout,
 // InventoryComponent::GetFirstAvailableLoadout / CheckWeaponComponentForCompatibleWeaponForProjectile,
 // FindUsableLoadoutMatchingSubCategory, Item::NotifyOwnerCapabilitiesChanged, ValidateInitialLoadout).
-constexpr std::uintptr_t kRvaOwnerMeetsTraits = 0x0060D7D0;
+const std::uintptr_t kRvaOwnerMeetsTraits = GameBuild::Rva(0x0060D7D0);
 // Trait_HasTraitcheckPersistentAndTransient(const Instance*, u16) -> bool (TR2 0x6794F0; false for 0xFFFF)
-constexpr std::uintptr_t kRvaHasTrait = 0x00642A60;
+const std::uintptr_t kRvaHasTrait = GameBuild::Rva(0x00642A60);
 // GetLocalPlayerInstance(u8) -> Instance*
-constexpr std::uintptr_t kRvaGetLocalPlayer = 0x00403BF0;
-constexpr std::uintptr_t kRvaInstancePool = 0x024EEAD0;   // 0x120 each, the handle at +0x118
+const std::uintptr_t kRvaGetLocalPlayer = GameBuild::Rva(0x00403BF0);
+const std::uintptr_t kRvaInstancePool = GameBuild::Rva(0x024EEAD0);   // 0x120 each, the handle at +0x118
 
 constexpr std::size_t kWcInstance = 0x08, kWcAttributes = 0x2B8, kWcOwner = 0x330, kWcCursors = 0x584, kCursorStride = 8;
 constexpr std::size_t kAttrLoadouts = 0x2F8, kAttrLoadoutCount = 0x300;
@@ -73,10 +73,10 @@ constexpr std::uint32_t kMaxLoadouts = 128, kMaxTraitList = 64;
 //   input 5 shows them, 6 hides them, 0 sets the whole mask (+0x28: shown); the mask: Instance::GetDrawableComponent
 //   (components +0xD8 [8], count +0xD0 above 8; 0x3DE610), its drawable +0xA0, that one's settings +0xA8, +0x10
 //   m_noDrawGroups (bit g - 1: draw group g hidden). Its DTP +0x38 (+0: the caption, inline).
-constexpr std::uintptr_t kRvaOutputData = 0x00720CC0, kRvaHasTraitNodeProcessMsg = 0x0075A430,
-                         kRvaInputsNodeVtable = 0x00D712A0, kRvaObjectInputsNodeVtable = 0x00D6B1B0,
-                         kRvaInputsNodeProcessMsg = 0x0074C260, kRvaHasTraitNodeVtable = 0x00D75218,
-                         kRvaDrawGroupsNodeVtable = 0x00D75E50, kRvaDrawGroupsNodeProcessMsg = 0x0075E220;
+const std::uintptr_t kRvaOutputData = GameBuild::Rva(0x00720CC0), kRvaHasTraitNodeProcessMsg = GameBuild::Rva(0x0075A430),
+                         kRvaInputsNodeVtable = GameBuild::Rva(0x00D712A0), kRvaObjectInputsNodeVtable = GameBuild::Rva(0x00D6B1B0),
+                         kRvaInputsNodeProcessMsg = GameBuild::Rva(0x0074C260), kRvaHasTraitNodeVtable = GameBuild::Rva(0x00D75218),
+                         kRvaDrawGroupsNodeVtable = GameBuild::Rva(0x00D75E50), kRvaDrawGroupsNodeProcessMsg = GameBuild::Rva(0x0075E220);
 constexpr std::size_t kInstanceGraph = 0x58, kInstanceComponentCount = 0xD0, kInstanceComponents = 0xD8, kDrawableIndex = 8,
                       kDrawableDefault = 0xA0, kDrawableSettings = 0xA8, kSettingsNoDraw = 0x10;
 constexpr std::size_t kGraphNodes = 0x78, kGraphNodeCount = 0x98, kNodeGraph = 0x08,
@@ -90,7 +90,7 @@ constexpr int kMaxGraphNodes = 4096;
 // (Instance +0x88). AG_GetInstance (0x71C1B0) gives it for the "self" key; Instance_DrawGroups and Instance_HasTrait
 // resolve their instance that way. Every graph: ActionGraphManager::singleton (the pointer at 0x2D9AA50) +0 m_AGList,
 // each ActionGraphInstance +8 m_next (ActionGraphManager::Process 0x721840 walks it so); +0xC0 m_graphID (the log).
-constexpr std::uintptr_t kRvaGraphManager = 0x02D9AA50, kRvaGetDefaultInstance = 0x003A3700;
+const std::uintptr_t kRvaGraphManager = GameBuild::Rva(0x02D9AA50), kRvaGetDefaultInstance = GameBuild::Rva(0x003A3700);
 constexpr std::size_t kManagerGraphList = 0x00, kGraphNext = 0x08, kGraphId = 0xC0;
 constexpr int kMaxGraphsScanned = 100000, kMaxWeaponGraphs = 16;   // (v0.9.574: 16, the offhand's graphs too)
 
@@ -105,7 +105,7 @@ constexpr int kMaxGraphsScanned = 100000, kMaxWeaponGraphs = 16;   // (v0.9.574:
 // weapon's alt type +0x56C, enabled +0, its alt type +4, 0x48 each, at the loadout's +0x30 / count +0x38, its ammo +0x10;
 // the attributes the loadout's own +0xB0 when +0xAC is set, else the weapon's, their first dword). The clip stays as it
 // is (both twins are the same LoadoutType: one clip, WeaponComponent +0x588 + type * 8).
-constexpr std::uintptr_t kRvaSendEventByName = 0x007F94D0, kRvaReloadEventCall = 0x009D7355, kRvaReloadEventName = 0x00DD2688;
+const std::uintptr_t kRvaSendEventByName = GameBuild::Rva(0x007F94D0), kRvaReloadEventCall = GameBuild::Rva(0x009D7355), kRvaReloadEventName = GameBuild::Rva(0x00DD2688);
 constexpr std::size_t kWcAltType = 0x56C, kLoOverridesAttributes = 0xAC, kLoAttributes = 0xB0, kProjectileSize = 0x48,
                       kProjectileEnable = 0x00, kProjectileAltType = 0x04, kProjectileAmmo = 0x10;
 
@@ -124,7 +124,7 @@ constexpr std::size_t kWcAltType = 0x56C, kLoOverridesAttributes = 0xAC, kLoAttr
 // taser keep their looks), with draw groups of its own, named "wup - ..." (globalachievements.drm, read with the Suite's
 // GameData::ReadTraits: 92 of 969 traits, the bows' 20, the shotguns' 22, the rifles' 27, the pistols' 19, the axe's 4;
 // "wup bow explosive arrow" is the one weapon upgrade with draw groups left out by its name).
-constexpr std::uintptr_t kRvaPlayerTraitsGetTrait = 0x0044D5A0, kRvaPlayerTraits = 0x02D574A0;
+const std::uintptr_t kRvaPlayerTraitsGetTrait = GameBuild::Rva(0x0044D5A0), kRvaPlayerTraits = GameBuild::Rva(0x02D574A0);
 constexpr std::size_t kTraitsCount = 0x20, kTraitsList = 0x28, kTraitSize = 0x1C0, kTraitCategory = 0x04, kTraitType = 0x08,
                       kTraitHidden = 0x28, kTraitAttachment = 0x2B, kTraitShow = 0x150, kTraitHide = 0x154, kTraitShowHigh = 0x158,
                       kTraitHideHigh = 0x15C, kTraitGatedCount = 0x180, kTraitDebugName = 0x188;
@@ -154,37 +154,37 @@ const Check kChecks[] = {
      "Trait_HasTraitcheckPersistentAndTransient"},
     {kRvaGetLocalPlayer, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0xB6, 0xD9}, 9, "GetLocalPlayerInstance"},
     // the layout read here, in GetNextLoadoutCursor and OwnerMeetsLoadoutTraitRequirements
-    {0x5E45BE, {0x48, 0x8B, 0x81, 0xB8, 0x02, 0x00, 0x00}, 7, "WeaponComponent +0x2B8 attributes"},
-    {0x5E45D1, {0x8B, 0xA8, 0x00, 0x03, 0x00, 0x00}, 6, "attributes +0x300 loadout count"},
-    {0x5E45D7, {0x42, 0x0F, 0xBF, 0xBC, 0xF9, 0x84, 0x05, 0x00, 0x00}, 9, "WeaponComponent +0x584 loadout cursors"},
-    {0x5E461E, {0x48, 0x69, 0xC8, 0x58, 0x03, 0x00, 0x00}, 7, "LoadoutListItem 0x358 bytes"},
-    {0x5E4625, {0x48, 0x03, 0x8A, 0xF8, 0x02, 0x00, 0x00}, 7, "attributes +0x2F8 loadouts"},
-    {0x5E462E, {0x44, 0x39, 0x79, 0x74}, 4, "LoadoutListItem +0x74 type"},
-    {0x60D875, {0x39, 0x5F, 0x10}, 3, "LoadoutListItem +0x10 required traits' count"},
-    {0x60D880, {0x48, 0x8B, 0x47, 0x08}, 4, "LoadoutListItem +0x08 required traits"},
-    {0x60D8A3, {0x39, 0x5F, 0x20}, 3, "LoadoutListItem +0x20 gating traits' count"},
-    {0x60D8B0, {0x48, 0x8B, 0x47, 0x18}, 4, "LoadoutListItem +0x18 gating traits"},
-    {0x5B1BBA, {0x80, 0x78, 0x58, 0x00}, 4, "LoadoutListItem +0x58 m_bSilenced"},
+    {GameBuild::Rva(0x005E45BE), {0x48, 0x8B, 0x81, 0xB8, 0x02, 0x00, 0x00}, 7, "WeaponComponent +0x2B8 attributes"},
+    {GameBuild::Rva(0x005E45D1), {0x8B, 0xA8, 0x00, 0x03, 0x00, 0x00}, 6, "attributes +0x300 loadout count"},
+    {GameBuild::Rva(0x005E45D7), {0x42, 0x0F, 0xBF, 0xBC, 0xF9, 0x84, 0x05, 0x00, 0x00}, 9, "WeaponComponent +0x584 loadout cursors"},
+    {GameBuild::Rva(0x005E461E), {0x48, 0x69, 0xC8, 0x58, 0x03, 0x00, 0x00}, 7, "LoadoutListItem 0x358 bytes"},
+    {GameBuild::Rva(0x005E4625), {0x48, 0x03, 0x8A, 0xF8, 0x02, 0x00, 0x00}, 7, "attributes +0x2F8 loadouts"},
+    {GameBuild::Rva(0x005E462E), {0x44, 0x39, 0x79, 0x74}, 4, "LoadoutListItem +0x74 type"},
+    {GameBuild::Rva(0x0060D875), {0x39, 0x5F, 0x10}, 3, "LoadoutListItem +0x10 required traits' count"},
+    {GameBuild::Rva(0x0060D880), {0x48, 0x8B, 0x47, 0x08}, 4, "LoadoutListItem +0x08 required traits"},
+    {GameBuild::Rva(0x0060D8A3), {0x39, 0x5F, 0x20}, 3, "LoadoutListItem +0x20 gating traits' count"},
+    {GameBuild::Rva(0x0060D8B0), {0x48, 0x8B, 0x47, 0x18}, 4, "LoadoutListItem +0x18 gating traits"},
+    {GameBuild::Rva(0x005B1BBA), {0x80, 0x78, 0x58, 0x00}, 4, "LoadoutListItem +0x58 m_bSilenced"},
     // the action graphs
     {kRvaOutputData, {0x4C, 0x8B, 0xDC, 0x41, 0x54, 0x41, 0x55, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x50, 0x0F, 0xB6, 0x41, 0x1B}, 17,
      "ActionGraphNode::OutputData (+0x1B outputs)"},
-    {0x720D10, {0x49, 0x8B, 0x7F, 0x08, 0x0F, 0xB7, 0x0E, 0x48, 0x8B, 0x5F, 0x78}, 11, "ActionGraphNode +0x08 graph, graph +0x78 nodes"},
+    {GameBuild::Rva(0x00720D10), {0x49, 0x8B, 0x7F, 0x08, 0x0F, 0xB7, 0x0E, 0x48, 0x8B, 0x5F, 0x78}, 11, "ActionGraphNode +0x08 graph, graph +0x78 nodes"},
     {kRvaHasTraitNodeProcessMsg, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x85, 0xD2, 0x75, 0x0A}, 13, "AGHasTraitNode::ProcessMsg"},
-    {0x75A481, {0x0F, 0xB7, 0x53, 0x40}, 4, "AGHasTraitNode +0x40 trait"},
-    {0x71BC8F, {0x8B, 0x99, 0x98, 0x00, 0x00, 0x00}, 6, "ActionGraphInstance +0x98 node count"},
-    {0x71F76A, {0x4A, 0x8B, 0x54, 0x23, 0x58}, 5, "Instance +0x58 action graph"},
-    {0x74C290, {0x48, 0x8B, 0x46, 0x28, 0x48, 0x8B, 0x10, 0x0F, 0xB6, 0x44, 0x17, 0x08}, 12, "the graph inputs node's sockets (+0x28, +0; type +8)"},
-    {0x75E255, {0x8B, 0x4B, 0x2C, 0x48, 0x89, 0x74, 0x24, 0x30, 0x8B, 0x73, 0x30}, 11, "AGInstanceDrawGroups +0x2C / +0x30 groups"},
-    {0x75E26F, {0x48, 0x8B, 0xB8, 0xA0, 0x00, 0x00, 0x00}, 7, "DrawableComponent +0xA0 drawable"},
-    {0x75E2D9, {0x48, 0x8B, 0x87, 0xA8, 0x00, 0x00, 0x00, 0x48, 0x09, 0x70, 0x10}, 11, "drawable +0xA8 settings, +0x10 m_noDrawGroups"},
-    {0x3DE615, {0x83, 0xB9, 0xD0, 0x00, 0x00, 0x00, 0x08, 0x76, 0x0C, 0x48, 0x8B, 0x81, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x40, 0x40}, 20,
+    {GameBuild::Rva(0x0075A481), {0x0F, 0xB7, 0x53, 0x40}, 4, "AGHasTraitNode +0x40 trait"},
+    {GameBuild::Rva(0x0071BC8F), {0x8B, 0x99, 0x98, 0x00, 0x00, 0x00}, 6, "ActionGraphInstance +0x98 node count"},
+    {GameBuild::Rva(0x0071F76A), {0x4A, 0x8B, 0x54, 0x23, 0x58}, 5, "Instance +0x58 action graph"},
+    {GameBuild::Rva(0x0074C290), {0x48, 0x8B, 0x46, 0x28, 0x48, 0x8B, 0x10, 0x0F, 0xB6, 0x44, 0x17, 0x08}, 12, "the graph inputs node's sockets (+0x28, +0; type +8)"},
+    {GameBuild::Rva(0x0075E255), {0x8B, 0x4B, 0x2C, 0x48, 0x89, 0x74, 0x24, 0x30, 0x8B, 0x73, 0x30}, 11, "AGInstanceDrawGroups +0x2C / +0x30 groups"},
+    {GameBuild::Rva(0x0075E26F), {0x48, 0x8B, 0xB8, 0xA0, 0x00, 0x00, 0x00}, 7, "DrawableComponent +0xA0 drawable"},
+    {GameBuild::Rva(0x0075E2D9), {0x48, 0x8B, 0x87, 0xA8, 0x00, 0x00, 0x00, 0x48, 0x09, 0x70, 0x10}, 11, "drawable +0xA8 settings, +0x10 m_noDrawGroups"},
+    {GameBuild::Rva(0x003DE615), {0x83, 0xB9, 0xD0, 0x00, 0x00, 0x00, 0x08, 0x76, 0x0C, 0x48, 0x8B, 0x81, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x40, 0x40}, 20,
      "Instance::GetDrawableComponent (+0xD8 [8])"},
     // (v0.9.460) the graphs acting on an instance
     {kRvaGetDefaultInstance, {0x4C, 0x8B, 0x81, 0xB0, 0x00, 0x00, 0x00}, 7, "ActionGraphInstance::GetDefaultInstance (+0xB0 instance)"},
-    {0x3A3741, {0xF6, 0x81, 0xC8, 0x00, 0x00, 0x00, 0x10}, 7, "GetDefaultInstance's graph flag +0xC8 0x10"},
-    {0x3A374A, {0x4C, 0x8B, 0x80, 0x88, 0x00, 0x00, 0x00}, 7, "GetDefaultInstance's Instance +0x88 parent placement"},
-    {0x721871, {0x49, 0x8B, 0x04, 0x24}, 4, "ActionGraphManager +0 graph list"},
-    {0x721887, {0x48, 0x8B, 0x40, 0x08}, 4, "ActionGraphInstance +8 next graph"},
+    {GameBuild::Rva(0x003A3741), {0xF6, 0x81, 0xC8, 0x00, 0x00, 0x00, 0x10}, 7, "GetDefaultInstance's graph flag +0xC8 0x10"},
+    {GameBuild::Rva(0x003A374A), {0x4C, 0x8B, 0x80, 0x88, 0x00, 0x00, 0x00}, 7, "GetDefaultInstance's Instance +0x88 parent placement"},
+    {GameBuild::Rva(0x00721871), {0x49, 0x8B, 0x04, 0x24}, 4, "ActionGraphManager +0 graph list"},
+    {GameBuild::Rva(0x00721887), {0x48, 0x8B, 0x40, 0x08}, 4, "ActionGraphInstance +8 next graph"},
 };
 // (v0.9.606) the traits' table (checked apart: when it differs, the weapons keep their upgrades' looks)
 const Check kPlainChecks[] = {
@@ -198,20 +198,20 @@ const Check kPlainChecks[] = {
 const Check kNoReloadChecks[] = {
     {kRvaSendEventByName, {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x49, 0x8B, 0xF8, 0x48, 0x8B, 0xF1, 0x4C, 0x8B, 0xC2}, 24,
      "EventSystem::SendEvent (by name)"},
-    {0x9D731F, {0x0F, 0xBF, 0x87, 0x80, 0x05, 0x00, 0x00, 0x39, 0x44, 0x24, 0x3C, 0x74}, 12,
+    {GameBuild::Rva(0x009D731F), {0x0F, 0xBF, 0x87, 0x80, 0x05, 0x00, 0x00, 0x39, 0x44, 0x24, 0x3C, 0x74}, 12,
      "WeaponAndAmmoSelect's loadout in use (+0x580) against the one before"},
-    {0x9D732C, {0x4C, 0x8B, 0x83, 0x70, 0x01, 0x00, 0x00, 0x48, 0x8D, 0x15}, 10, "WeaponAndAmmoSelect's reload event"},
+    {GameBuild::Rva(0x009D732C), {0x4C, 0x8B, 0x83, 0x70, 0x01, 0x00, 0x00, 0x48, 0x8D, 0x15}, 10, "WeaponAndAmmoSelect's reload event"},
     {kRvaReloadEventName, {'l', 'o', 'a', 'd', 'o', 'u', 't', '_', 'c', 'h', 'a', 'n', 'g', 'e', 'd', '_', 'a', 't', 't', 'e', 'm', 'p', 't', '_',
                            'r', 'e', 'l', 'o', 'a', 'd', 0}, 31, "the event \"loadout_changed_attempt_reload\""},
-    {0x62F948, {0x44, 0x8B, 0x8B, 0x6C, 0x05, 0x00, 0x00}, 7, "WeaponComponent +0x56C alt type"},
-    {0x62F957, {0x44, 0x8B, 0x45, 0x38}, 4, "LoadoutListItem +0x38 projectile count"},
-    {0x62F95D, {0x48, 0x8B, 0x45, 0x30}, 4, "LoadoutListItem +0x30 projectiles"},
-    {0x62F96B, {0x38, 0x10}, 2, "ProjectileListItem +0 enabled"},
-    {0x62F96F, {0x44, 0x3B, 0x48, 0x04}, 4, "ProjectileListItem +4 alt type"},
-    {0x62F979, {0x48, 0x83, 0xC0, 0x48}, 4, "ProjectileListItem 0x48 bytes"},
-    {0x62F9C2, {0x80, 0xBD, 0xAC, 0x00, 0x00, 0x00, 0x00, 0x48, 0x8D, 0x8D, 0xB0, 0x00, 0x00, 0x00}, 14,
+    {GameBuild::Rva(0x0062F948), {0x44, 0x8B, 0x8B, 0x6C, 0x05, 0x00, 0x00}, 7, "WeaponComponent +0x56C alt type"},
+    {GameBuild::Rva(0x0062F957), {0x44, 0x8B, 0x45, 0x38}, 4, "LoadoutListItem +0x38 projectile count"},
+    {GameBuild::Rva(0x0062F95D), {0x48, 0x8B, 0x45, 0x30}, 4, "LoadoutListItem +0x30 projectiles"},
+    {GameBuild::Rva(0x0062F96B), {0x38, 0x10}, 2, "ProjectileListItem +0 enabled"},
+    {GameBuild::Rva(0x0062F96F), {0x44, 0x3B, 0x48, 0x04}, 4, "ProjectileListItem +4 alt type"},
+    {GameBuild::Rva(0x0062F979), {0x48, 0x83, 0xC0, 0x48}, 4, "ProjectileListItem 0x48 bytes"},
+    {GameBuild::Rva(0x0062F9C2), {0x80, 0xBD, 0xAC, 0x00, 0x00, 0x00, 0x00, 0x48, 0x8D, 0x8D, 0xB0, 0x00, 0x00, 0x00}, 14,
      "LoadoutListItem +0xAC / +0xB0 its own attributes"},
-    {0x62F9F8, {0x8B, 0x40, 0x10, 0x39, 0x42, 0x10}, 6, "ProjectileListItem +0x10 ammo"},
+    {GameBuild::Rva(0x0062F9F8), {0x8B, 0x40, 0x10, 0x39, 0x42, 0x10}, 6, "ProjectileListItem +0x10 ammo"},
 };
 struct RelCheck {
     std::uintptr_t rva;
@@ -220,18 +220,18 @@ struct RelCheck {
     const char* what;
 };
 const RelCheck kRelChecks[] = {
-    {0x5C7DB3, 1, 5, kRvaCycleLoadoutNext, "CycleWeaponMode's jump to CycleWeaponLoadoutCursorNext"},
-    {0x5C7BCC, 1, 5, kRvaGetNextLoadoutCursor, "CycleWeaponLoadoutCursorNext's GetNextLoadoutCursor"},
-    {0x5BAC67, 1, 5, kRvaOwnerMeetsTraits, "CanOwnerUseLoadout's OwnerMeetsLoadoutTraitRequirements"},
-    {0x60D893, 1, 5, kRvaHasTrait, "OwnerMeetsLoadoutTraitRequirements' Trait_HasTrait"},
-    {0x60D7FE, 3, 7, kRvaInstancePool, "OwnerMeetsLoadoutTraitRequirements' instance pool"},
-    {0x75A488, 1, 5, kRvaHasTrait, "AGHasTraitNode's Trait_HasTrait"},
-    {0x75A4A8, 1, 5, kRvaOutputData, "AGHasTraitNode's OutputData"},
-    {0x3A3707, 3, 7, kRvaInstancePool, "GetDefaultInstance's instance pool"},
-    {0x3D163D, 3, 7, kRvaGraphManager, "the action graph manager's singleton"},
+    {GameBuild::Rva(0x005C7DB3), 1, 5, kRvaCycleLoadoutNext, "CycleWeaponMode's jump to CycleWeaponLoadoutCursorNext"},
+    {GameBuild::Rva(0x005C7BCC), 1, 5, kRvaGetNextLoadoutCursor, "CycleWeaponLoadoutCursorNext's GetNextLoadoutCursor"},
+    {GameBuild::Rva(0x005BAC67), 1, 5, kRvaOwnerMeetsTraits, "CanOwnerUseLoadout's OwnerMeetsLoadoutTraitRequirements"},
+    {GameBuild::Rva(0x0060D893), 1, 5, kRvaHasTrait, "OwnerMeetsLoadoutTraitRequirements' Trait_HasTrait"},
+    {GameBuild::Rva(0x0060D7FE), 3, 7, kRvaInstancePool, "OwnerMeetsLoadoutTraitRequirements' instance pool"},
+    {GameBuild::Rva(0x0075A488), 1, 5, kRvaHasTrait, "AGHasTraitNode's Trait_HasTrait"},
+    {GameBuild::Rva(0x0075A4A8), 1, 5, kRvaOutputData, "AGHasTraitNode's OutputData"},
+    {GameBuild::Rva(0x003A3707), 3, 7, kRvaInstancePool, "GetDefaultInstance's instance pool"},
+    {GameBuild::Rva(0x003D163D), 3, 7, kRvaGraphManager, "the action graph manager's singleton"},
 };
 const RelCheck kNoReloadRelChecks[] = {
-    {0x9D7333, 3, 7, kRvaReloadEventName, "WeaponAndAmmoSelect's reload event name"},
+    {GameBuild::Rva(0x009D7333), 3, 7, kRvaReloadEventName, "WeaponAndAmmoSelect's reload event name"},
     {kRvaReloadEventCall, 1, 5, kRvaSendEventByName, "WeaponAndAmmoSelect's SendEvent of the reload"},
 };
 const RelCheck kPlainRelChecks[] = {   // (v0.9.606)
@@ -1509,6 +1509,7 @@ bool Verify() {
 }  // namespace
 
 bool Install() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     if (g_installed) return true;
     g_base = GameBuild::Base();
     if (!g_base || !Verify()) {

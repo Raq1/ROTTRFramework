@@ -1,0 +1,47 @@
+# Addresses whose code a build changed, so no one pattern matches both: <Steam RVA> <build timestamp> <RVA there>.
+# make_patterns.py grows a pattern from that build's own code for each (it needs that build's listing).
+# GOG ROTTR.exe (68B817A8, 2025-09-03)
+0x002BCC63 68B817A8 0x002C7CF3   # CommonScene::RenderLight: once in the frame's list (its scene fields 0x40 lower)
+0x002BCD5B 68B817A8 0x002C7DEB   # CommonScene::RenderLight: the deferred light's +0x8B
+0x00221D99 68B817A8 0x0022CD09   # model_viewer: the component call map loops
+0x002221D4 68B817A8 0x0022D144
+0x002221E0 68B817A8 0x0022D150
+0x00222263 68B817A8 0x0022D1D3
+0x002222C7 68B817A8 0x0022D237
+0x002222D9 68B817A8 0x0022D249
+0x00222384 68B817A8 0x0022D2F4
+0x00222390 68B817A8 0x0022D300
+0x00222413 68B817A8 0x0022D383
+0x00222477 68B817A8 0x0022D3E7
+0x00222489 68B817A8 0x0022D3F9
+0x0088B64B 68B817A8 0x008A83EB   # model_viewer: the infocast's flags
+0x00732CD0 68B817A8 0x0076E240   # AGToggleSubSurfaceScatteringNode::ProcessMsg (writes the SSS flag)
+0x00732CDB 68B817A8 0x0076E24B
+0x00732CF9 68B817A8 0x0076E269
+0x00739930 68B817A8 0x00774030   # the ears' toggle node (writes the ear flag)
+0x008531CE 68B817A8 0x0086F24E   # an instance's component array (+0xD0 count, +0xD8 pointers): the getter of its index
+0x00693000 68B817A8 0x006C3B80   # PSCAF_P_Combat_AvoidWeaponClipping (one of many wrappers alike)
+0x00755CB6 68B817A8 0x0074B706   # ActionGraphInstanceOutputsNode::ProcessMsg: the action graph manager
+0x00755CC5 68B817A8 0x0074B715   # ... its relay lists' call
+0x008A837D 68B817A8 0x008C4EEA   # SteamSave::InitMainMenu: its jmp to SaveLoad::LoadSaveProgressData
+0x0090BBF0 68B817A8 0x00926D30   # UiMenuStateLiveSelectionCombo::OnEnter (its vtable +0x18)
+0x009143F0 68B817A8 0x0092F300   # ... OnExit (+0x40)
+0x00DB9090 68B817A8 0x00DCEB10   # ... its vtable
+0x0093E1F0 68B817A8 0x008D79E0   # the Croft Manor menu's Process (+0x30): an empty one (ret 0) in GOG's
+0x00943750 68B817A8 0x0095DAF0   # the Croft Manor menu's highlight (+0x88)
+0x0039F280 68B817A8 0x003B4A60   # PlexFactory::CreatePlexHierarchy: the switch on the sound's type
+0x0039F785 68B817A8 0x003B4F65   # ... the Assignment's constructor called
+0x003B8592 68B817A8 0x003CE542   # SOUND_Play's handle let go
+0x003B85A8 68B817A8 0x003CE558
+0x003B85AF 68B817A8 0x003CE55F
+0x003B85B5 68B817A8 0x003CE565
+0x003B85C3 68B817A8 0x003CE573
+0x003B85C6 68B817A8 0x003CE576
+0x003B85CD 68B817A8 0x003CE57D
+# not in GOG's code (the features that check them stay off there): 'none'
+0x0065A8E0 68B817A8 none         # TRXCardSystem's card-database cooldown: GOG's callers go on without it
+0x0090C76D 68B817A8 none         # the main menu's infocast widget: shown otherwise in GOG's
+0x0090C798 68B817A8 none
+0x0090E3A4 68B817A8 none         # the pause menu's online services notice: no such gate in GOG's
+0x00CB3317 68B817A8 0x00CC172D   # (v1.1.4) ComputeGameRenderRect: test al, al; jne past the modifier (its distance 0x57)
+0x00CB3323 68B817A8 0x00CC1739   # (v1.1.4) ComputeGameRenderRect: the second jne (0x4B), then mov eax, [rbx+0x40]

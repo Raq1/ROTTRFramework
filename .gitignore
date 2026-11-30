@@ -43,3 +43,7 @@ changes/
 # Test output of the tools
 *.ppm
 tools/rt_probe/*_out.txt
+
+# The pattern generator's report (tools/patterns/make_patterns.py) and Python caches
+src/game_patterns.report.json
+__pycache__/

@@ -288,6 +288,9 @@ void SetMoonJump(bool value);
 bool OneHitKillAvailable();
 bool OneHitKill();
 void SetOneHitKill(bool value);
+bool FlyNoclipAvailable();   // (v1.1.18) Fly mode through walls: Lara's proxy collision and the camera's off
+bool FlyNoclip();
+void SetFlyNoclip(bool value);
 bool FlyModeAvailable();
 bool FlyModeEnabled();
 bool SetFlyMode(bool value);
@@ -379,6 +382,7 @@ int LocalPlayerCharacterProfile();
 bool SetLocalPlayerCharacterProfile(int profileIndex);
 
 bool RequestNextOutfit();
+bool RequestReloadOutfit();   // (v1.1.1) F10: Lara respawned in the outfit she wears (the swap's way)
 
 
 
@@ -604,8 +608,6 @@ bool ClothControlsAvailable();
 bool ClothLevelCollisionAvailable();
 bool ClothLevelCollisionEnabled();
 void SetClothLevelCollisionEnabled(bool enabled);
-bool ClothLevelCollisionDiagnosticsEnabled();
-void SetClothLevelCollisionDiagnosticsEnabled(bool enabled);
 bool ClothWaterBehaviorAvailable();
 bool ClothWetConfigUnderwaterEnabled();
 void SetClothWetConfigUnderwaterEnabled(bool enabled);

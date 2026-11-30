@@ -17,13 +17,13 @@ namespace SteamSaveCache {
 namespace {
 // SteamSave::SaveExists(self, slot): slot's high 32 bits are the save enum; the name comes from
 // SteamSave::BuildFileName(self, buffer, saveEnum, false) (0x8A7EE0) and is compared with strcmp.
-constexpr std::uintptr_t kRvaSaveExists = 0x008A9160ull;
+const std::uintptr_t kRvaSaveExists = GameBuild::Rva(0x008A9160ull);
 constexpr std::uint8_t kSaveExistsSig[] = {0x48, 0x89, 0x5C, 0x24, 0x20, 0x48, 0x89, 0x54, 0x24, 0x10, 0x57, 0x48,
                                            0x83, 0xEC, 0x60, 0x48, 0x8B, 0xD9, 0x48, 0x8D, 0x0D, 0x67, 0x8F, 0x70,
                                            0x00, 0xFF, 0x15, 0xC9};
-constexpr std::uintptr_t kRvaBuildFileName = 0x008A7EE0ull;
-constexpr std::uintptr_t kRvaSteamContextInitIat = 0x00D02D48ull;   // SteamInternal_ContextInit
-constexpr std::uintptr_t kRvaSteamContextInitData = 0x00FB20E0ull;
+const std::uintptr_t kRvaBuildFileName = GameBuild::Rva(0x008A7EE0ull);
+const std::uintptr_t kRvaSteamContextInitIat = GameBuild::Rva(0x00D02D48ull);   // SteamInternal_ContextInit
+const std::uintptr_t kRvaSteamContextInitData = GameBuild::Rva(0x00FB20E0ull);
 constexpr std::size_t kContextRemoteStorageOffset = 0x48;
 constexpr std::size_t kGetFileCountSlot = 0x90 / sizeof(void*);
 constexpr std::size_t kGetFileNameAndSizeSlot = 0x98 / sizeof(void*);
@@ -81,20 +81,20 @@ bool __fastcall HookSaveExists(void* self, std::uint64_t slot) {
 }
 
 // ---------- the main menu's save data read again (v0.9.473) ----------
-constexpr std::uintptr_t kRvaLoadSaveProgressData = 0x004903A0ull;   // SaveLoad::LoadSaveProgressData(SaveLoad*)
+const std::uintptr_t kRvaLoadSaveProgressData = GameBuild::Rva(0x004903A0ull);   // SaveLoad::LoadSaveProgressData(SaveLoad*)
 constexpr std::uint8_t kLoadSaveProgressDataSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89,
                                                      0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x40, 0x32, 0xF6, 0x48};
-constexpr std::uintptr_t kRvaProgressCall = 0x004903C3ull;      // its call of SAVE_GetProgressDataForSlot
-constexpr std::uintptr_t kRvaSaveManagerLoad = 0x004903DDull;   // its mov rcx,[SaveManager::s_ptr]
-constexpr std::uintptr_t kRvaExistsCall = 0x004903E4ull;        // its call of SaveManager::SaveGameExists
-constexpr std::uintptr_t kRvaGetProgressDataForSlot = 0x00350EF0ull;   // SAVE_GetProgressDataForSlot(slot)
+const std::uintptr_t kRvaProgressCall = GameBuild::Rva(0x004903C3ull);      // its call of SAVE_GetProgressDataForSlot
+const std::uintptr_t kRvaSaveManagerLoad = GameBuild::Rva(0x004903DDull);   // its mov rcx,[SaveManager::s_ptr]
+const std::uintptr_t kRvaExistsCall = GameBuild::Rva(0x004903E4ull);        // its call of SaveManager::SaveGameExists
+const std::uintptr_t kRvaGetProgressDataForSlot = GameBuild::Rva(0x00350EF0ull);   // SAVE_GetProgressDataForSlot(slot)
 constexpr std::uint8_t kGetProgressDataSig[] = {0x81, 0xF9, 0x93, 0x01, 0x00, 0x00, 0x75, 0x08, 0x48, 0x8D, 0x05};
-constexpr std::uintptr_t kRvaSaveGameExists = 0x008A94D0ull;    // SaveManager::SaveGameExists(SaveManager*, slot)
+const std::uintptr_t kRvaSaveGameExists = GameBuild::Rva(0x008A94D0ull);    // SaveManager::SaveGameExists(SaveManager*, slot)
 constexpr std::uint8_t kSaveGameExistsSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x3D};
-constexpr std::uintptr_t kRvaSaveManagerPtr = 0x02E1E4C8ull;
-constexpr std::uintptr_t kRvaInitMainMenuTail = 0x008A8371ull;  // SteamSave::InitMainMenu: mov rcx,[SaveLoad::s_ptr]; ...; jmp
-constexpr std::uintptr_t kRvaInitMainMenuJmp = 0x008A837Dull;
-constexpr std::uintptr_t kRvaSaveLoadPtr = 0x02D58888ull;
+const std::uintptr_t kRvaSaveManagerPtr = GameBuild::Rva(0x02E1E4C8ull);
+const std::uintptr_t kRvaInitMainMenuTail = GameBuild::Rva(0x008A8371ull);  // SteamSave::InitMainMenu: mov rcx,[SaveLoad::s_ptr]; ...; jmp
+const std::uintptr_t kRvaInitMainMenuJmp = GameBuild::Rva(0x008A837Dull);
+const std::uintptr_t kRvaSaveLoadPtr = GameBuild::Rva(0x02D58888ull);
 constexpr std::uint8_t kMovRcxRip[] = {0x48, 0x8B, 0x0D};
 constexpr std::uint32_t kContinueSlot = 0x193;   // the main menu's CONTINUE (SetContinueData)
 constexpr std::uint32_t kLastSlot = 0xC8;        // slots 1..200 (OnSaveProgressDataUpdated's newest-save search)
@@ -194,6 +194,7 @@ void TickGameThread() {
 }
 
 bool CreateHook() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     PrepareReread();
     if (!GameBuild::VerifyBytes(kRvaSaveExists, kSaveExistsSig, sizeof(kSaveExistsSig))) {
         Log::Write("SteamSave: SaveExists signature mismatch; the game's save checks stay as they are");

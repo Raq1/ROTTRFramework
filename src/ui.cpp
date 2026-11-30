@@ -1,6 +1,7 @@
 #include "cutscene_viewer.h"
 #include "cutscenes.h"
 #include "ui.h"
+#include "hotkeys.h"
 #include "features.h"
 #include "hud_watch.h"
 #include "custom_outfits.h"
@@ -22,6 +23,7 @@
 #include "version.h"
 #include "save_dialog.h"
 #include "material_names.h"
+#include "hair_ground.h"
 #include "hair_layout.h"
 #include "glow_color.h"
 #include "silencer.h"
@@ -587,6 +589,19 @@ void DrawGraphicsSection() {
                               "once.%s",
                               available ? "" : "\nUnavailable: see ROTTRFramework.log (RenderTweaks).");
     }
+    {   // (v1.1.11) the sun's shadow cascades blended (0.9.516) or not
+        bool blend = Settings::Get().shadowCascadeBlend;
+        if (ImGui::Checkbox("Blend the sun's shadow cascades", &blend)) {
+            Settings::Get().shadowCascadeBlend = blend;
+            ShadowBlend::SetCascadeBlend(blend);
+            Settings::Save();
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("The sun's shadows come from a few shadow maps, finer near the camera; the game switches from\n"
+                              "one to the next in a line a few metres away, where the shadows turn softer. On: each map\n"
+                              "fades into the next over its last fifth, so there is no line. Off: the game's own. Takes\n"
+                              "effect at once (the sun's shadow pass is made again in the background).");
+    }
     // (v0.9.525) the lamps' shadow filter (shadow_blend.h)
     {
         static const char* const kSoftness[] = {"Off (game)", "Soft", "Softer", "Softest"};
@@ -771,9 +786,10 @@ void GameplayCheckbox(const char* label, bool available, bool value, void (*set)
 void DrawGameplaySection() {
     GameplayCheckbox("Hide hints and discovery notifications", Features::HideHintsAvailable(), Features::HideHintsEnabled(),
                      &Features::SetHideHintsEnabled,
-                     "No tutorial hints or cards, and no \"New basecamp discovered\", \"Tomb discovered\" or\n"
-                     "\"Tomb nearby\" notifications. The game carries on as if each hint had been shown as often\n"
-                     "as it allows. Pickups, experience, objectives and the region names still show.",
+                     "No tutorial hints or cards, and no \"New basecamp discovered\", \"Tomb discovered\",\n"
+                     "\"Tomb nearby\", \"Map updated\", \"Monolith discovered\" or \"Ally nearby\" notifications,\n"
+                     "nor their sounds. The game carries on as if each hint had been shown as often as it allows.\n"
+                     "Pickups, experience, objectives and the region names still show.",
                      "The game's tutorial and notification code did not match this executable.");
     GameplayCheckbox("Don't draw the weapon switched to", Features::NoDrawOnWeaponSwitchAvailable(),
                      Features::NoDrawOnWeaponSwitchEnabled(), &Features::SetNoDrawOnWeaponSwitchEnabled,
@@ -917,6 +933,18 @@ void DrawPlayerTab() {
     if (!Features::MoonJumpAvailable()) ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("Boost Lara upward when a jump starts, allowing much higher jumps.");
+
+    // (v1.1.18)
+    bool flyNoclip = Features::FlyNoclip();
+    if (!Features::FlyNoclipAvailable()) ImGui::BeginDisabled();
+    if (ImGui::Checkbox("Fly through walls", &flyNoclip)) {
+        Features::SetFlyNoclip(flyNoclip);
+        Settings::Save();
+    }
+    if (!Features::FlyNoclipAvailable()) ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("While Fly mode (F2) is on, Lara and the camera go through walls, floors and ceilings.\n"
+                          "Leave Fly mode in open space: inside a wall or under the ground she can get stuck or fall.");
 
     bool oneHitKill = Features::OneHitKill();
     if (!Features::OneHitKillAvailable()) ImGui::BeginDisabled();
@@ -2436,6 +2464,7 @@ void DrawHairStrandsTab(const Features::HairRuntimeInfo& rt) {
     HairTip("Back to the values this group had when the editor first saw it (then the hair is rebuilt).");
 }
 
+void DrawHairGroundSetting();   // (v1.1.14)
 void DrawHairLayoutSetting();
 
 void DrawHairAdvancedTab(const Features::HairRuntimeInfo& rt) {
@@ -2522,7 +2551,28 @@ void DrawHairAdvancedTab(const Features::HairRuntimeInfo& rt) {
         if (!Features::QueueHairRebuild()) strncpy_s(g_hairUiStatus, "The rebuild could not be queued.", _TRUNCATE);
     }
     HairTip("Creates the hair again from its data. Not needed normally (edits apply by themselves); for when it looks stuck.");
+    DrawHairGroundSetting();
     DrawHairLayoutSetting();
+}
+
+// (v1.1.14) the hair against the ground ([Hair] GroundCollision; hair_ground.h)
+void DrawHairGroundSetting() {
+    HairSectionTitle("Level");
+    auto& settings = Settings::Get();
+    const bool available = HairGround::Available();
+    bool on = settings.hairGroundCollision;
+    if (!available) ImGui::BeginDisabled();
+    if (ImGui::Checkbox("Collides with the level", &on)) {
+        settings.hairGroundCollision = on;
+        HairGround::SetEnabled(on);
+        Settings::Save();
+    }
+    if (!available) ImGui::EndDisabled();
+    HairTip("The hair collides with the level around it, as the cloth does: floors, steps, rocks and walls (lying down, "
+            "crawling, a death, standing against a wall). The level is probed around the hair every frame and added to "
+            "what the hair collides with. A hair loaded before the game started with this version has no room for it until "
+            "it is loaded again (another outfit, a level load).");
+    if (!available) ImGui::TextDisabled("Unavailable: %s", HairGround::Status());
 }
 
 // (v0.9.440) PureHair's strand layout ([Hair] StrandLayout): put into memory at the game's start (hair_layout.cpp).
@@ -2559,6 +2609,7 @@ void DrawHairEditorWindow() {
         ImGui::TextWrapped("Lara's current outfit has no PureHair loaded. The editor fills in as soon as an outfit with "
                            "dynamic hair is worn.");
         ImGui::TextDisabled("%s", Features::HairStatus());
+        DrawHairGroundSetting();
         DrawHairLayoutSetting();
         ImGui::End();
         return;
@@ -3009,9 +3060,8 @@ void DrawGeneralTab() {
     if (!clothLevelCollisionAvailable) ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
         ImGui::SetTooltip(
-            "Experimental global Cloth option. Tests free cloth knots against ROTTR's\n"
-            "loaded level collision after the native cloth solve. The current build uses\n"
-            "full 512-knot coverage, two-sided probes and a 6-unit contact clearance.%s",
+            "Lara's cloth collides with the level around it: floors, steps, rocks and walls. The level is given to the\n"
+            "cloth's own simulation, so the cloth is kept out of it while it moves.%s",
             clothLevelCollisionAvailable ? "" : "\nThe required Cloth/CollisionScene hooks are unavailable for this executable.");
     }
 
@@ -5362,7 +5412,8 @@ void DrawDiagnosticsWindow() {
         ImGui::Text("FPS: %.1f", fps);
         ImGui::Text("Frame time: %.3f ms", fps > 0.0f ? 1000.0f / fps : 0.0f);
         ImGui::Separator();
-        ImGui::Text("Retail build: %s", GameBuild::IsSupportedRetail() ? "Supported" : "Unsupported");
+        ImGui::Text("Game build: %s (%s)", GameBuild::BuildName(),
+                    GameBuild::IsSupportedRetail() ? "Supported" : "Unsupported");
         ImGui::Text("ROTTR base: 0x%p", reinterpret_cast<void*>(GameBuild::Base()));
         ImGui::Text("Feature module: %s", Features::HooksCreated() ? "Initialized" : "Not initialized");
         ImGui::Text("Renderer: %s", Overlay::RendererName());
@@ -5579,10 +5630,21 @@ void DrawDiagnosticsWindow() {
 // (v1.0.0) the hotkeys, one a line (About and the Help menu; was one line with "|" between them)
 void DrawHotkeyLines(bool faint) {
     static const char* const kKeys[] = {"F2: fly", "F3: pause", "F4: freecam", "F5: player input", "F6: UI", "F7: DOF",
-                                        "F8: menu", "Shift+F8: visible pass-through", "F9: next outfit", "F11: kill Lara"};
+                                        "F8: menu", "Shift+F8: visible pass-through", "F9: next outfit", "F10: reload outfit",
+                                        "F11: kill Lara"};
     for (const char* key : kKeys) {
         if (faint) ImGui::TextDisabled("%s", key);
         else ImGui::TextUnformatted(key);
+    }
+    // (v1.1.7) the ones set by the user (F8 > Glowstick, F8 > Enhancements > Air aim & slow motion)
+    static const std::pair<Hotkeys::Action, const char*> kOwn[] = {
+        {Hotkeys::Action::GlowstickHand, "glowstick in her hand"}, {Hotkeys::Action::GlowstickBelt, "glowstick on her belt"},
+        {Hotkeys::Action::GlowstickLetGo, "let go of the glowstick"}, {Hotkeys::Action::SlowMotion, "slow motion"}};
+    for (const auto& [action, what] : kOwn) {
+        if (!Hotkeys::Bound(action)) continue;
+        const std::string line = Hotkeys::Name(action) + ": " + what;
+        if (faint) ImGui::TextDisabled("%s", line.c_str());
+        else ImGui::TextUnformatted(line.c_str());
     }
 }
 
@@ -5857,7 +5919,7 @@ void Draw() {
                     ImGui::TextDisabled("Current player object: unavailable");
                 if (inCutscene)
                     ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f),
-                                       "Not during a cutscene (F9 too): switching respawns Lara, which ends it.");
+                                       "Not during a cutscene (F9 and F10 too): switching respawns Lara, which ends it.");
                 ImGui::Separator();
 
                 bool noCutsceneOutfitChanges = Features::NoCutsceneOutfitChangesEnabled();

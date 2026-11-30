@@ -30,6 +30,8 @@ enum Id {
     Relics,
     AllUpgrades,   // (v0.9.438) the Model Viewer's grid: the weapons with every upgrade
     Search,        // the outfits' search
+    Benchmark,       // (v1.1.1) the Extras menu's: the game's Start Benchmark
+    AboutBenchmark,
     Count
 };
 const char* Get(Id id);

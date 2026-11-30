@@ -1,5 +1,5 @@
 // An outfit's voice settings while it is worn (see voice_edit.h). Addresses: the retail Steam ROTTR.exe
-// (GameBuild::kSupportedTimestamp); the hooked function is checked against its first bytes.
+// (GameBuild::kSteamTimestamp); the hooked function is checked against its first bytes.
 #include "voice_edit.h"
 
 #include "dtp_edit.h"
@@ -17,7 +17,7 @@ namespace VoiceEdit {
 namespace {
 // BarkComponent::PlayBark(this, const dtp::Bark*, ActionGraphNode*) -> PlayBarkResult (0 fail, 1 success, 2 queued)
 // (TR2_x64_final 0x3CF510, found in ROTTR.exe through BarkComponent::PlayBark(int), which calls it)
-constexpr std::uintptr_t kRvaPlayBark = 0x003AB990;
+const std::uintptr_t kRvaPlayBark = GameBuild::Rva(0x003AB990);
 constexpr std::uint8_t kPlayBarkSig[] = {0x48, 0x89, 0x54, 0x24, 0x10, 0x48, 0x89, 0x4C, 0x24, 0x08, 0x55, 0x53, 0x56, 0x57, 0x41, 0x56,
                                          0x48, 0x8D, 0x6C, 0x24, 0xC9, 0x48, 0x81, 0xEC, 0xE0, 0x00, 0x00, 0x00, 0x4D, 0x8B, 0xF0, 0x48};
 constexpr std::size_t kBarkSize = 0x28;   // dtp::Bark
@@ -139,6 +139,7 @@ void Publish() {
 }  // namespace
 
 bool Install() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     if (g_installed) return true;
     if (!GameBuild::VerifyBytes(kRvaPlayBark, kPlayBarkSig, sizeof(kPlayBarkSig))) {
         Log::Write("VoiceEdit: BarkComponent::PlayBark is not where this framework expects it: outfits' bark chances are off");

@@ -24,14 +24,14 @@ using i32 = std::int32_t;
 using u64 = std::uint64_t;
 using uptr = std::uintptr_t;
 
-constexpr uptr kRvaCalcSkeletonMatrices = 0x003D1860ull;
-constexpr uptr kRvaGetBoneUsageMap      = 0x0027AA10ull;
-constexpr uptr kRvaSetMatrices          = 0x00280930ull;
-constexpr uptr kRvaSetPrevMatrices      = 0x00280CC0ull;
-constexpr uptr kRvaObjectZoneNumSegments = 0x0023EC80ull;
-constexpr uptr kCallerDynamicHairScratch = 0x00287B10ull;
-constexpr uptr kRvaDrawableBoneConstantsClamp = 0x003D9B4Aull;
-constexpr uptr kRvaInstanceBoneConstantsClamp = 0x003D9C49ull;
+const uptr kRvaCalcSkeletonMatrices = GameBuild::Rva(0x003D1860ull);
+const uptr kRvaGetBoneUsageMap      = GameBuild::Rva(0x0027AA10ull);
+const uptr kRvaSetMatrices          = GameBuild::Rva(0x00280930ull);
+const uptr kRvaSetPrevMatrices      = GameBuild::Rva(0x00280CC0ull);
+const uptr kRvaObjectZoneNumSegments = GameBuild::Rva(0x0023EC80ull);
+const uptr kCallerDynamicHairScratch = GameBuild::Rva(0x00287B10ull);
+const uptr kRvaDrawableBoneConstantsClamp = GameBuild::Rva(0x003D9B4Aull);
+const uptr kRvaInstanceBoneConstantsClamp = GameBuild::Rva(0x003D9C49ull);
 
 constexpr u32 kMaxModelBones = 8191u;
 constexpr u32 kStockMaxBones = 256u;
@@ -202,7 +202,7 @@ u32 ReadU32(const void* p) {
 i32 ReadI32(const void* p) { return static_cast<i32>(ReadU32(p)); }
 
 bool BytesEqual(const void* a, const u8* b, std::size_t n) {
-    return std::memcmp(a, b, n) == 0;
+    return GameBuild::CodeMatches(a, b, n);   // (v1.1.0: another build's moved operands not compared)
 }
 
 void WriteAbsoluteJump(u8* dst, const void* target) {

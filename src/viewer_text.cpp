@@ -195,12 +195,35 @@ const Entry kEntries[Count] = {
     {-1, nullptr,
      {"SEARCH", "RECHERCHER", "SUCHEN", "CERCA", "BUSCAR", "BUSCAR", "検索", "PESQUISAR", "SZUKAJ", "ПОИСК", "ZOEKEN", "검색",
       "搜尋", "搜索", "بحث"}},
+    // Benchmark (v1.1.1): the main menu's old option 11, the game's 2974 (update3's locals.bin, each copy's own words;
+    // its Simplified Chinese and Arabic copies not read: ours)
+    {2974, "Start Benchmark",
+     {"Start Benchmark", "Lancer évaluation", "Benchmark starten", "Avvia benchmark", "Iniciar evaluación",
+      "Iniciar punto de referencia", "ベンチマークを開始", "Fazer Benchmark", "Test graficzny", "Тест производительности",
+      "Benchmark starten", "벤치마크 시작", "開始效能測試", "开始性能测试", "بدء اختبار الأداء"}},
+    // AboutBenchmark (v1.1.1)
+    {-1, nullptr,
+     {"Measure the game's performance with its built-in benchmark.",
+      "Mesurez les performances du jeu avec son outil d'évaluation intégré.",
+      "Messen Sie die Leistung des Spiels mit seinem integrierten Benchmark.",
+      "Misura le prestazioni del gioco con il suo benchmark integrato.",
+      "Mide el rendimiento del juego con su evaluación integrada.",
+      "Mide el rendimiento del juego con su prueba de referencia integrada.",
+      "ゲームに内蔵されたベンチマークでパフォーマンスを測定します。",
+      "Meça o desempenho do jogo com o benchmark integrado.",
+      "Zmierz wydajność gry za pomocą wbudowanego testu graficznego.",
+      "Измерьте производительность игры встроенным тестом.",
+      "Meet de prestaties van het spel met de ingebouwde benchmark.",
+      "내장된 벤치마크로 게임 성능을 측정합니다.",
+      "使用遊戲內建的效能測試來衡量遊戲效能。",
+      "使用游戏内置的性能测试来衡量游戏性能。",
+      "قِس أداء اللعبة باستخدام اختبار الأداء المدمج فيها."}},
 };
 
 // localstr_get(int id, bool* found) (retail 0x832D0, TR2 0x95980; its first 5 bytes may be CustomOutfits' hook's
 // jump, so the bytes after them are checked) and localstr_get_language() (retail 0x833A0, TR2 0x95A50: mov eax,
 // [rip + x]; ret; localstr_get_language_code follows at +0x10: cmp ecx, 0x13).
-constexpr std::uintptr_t kRvaLocalstrGet = 0x000832D0ull, kRvaLocalstrGetLanguage = 0x000833A0ull;
+const std::uintptr_t kRvaLocalstrGet = GameBuild::Rva(0x000832D0ull), kRvaLocalstrGetLanguage = GameBuild::Rva(0x000833A0ull);
 constexpr std::uint8_t kLocalstrGetTail[] = {0xC6, 0x02, 0x01, 0x83, 0xF9, 0xFF, 0x75, 0x10};
 using LocalstrGetFn = const char*(__fastcall*)(int, bool*);
 
@@ -221,7 +244,7 @@ bool CodeMatches() {
     const std::uintptr_t base = GameBuild::Base();
     const auto* get = reinterpret_cast<const std::uint8_t*>(base + kRvaLocalstrGet);
     const auto* language = reinterpret_cast<const std::uint8_t*>(base + kRvaLocalstrGetLanguage);
-    const bool ok = std::memcmp(get + 5, kLocalstrGetTail, sizeof(kLocalstrGetTail)) == 0 && language[0] == 0x8B &&
+    const bool ok = GameBuild::CodeMatches(get + 5, kLocalstrGetTail, sizeof(kLocalstrGetTail)) && language[0] == 0x8B &&
                     language[1] == 0x05 && language[6] == 0xC3 && language[0x10] == 0x83 && language[0x11] == 0xF9 &&
                     language[0x12] == 0x13;
     if (!ok) {

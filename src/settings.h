@@ -41,6 +41,7 @@ struct State {
     bool hideBodyGear = false;
     bool hideQuiverStrap = false;
     bool weaponSelectBottomLeft = false;   // (v0.9.589) [Gameplay] WeaponSelectBottomLeft: the HUD's weapon select there
+    bool flyNoclip = true;                 // (v1.1.18) [Gameplay] FlyNoclip: Fly mode (F2) goes through walls
     int weaponSelectSize = 65;             // (v0.9.590) [Gameplay] WeaponSelectSize: its size there, % of the game's
 
     // [Outfits] NoCutsceneOutfitChanges: the story's scripts do not change Lara's outfit (AGPlayerRespawnNode).
@@ -81,6 +82,7 @@ struct State {
     bool rtLampShadows = false;          // (v0.9.561) ray-traced lamp shadows (the ray tracing probe's mask)
     float rtLampSoftness = 1.0f;         // (v0.9.564) their softness: 0 sharp .. 3 (v0.9.570: the sun's too)
     bool rtSunShadows = false;           // (v0.9.570) ray-traced sun shadows (the probe's sun mask)
+    bool shadowCascadeBlend = true;      // (v1.1.11) the sun's shadow cascades blended (0.9.516) or the game's own
     float hairSelfShadowDistance = 10.0f;   // (v0.9.518, cm: the hair does not shadow itself within it; 1: the game's)
     bool skinScattering = true;    // (v0.9.540: the skin's subsurface scattering in play too: render_tweaks.h;
                                    // v0.9.541: the ears' light transmission with it)
@@ -96,6 +98,8 @@ struct State {
     // (v0.9.586) [Hair] LockedMotionProfile: the motion profile (by name) Lara's hair always uses, whatever the game
     // switches to (empty: the game chooses).
     char hairLockedMotionProfile[96] = "";
+    // (v1.1.14) [Hair] GroundCollision: the dynamic hair collides with the ground under it (hair_ground.h)
+    bool hairGroundCollision = true;
 };
 State& Get();
 void Load();

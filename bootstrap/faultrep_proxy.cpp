@@ -146,6 +146,66 @@ bool LoadRealFaultrep() {
 
 
 
+// (v1.1.0) The game's addresses in each build this proxy knows: the Steam ROTTR.exe's, GOG's and the Epic Games Store's
+// (each a recompile, nothing at the same place). GOG's were found with the framework's patterns
+// (tools/patterns/make_patterns.py) and each checked: the three state vtables by their RTTI class and every slot read
+// here, the functions by the code calling them, the save object's global by the six functions reading it. EGS's: the
+// vtables by RTTI, every slot read from them, the rest by the call sites reaching them. Another build: nothing here is
+// done (the framework's checks say so).
+struct GameAddresses {
+    usize legalProcess, legalGotoMainMenu, legalVtable, legalTransition, legalPreExit, scaleformManagerGet,
+        genericOnEnterAsync, legalOnEnter, startupSteamSaveGlobal, steamSaveProcess, steamSaveCompletionDone,
+        steamSaveCompletionSuccess, steamSaveSaveExists, steamInternalContextInitIat, steamContextInitData,
+        steamSaveBuildFileName, profileLoadVtable, profileLoadOnEnter, profileLoadProcess, profileLoadOnExit,
+        mountingDlcVtable, mountingDlcOnEnter, mountingDlcProcess, mountingDlcOnExit, dlcManagerGet, dlcManagerPumpA,
+        dlcManagerPumpB, launcherCheck;
+    unsigned char legalGotoMainMenuCall[4];   // UiMenuStateLegal::GotoMainMenu's first call (its displacement)
+    unsigned char launcherJump;               // NxAppImpl::Init's je over the launcher (its displacement)
+};
+constexpr GameAddresses kSteamAddresses = {
+    0x0093EDA0, 0x008EECF0, 0x00DB4448, 0x00913ED0, 0x008BBE10, 0x0014A590,
+    0x008BB6A0, 0x0090A8A0, 0x02E1E4A0, 0x008A87D0, 0x02E1E4F4,
+    0x02E1E4F5, 0x008A9160, 0x00D02D48, 0x00FB20E0,
+    0x008A7EE0, 0x00DB49A0, 0x0090E7B0, 0x00940650, 0x00916570,
+    0x00DB4A98, 0x0090CFA0, 0x0093FE80, 0x009148D0, 0x0054BF30, 0x0054D2A0,
+    0x0054D320, 0x00C8309B,
+    {0xA5, 0x2A, 0xC9, 0xFF}, 0x2D,
+};
+constexpr GameAddresses kGogAddresses = {
+    0x00959270, 0x0090A580, 0x00DC9EC8, 0x0092EDE0, 0x008D7AF0, 0x00156EE0,
+    0x008D7380, 0x00925B30, 0x02D67DC8, 0x008C5330, 0x02D67DF4,
+    0x02D67DF5, 0x008C5CB0, 0x00D0D8F8, 0x00FAA0E0,
+    0x008C4A40, 0x00DCA420, 0x00929780, 0x0095AAB0, 0x00931410,
+    0x00DCA518, 0x00927FE0, 0x0095A2E0, 0x0092F770, 0x00559BD0, 0x0055AF30,
+    0x0055AFB0, 0x00C93A7A,
+    {0xC5, 0xD1, 0xC8, 0xFF}, 0x2E,
+};
+// (v1.1.0) The Epic Games Store build: no Steam save, so no startup save acceleration
+constexpr GameAddresses kEgsAddresses = {
+    0x0093F260, 0x008EF470, 0x00DA9438, 0x00914520, 0x008BC680, 0x001472A0,
+    0x008BBF10, 0x0090B060, 0, 0, 0,
+    0, 0, 0, 0,
+    0, 0x00DA9990, 0x0090EE50, 0x00940B10, 0x00916B10,
+    0x00DA9A88, 0x0090D740, 0x00940340, 0x00914F20, 0x00549D40, 0x0054AF90,
+    0x0054B010, 0x00C80F4B,
+    {0xB5, 0x17, 0xC9, 0xFF}, 0x2D,
+};
+const GameAddresses* g_game = nullptr;   // this build's, or none
+
+// The build from the exe's header: its link time stamp and image size
+const GameAddresses* DetectGameBuild() {
+    const auto* base = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
+    if (!base || base[0] != 'M' || base[1] != 'Z') return nullptr;
+    const u32 nt = *reinterpret_cast<const u32*>(base + 0x3C);
+    if (*reinterpret_cast<const u32*>(base + nt) != 0x00004550u) return nullptr;   // "PE\0\0"
+    const u32 stamp = *reinterpret_cast<const u32*>(base + nt + 8);
+    const u32 imageSize = *reinterpret_cast<const u32*>(base + nt + 24 + 56);
+    if (stamp == 0x632D2D99u && imageSize == 0x037F0000u) return &kSteamAddresses;
+    if (stamp == 0x68B817A8u && imageSize == 0x0373D000u) return &kGogAddresses;
+    if (stamp == 0x61A4A2EDu && imageSize == 0x0367A000u) return &kEgsAddresses;
+    return nullptr;
+}
+
 volatile bool g_skipRequested = false;
 volatile bool g_legalProcessArmed = false;
 volatile bool g_legalProcessFired = false;
@@ -172,7 +232,6 @@ volatile unsigned long long g_timingLegalOnEnterMs = 0;
 volatile unsigned long long g_timingProfileLoadOnExitMs = 0;
 volatile unsigned long long g_timingStartupUiReleaseMs = 0;
 
-constexpr usize kRvaUiMenuStateLegalProcess = 0x0093EDA0ull;
 constexpr usize kUiMenuStateLegalTimerOffset = 0x150ull;
 constexpr usize kLegalProcessPrologueSize = 14ull;
 constexpr unsigned char kLegalProcessPrologue[kLegalProcessPrologueSize] = {
@@ -182,7 +241,6 @@ using LegalProcessFn_ = void(__fastcall*)(void*, float);
 LegalProcessFn_ g_legalProcessTrampoline = nullptr;
 unsigned char* g_legalProcessTarget = nullptr;
 
-constexpr usize kRvaUiMenuStateLegalGotoMainMenu = 0x008EECF0ull;
 constexpr usize kLegalGotoMainMenuSigSize = 16ull;
 constexpr unsigned char kLegalGotoMainMenuSig[kLegalGotoMainMenuSigSize] = {
     0x40,0x53,0x48,0x83,0xEC,0x20,0xE8,0xA5,0x2A,0xC9,0xFF,0xBA,0x02,0x00,0x00,0x00
@@ -190,15 +248,12 @@ constexpr unsigned char kLegalGotoMainMenuSig[kLegalGotoMainMenuSigSize] = {
 using LegalGotoMainMenuFn_ = void(__fastcall*)(void*);
 LegalGotoMainMenuFn_ g_legalGotoMainMenu = nullptr;
 
-constexpr usize kRvaUiMenuStateLegalVtable = 0x00DB4448ull;
 constexpr usize kUiMenuStateLegalTransitionSlot = 8ull;
-constexpr usize kRvaUiMenuStateLegalTransition = 0x00913ED0ull;
 using LegalTransitionFn_ = bool(__fastcall*)(void*, const void*, const int*);
 LegalTransitionFn_ g_originalLegalTransition = nullptr;
 void** g_legalTransitionSlot = nullptr;
 
 constexpr usize kUiMenuStateLegalPreExitSlot = 7ull;
-constexpr usize kRvaUiMenuStateLegalPreExit = 0x008BBE10ull;
 using LegalPreExitFn_ = void(__fastcall*)(void*, const void*, const int*, float);
 LegalPreExitFn_ g_originalLegalPreExit = nullptr;
 void** g_legalPreExitSlot = nullptr;
@@ -247,8 +302,8 @@ bool __fastcall EarlyUiMenuStateLegalTransition(void* self, const void* fromStat
 
 bool ArmLegalExitWatch(unsigned char* base) {
     if (!base) return false;
-    auto** slot = reinterpret_cast<void**>(base + kRvaUiMenuStateLegalVtable + kUiMenuStateLegalTransitionSlot * sizeof(void*));
-    if (*slot != reinterpret_cast<void*>(base + kRvaUiMenuStateLegalTransition)) {
+    auto** slot = reinterpret_cast<void**>(base + g_game->legalVtable + kUiMenuStateLegalTransitionSlot * sizeof(void*));
+    if (*slot != reinterpret_cast<void*>(base + g_game->legalTransition)) {
         g_legalExitWatchSignatureMismatch = true;
         return false;
     }
@@ -261,8 +316,8 @@ bool ArmLegalExitWatch(unsigned char* base) {
 
 bool ArmLegalPreExitWatch(unsigned char* base) {
     if (!base) return false;
-    auto** slot = reinterpret_cast<void**>(base + kRvaUiMenuStateLegalVtable + kUiMenuStateLegalPreExitSlot * sizeof(void*));
-    if (*slot != reinterpret_cast<void*>(base + kRvaUiMenuStateLegalPreExit)) return false;
+    auto** slot = reinterpret_cast<void**>(base + g_game->legalVtable + kUiMenuStateLegalPreExitSlot * sizeof(void*));
+    if (*slot != reinterpret_cast<void*>(base + g_game->legalPreExit)) return false;
     g_originalLegalPreExit = reinterpret_cast<LegalPreExitFn_>(*slot);
     if (!WritePointerSlot(slot, reinterpret_cast<void*>(&EarlyUiMenuStateLegalPreExit))) return false;
     g_legalPreExitSlot = slot;
@@ -277,7 +332,6 @@ bool ArmLegalPreExitWatch(unsigned char* base) {
 // It uses ScaleformManager's per-layer disable masks (the same ones the framework's HUD hide uses) with a reason bit of
 // its own, which only stops drawing (the movies keep updating). Released by PROFILE_LOAD's OnExit, by a 10 s safety
 // timeout, or by the framework (RottrStartupUiRelease).
-constexpr usize kRvaScaleformManagerGet = 0x0014A590ull;
 constexpr usize kScaleformManagerGetSigSize = 15ull;
 constexpr unsigned char kScaleformManagerGetSig[kScaleformManagerGetSigSize] = {
     0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x65, 0x48, 0x8B, 0x04, 0x25, 0x58, 0x00, 0x00, 0x00
@@ -290,8 +344,6 @@ constexpr unsigned long long kStartupUiHideSafetyMs = 20000ull;
 
 constexpr usize kUiMenuStateLegalOnEnterAsyncSlot = 2ull;
 constexpr usize kUiMenuStateLegalOnEnterSlot = 3ull;
-constexpr usize kRvaUiMenuStateGenericOnEnterAsync = 0x008BB6A0ull;
-constexpr usize kRvaUiMenuStateLegalOnEnter = 0x0090A8A0ull;
 using ScaleformManagerGetFn_ = void*(__fastcall*)();
 using LegalOnEnterFn_ = bool(__fastcall*)(void*, const void*, const void*);
 ScaleformManagerGetFn_ g_scaleformManagerGet = nullptr;
@@ -367,12 +419,12 @@ bool __fastcall EarlyUiMenuStateLegalOnEnter(void* self, const void* fromState, 
 // Armed only together with the PROFILE_LOAD hooks (their OnExit is the normal release point).
 bool ArmStartupUiHide(unsigned char* base) {
     if (!base) return false;
-    auto* get = base + kRvaScaleformManagerGet;
+    auto* get = base + g_game->scaleformManagerGet;
     if (!BytesEqual(get, kScaleformManagerGetSig, kScaleformManagerGetSigSize)) return false;
-    auto** asyncSlot = reinterpret_cast<void**>(base + kRvaUiMenuStateLegalVtable + kUiMenuStateLegalOnEnterAsyncSlot * sizeof(void*));
-    auto** enterSlot = reinterpret_cast<void**>(base + kRvaUiMenuStateLegalVtable + kUiMenuStateLegalOnEnterSlot * sizeof(void*));
-    if (*asyncSlot != reinterpret_cast<void*>(base + kRvaUiMenuStateGenericOnEnterAsync) ||
-        *enterSlot != reinterpret_cast<void*>(base + kRvaUiMenuStateLegalOnEnter))
+    auto** asyncSlot = reinterpret_cast<void**>(base + g_game->legalVtable + kUiMenuStateLegalOnEnterAsyncSlot * sizeof(void*));
+    auto** enterSlot = reinterpret_cast<void**>(base + g_game->legalVtable + kUiMenuStateLegalOnEnterSlot * sizeof(void*));
+    if (*asyncSlot != reinterpret_cast<void*>(base + g_game->genericOnEnterAsync) ||
+        *enterSlot != reinterpret_cast<void*>(base + g_game->legalOnEnter))
         return false;
 
     g_scaleformManagerGet = reinterpret_cast<ScaleformManagerGetFn_>(get);
@@ -392,12 +444,7 @@ bool ArmStartupUiHide(unsigned char* base) {
 
 
 
-constexpr usize kRvaStartupSteamSaveGlobal = 0x02E1E4A0ull;
 constexpr usize kWinSaveStatusOffset = 0x08ull;
-constexpr usize kRvaSteamSaveProcess = 0x008A87D0ull;
-constexpr usize kRvaSteamSaveCompletionDone = 0x02E1E4F4ull;
-constexpr usize kRvaSteamSaveCompletionSuccess = 0x02E1E4F5ull;
-constexpr usize kRvaSteamSaveSaveExists = 0x008A9160ull;
 using SteamSaveProcessFn_ = void(__fastcall*)(void*, long long);
 using StartupSaveExistsFn_ = bool(__fastcall*)(void*, unsigned long long);
 
@@ -413,9 +460,6 @@ void** g_startupSaveExistsSlot = nullptr;
 volatile bool g_startupSaveExistsHookArmed = false;
 volatile bool g_startupSaveCacheActive = false;
 
-constexpr usize kRvaSteamInternalContextInitIat = 0x00D02D48ull;
-constexpr usize kRvaSteamContextInitData = 0x00FB20E0ull;
-constexpr usize kRvaSteamSaveBuildFileName = 0x008A7EE0ull;
 constexpr usize kSteamContextRemoteStorageOffset = 0x48ull;
 constexpr usize kSteamRemoteGetFileCountVslot = 0x90ull / sizeof(void*);
 constexpr usize kSteamRemoteGetFileNameAndSizeVslot = 0x98ull / sizeof(void*);
@@ -462,10 +506,10 @@ bool EnsureStartupRemoteFileCache() {
     if (!base) { g_startupRemoteFileCacheFailed = true; return false; }
 
     auto contextInit = reinterpret_cast<SteamInternalContextInitFn_>(
-        *reinterpret_cast<void**>(base + kRvaSteamInternalContextInitIat));
+        *reinterpret_cast<void**>(base + g_game->steamInternalContextInitIat));
     if (!contextInit) { g_startupRemoteFileCacheFailed = true; return false; }
 
-    void* steamContext = contextInit(base + kRvaSteamContextInitData);
+    void* steamContext = contextInit(base + g_game->steamContextInitData);
     if (!steamContext) { g_startupRemoteFileCacheFailed = true; return false; }
     void* remoteStorage = *reinterpret_cast<void**>(
         reinterpret_cast<unsigned char*>(steamContext) + kSteamContextRemoteStorageOffset);
@@ -537,22 +581,22 @@ void RestoreStartupSaveExistsHook() {
 }
 
 bool ArmStartupSaveAcceleration(unsigned char* base) {
-    if (!base) return false;
-    void* steamSave = *reinterpret_cast<void**>(base + kRvaStartupSteamSaveGlobal);
+    if (!base || !g_game->startupSteamSaveGlobal) return false;   // (v1.1.0: none in the EGS build)
+    void* steamSave = *reinterpret_cast<void**>(base + g_game->startupSteamSaveGlobal);
     if (!steamSave) return false;
     void** vtable = *reinterpret_cast<void***>(steamSave);
     if (!vtable) return false;
 
     g_profileEarlyPumpSteamSave = steamSave;
-    g_profileEarlyPumpDone = base + kRvaSteamSaveCompletionDone;
-    g_profileEarlyPumpSuccess = base + kRvaSteamSaveCompletionSuccess;
+    g_profileEarlyPumpDone = base + g_game->steamSaveCompletionDone;
+    g_profileEarlyPumpSuccess = base + g_game->steamSaveCompletionSuccess;
     g_profileEarlyPumpProcess = reinterpret_cast<SteamSaveProcessFn_>(vtable[0x60u / sizeof(void*)]);
     g_profileEarlyPumpVerified =
-        g_profileEarlyPumpProcess == reinterpret_cast<SteamSaveProcessFn_>(base + kRvaSteamSaveProcess);
+        g_profileEarlyPumpProcess == reinterpret_cast<SteamSaveProcessFn_>(base + g_game->steamSaveProcess);
 
-    g_startupBuildSaveFileName = reinterpret_cast<SteamSaveBuildFileNameFn_>(base + kRvaSteamSaveBuildFileName);
+    g_startupBuildSaveFileName = reinterpret_cast<SteamSaveBuildFileNameFn_>(base + g_game->steamSaveBuildFileName);
     void** saveExistsSlot = vtable + (0x50u / sizeof(void*));
-    if (*saveExistsSlot != reinterpret_cast<void*>(base + kRvaSteamSaveSaveExists)) return false;
+    if (*saveExistsSlot != reinterpret_cast<void*>(base + g_game->steamSaveSaveExists)) return false;
     g_startupSaveExistsOriginal = reinterpret_cast<StartupSaveExistsFn_>(*saveExistsSlot);
     if (!WritePointerSlot(saveExistsSlot, reinterpret_cast<void*>(&EarlyStartupSaveExists))) return false;
     g_startupSaveExistsSlot = saveExistsSlot;
@@ -577,13 +621,9 @@ void TryEarlyProfileCompletionPump() {
 
 
 
-constexpr usize kRvaUiMenuStateProfileLoadVtable = 0x00DB49A0ull;
 constexpr usize kUiMenuStateOnEnterSlot = 3ull;
 constexpr usize kUiMenuStateProcessSlot = 6ull;
 constexpr usize kUiMenuStateOnExitSlot = 8ull;
-constexpr usize kRvaUiMenuStateProfileLoadOnEnter = 0x0090E7B0ull;
-constexpr usize kRvaUiMenuStateProfileLoadProcess = 0x00940650ull;
-constexpr usize kRvaUiMenuStateProfileLoadOnExit = 0x00916570ull;
 using UiStateOnEnterFn_ = bool(__fastcall*)(void*, const void*, const void*);
 using UiStateProcessFn_ = void(__fastcall*)(void*, float);
 using UiStateOnExitFn_ = bool(__fastcall*)(void*, const void*, const int*);
@@ -616,13 +656,18 @@ void __fastcall EarlyProfileLoadProcess(void* self, float dt) {
     if (g_originalProfileLoadProcess) g_originalProfileLoadProcess(self, dt);
 }
 
+constexpr int kMenuStateMountingDlc = 0xCD;   // (Steam's UiMenuStateProfileLoad::Process asks for it: retail 0x940751)
+
 bool __fastcall EarlyProfileLoadOnExit(void* self, const void* fromState, const int* toState) {
     const bool result = g_originalProfileLoadOnExit ? g_originalProfileLoadOnExit(self, fromState, toState) : true;
     if (!g_timingProfileLoadOnExitMs) g_timingProfileLoadOnExitMs = GetTickCount64();
     // v0.9.339: MOUNTING_DLC comes next and stops the game for seconds (DlcManager reads each DLC's files with a
     // synchronous request, 0x34B7F0, queued behind the menu's streaming: 4.3 s in the 0.9.339 log); the menu drawn
     // before it froze on screen. With its hooks in place the UI stays hidden until that state exits.
-    if (g_dlcMountHooksArmed && g_startupUiHidden && !g_startupUiDlcMountEntered) g_startupUiWaitingForDlcMount = true;
+    // (v1.1.0) Only when MOUNTING_DLC is the next state: GOG's profile load asks for the main menu itself, and its menu's
+    // UI waited 3 s for the framework's "no DLC mounting" release (so did the EULA / state 0x42 screens on Steam)
+    const bool dlcMountNext = !toState || *toState == kMenuStateMountingDlc;
+    if (g_dlcMountHooksArmed && g_startupUiHidden && !g_startupUiDlcMountEntered && dlcMountNext) g_startupUiWaitingForDlcMount = true;
     else ReleaseStartupUi();   // the next state (main menu) is the first UI drawn
     RestoreProfileLoadHooks();
     return result;
@@ -630,12 +675,12 @@ bool __fastcall EarlyProfileLoadOnExit(void* self, const void* fromState, const 
 
 bool ArmProfileLoadHooks(unsigned char* base) {
     if (!base) return false;
-    auto** onEnter = reinterpret_cast<void**>(base + kRvaUiMenuStateProfileLoadVtable + kUiMenuStateOnEnterSlot * sizeof(void*));
-    auto** process = reinterpret_cast<void**>(base + kRvaUiMenuStateProfileLoadVtable + kUiMenuStateProcessSlot * sizeof(void*));
-    auto** onExit = reinterpret_cast<void**>(base + kRvaUiMenuStateProfileLoadVtable + kUiMenuStateOnExitSlot * sizeof(void*));
-    if (*onEnter != reinterpret_cast<void*>(base + kRvaUiMenuStateProfileLoadOnEnter) ||
-        *process != reinterpret_cast<void*>(base + kRvaUiMenuStateProfileLoadProcess) ||
-        *onExit != reinterpret_cast<void*>(base + kRvaUiMenuStateProfileLoadOnExit))
+    auto** onEnter = reinterpret_cast<void**>(base + g_game->profileLoadVtable + kUiMenuStateOnEnterSlot * sizeof(void*));
+    auto** process = reinterpret_cast<void**>(base + g_game->profileLoadVtable + kUiMenuStateProcessSlot * sizeof(void*));
+    auto** onExit = reinterpret_cast<void**>(base + g_game->profileLoadVtable + kUiMenuStateOnExitSlot * sizeof(void*));
+    if (*onEnter != reinterpret_cast<void*>(base + g_game->profileLoadOnEnter) ||
+        *process != reinterpret_cast<void*>(base + g_game->profileLoadProcess) ||
+        *onExit != reinterpret_cast<void*>(base + g_game->profileLoadOnExit))
         return false;
 
     g_originalProfileLoadOnEnter = reinterpret_cast<UiStateOnEnterFn_>(*onEnter);
@@ -661,15 +706,8 @@ bool ArmProfileLoadHooks(unsigned char* base) {
 
 
 
-constexpr usize kRvaUiMenuStateMountingDlcVtable = 0x00DB4A98ull;
-constexpr usize kRvaUiMenuStateMountingDlcOnEnter = 0x0090CFA0ull;
-constexpr usize kRvaUiMenuStateMountingDlcProcess = 0x0093FE80ull;
-constexpr usize kRvaDlcManagerGet = 0x0054BF30ull;
-constexpr usize kRvaDlcManagerPumpA = 0x0054D2A0ull;
-constexpr usize kRvaDlcManagerPumpB = 0x0054D320ull;
 using DlcManagerGetFn_ = void*(__fastcall*)();
 using DlcManagerPumpFn_ = void(__fastcall*)(void*);
-constexpr usize kRvaUiMenuStateMountingDlcOnExit = 0x009148D0ull;
 UiStateOnEnterFn_ g_originalDlcMountOnEnter = nullptr;
 UiStateProcessFn_ g_originalDlcMountProcess = nullptr;
 UiStateOnExitFn_ g_originalDlcMountOnExit = nullptr;
@@ -680,11 +718,11 @@ void** g_dlcMountOnExitSlot = nullptr;
 void PumpDlcManagerQueues() {
     auto* base = reinterpret_cast<unsigned char*>(GetModuleHandleW(nullptr));
     if (!base) return;
-    auto getManager = reinterpret_cast<DlcManagerGetFn_>(base + kRvaDlcManagerGet);
+    auto getManager = reinterpret_cast<DlcManagerGetFn_>(base + g_game->dlcManagerGet);
     void* manager = getManager ? getManager() : nullptr;
     if (!manager) return;
-    auto pumpA = reinterpret_cast<DlcManagerPumpFn_>(base + kRvaDlcManagerPumpA);
-    auto pumpB = reinterpret_cast<DlcManagerPumpFn_>(base + kRvaDlcManagerPumpB);
+    auto pumpA = reinterpret_cast<DlcManagerPumpFn_>(base + g_game->dlcManagerPumpA);
+    auto pumpB = reinterpret_cast<DlcManagerPumpFn_>(base + g_game->dlcManagerPumpB);
     if (pumpA) pumpA(manager);
     if (pumpB) pumpB(manager);
 }
@@ -719,12 +757,12 @@ bool __fastcall EarlyDlcMountOnExit(void* self, const void* fromState, const int
 
 bool ArmDlcMountHooks(unsigned char* base) {
     if (!base) return false;
-    auto** onEnter = reinterpret_cast<void**>(base + kRvaUiMenuStateMountingDlcVtable + kUiMenuStateOnEnterSlot * sizeof(void*));
-    auto** process = reinterpret_cast<void**>(base + kRvaUiMenuStateMountingDlcVtable + kUiMenuStateProcessSlot * sizeof(void*));
-    auto** onExit = reinterpret_cast<void**>(base + kRvaUiMenuStateMountingDlcVtable + kUiMenuStateOnExitSlot * sizeof(void*));
-    if (*onEnter != reinterpret_cast<void*>(base + kRvaUiMenuStateMountingDlcOnEnter) ||
-        *process != reinterpret_cast<void*>(base + kRvaUiMenuStateMountingDlcProcess) ||
-        *onExit != reinterpret_cast<void*>(base + kRvaUiMenuStateMountingDlcOnExit))
+    auto** onEnter = reinterpret_cast<void**>(base + g_game->mountingDlcVtable + kUiMenuStateOnEnterSlot * sizeof(void*));
+    auto** process = reinterpret_cast<void**>(base + g_game->mountingDlcVtable + kUiMenuStateProcessSlot * sizeof(void*));
+    auto** onExit = reinterpret_cast<void**>(base + g_game->mountingDlcVtable + kUiMenuStateOnExitSlot * sizeof(void*));
+    if (*onEnter != reinterpret_cast<void*>(base + g_game->mountingDlcOnEnter) ||
+        *process != reinterpret_cast<void*>(base + g_game->mountingDlcProcess) ||
+        *onExit != reinterpret_cast<void*>(base + g_game->mountingDlcOnExit))
         return false;
 
     g_originalDlcMountOnEnter = reinterpret_cast<UiStateOnEnterFn_>(*onEnter);
@@ -761,9 +799,13 @@ void __fastcall EarlyUiMenuStateLegalProcess(void* self, float dt) {
 
     if (g_legalProcessTrampoline) g_legalProcessTrampoline(self, dt);
 
-    
-    
-    if (self && !g_legalExitWatchFired && g_legalExitWatchArmed && g_legalGotoMainMenu) {
+    // (v1.1.3) Legal's own Process, its timer zeroed above, calls GotoMainMenu itself (now, or on a later frame) once the
+    // platform's user is ready: its check at +0x34, [manager] vfunc +0x80 == 2 -> vfunc +0x70(2), byte +0x10 (manager
+    // Steam 0x2D8BB50, GOG 0x2CD53F8, EGS 0x2C18AF8). The call here only wraps the startup save acceleration, so it is
+    // made only where there is one (Steam's and GOG's save object). EGS's Epic sign-in is not ready on Legal's first
+    // frame: this call started the profile load before it, and the profile load never ended (a friend's 1.1.2 log:
+    // "profile load 6960 -> -1"); there the game's own call follows when the sign-in is done.
+    if (self && !g_legalExitWatchFired && g_legalExitWatchArmed && g_legalGotoMainMenu && g_game->startupSteamSaveGlobal) {
         g_legalForcedNativeExit = true;
         if (!g_timingForcedGotoMs) g_timingForcedGotoMs = GetTickCount64();
         g_startupThreadId = GetCurrentThreadId();
@@ -787,9 +829,10 @@ void ApplyEarlyStartupSkip() {
     if (!g_skipRequested) return;
 
     auto* base = reinterpret_cast<unsigned char*>(GetModuleHandleW(nullptr));
-    if (!base) {
+    if (!base || !g_game) {   // (v1.1.0: a build this proxy does not know)
         g_legalProcessSignatureMismatch = true;
         g_legalExitWatchSignatureMismatch = true;
+        g_legalGotoMainMenuSignatureMismatch = true;
         return;
     }
 
@@ -798,13 +841,17 @@ void ApplyEarlyStartupSkip() {
     if (ArmProfileLoadHooks(base))
         ArmStartupUiHide(base);
 
-    auto* gotoTarget = base + kRvaUiMenuStateLegalGotoMainMenu;
-    if (BytesEqual(gotoTarget, kLegalGotoMainMenuSig, kLegalGotoMainMenuSigSize))
+    // (v1.1.0) its first call's displacement is this build's
+    unsigned char gotoSig[kLegalGotoMainMenuSigSize];
+    for (usize i = 0; i < kLegalGotoMainMenuSigSize; ++i) gotoSig[i] = kLegalGotoMainMenuSig[i];
+    for (usize i = 0; i < 4; ++i) gotoSig[7 + i] = g_game->legalGotoMainMenuCall[i];
+    auto* gotoTarget = base + g_game->legalGotoMainMenu;
+    if (BytesEqual(gotoTarget, gotoSig, kLegalGotoMainMenuSigSize))
         g_legalGotoMainMenu = reinterpret_cast<LegalGotoMainMenuFn_>(gotoTarget);
     else
         g_legalGotoMainMenuSignatureMismatch = true;
 
-    g_legalProcessTarget = base + kRvaUiMenuStateLegalProcess;
+    g_legalProcessTarget = base + g_game->legalProcess;
     if (!BytesEqual(g_legalProcessTarget, kLegalProcessPrologue, kLegalProcessPrologueSize)) {
         g_legalProcessSignatureMismatch = true;
         return;
@@ -834,7 +881,7 @@ DWORD_ WINAPI BootstrapThread(void*) {
     
     
     
-    if (g_skipRequested)
+    if (g_skipRequested && g_game)
         ArmDlcMountHooks(base);
 
     wchar_t path[MAX_PATH_]{};
@@ -907,8 +954,12 @@ void ApplyEarlyLauncherSkip() {
     if (GetPrivateProfileIntW(L"Startup", L"SkipLauncher", 0, iniPath) == 0) return;
     auto* base = reinterpret_cast<unsigned char*>(GetModuleHandleW(nullptr));
     if (!base) return;
-    unsigned char* at = base + 0xC8309Bu;
-    const unsigned char expected[5] = {0x84, 0xDB, 0x74, 0x2D, 0xE8};
+    if (!g_game) {   // (v1.1.0: a build this proxy does not know)
+        g_launcherSkipMismatch = true;
+        return;
+    }
+    unsigned char* at = base + g_game->launcherCheck;   // (GOG's: je +2E)
+    const unsigned char expected[5] = {0x84, 0xDB, 0x74, g_game->launcherJump, 0xE8};
     for (int i = 0; i < 5; ++i) {
         if (at[i] != expected[i]) {
             g_launcherSkipMismatch = true;
@@ -933,6 +984,7 @@ extern "C" BOOL_ WINAPI DllMain(HMODULE_ module, DWORD_ reason, void*) {
         g_timingAttachMs = GetTickCount64();
         g_self = module;
         DisableThreadLibraryCalls(module);
+        g_game = DetectGameBuild();   // (v1.1.0)
         ApplyEarlyStartupSkip();
         ApplyEarlyLauncherSkip();
         HANDLE_ thread = CreateThread(nullptr, 0, &BootstrapThread, nullptr, 0, nullptr);

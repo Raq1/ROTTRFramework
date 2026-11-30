@@ -1,5 +1,5 @@
 // Mods' sounds played instead of the game's (see sound_replace.h). Addresses: the retail Steam ROTTR.exe
-// (GameBuild::kSupportedTimestamp); every hooked or called function is checked against its first bytes.
+// (GameBuild::kSteamTimestamp); every hooked or called function is checked against its first bytes.
 #include "sound_replace.h"
 
 #include "features.h"
@@ -32,29 +32,29 @@ namespace fs = std::filesystem;
 namespace {
 // cdc::SoundPlexWave::SoundPlexWave(this, PlexBucket*, const dtp::SoundPlex::Wave*, cdc::Sample*, const Controls*,
 // const Controls3d*, SoundOwner*, uint32 plex DTP ID, SoundEffectOwner* buss, SoundPlex* parent)
-constexpr std::uintptr_t kRvaWaveCtor = 0x00397070;
+const std::uintptr_t kRvaWaveCtor = GameBuild::Rva(0x00397070);
 constexpr std::uint8_t kWaveCtorSig[] = {0x4C, 0x8B, 0xDC, 0x49, 0x89, 0x5B, 0x08, 0x49, 0x89, 0x6B, 0x10, 0x49, 0x89, 0x73, 0x18, 0x49,
                                          0x89, 0x7B, 0x20, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x40, 0x48, 0x8B, 0x84, 0x24, 0x98, 0x00, 0x00};
-constexpr std::uintptr_t kRvaWaveCtorCall = 0x0039F663;   // its one caller (CreatePlexHierarchy): call rel32 -> the ctor
+const std::uintptr_t kRvaWaveCtorCall = GameBuild::Rva(0x0039F663);   // its one caller (CreatePlexHierarchy): call rel32 -> the ctor
 constexpr std::uint8_t kWaveCtorCallSig[] = {0xE8, 0x08, 0x7A, 0xFF, 0xFF};
 // cdc::Sample::Create(Type, int lengthInBytes, int loopStart, int loopEnd, int sampleRate, float highestPeak): the
 // game heap's 0x38-byte sample, reference count 1
-constexpr std::uintptr_t kRvaSampleCreate = 0x0039DCA0;
+const std::uintptr_t kRvaSampleCreate = GameBuild::Rva(0x0039DCA0);
 constexpr std::uint8_t kSampleCreateSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x48,
                                              0x89, 0x7C, 0x24, 0x20, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x20, 0x8B, 0x74, 0x24, 0x50, 0x8B, 0xD9};
 // FMOD Ex (linked into the game): FMOD::System::createSound, FMOD::Sound::getDefaults
-constexpr std::uintptr_t kRvaCreateSound = 0x00A5A2C0;
+const std::uintptr_t kRvaCreateSound = GameBuild::Rva(0x00A5A2C0);
 constexpr std::uint8_t kCreateSoundSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x48,
                                             0x8B, 0xF2, 0x49, 0x8B, 0xD9, 0x48, 0x8D, 0x54, 0x24, 0x30, 0x41, 0x8B, 0xF8, 0xE8, 0x3E, 0x28};
-constexpr std::uintptr_t kRvaGetDefaults = 0x00A5ABD0;
+const std::uintptr_t kRvaGetDefaults = GameBuild::Rva(0x00A5ABD0);
 constexpr std::uint8_t kGetDefaultsSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x48,
                                             0x8B, 0xF2, 0x49, 0x8B, 0xD9, 0x48, 0x8D, 0x54, 0x24, 0x30, 0x49, 0x8B, 0xF8, 0xE8, 0x6E, 0x6A};
 // localstr_get_voice_language(): mov eax, [rip + disp32]; ret (TR2_x64_final 0x95DD0: g_languageOverride + 0x5C)
-constexpr std::uintptr_t kRvaGetVoiceLanguage = 0x00083720;
+const std::uintptr_t kRvaGetVoiceLanguage = GameBuild::Rva(0x00083720);
 constexpr std::uint8_t kGetVoiceLanguageSig[] = {0x8B, 0x05};
 // localstr_get_language(): the same, the text language (TR2_x64_final 0x95A50: g_languageOverride + 4; retail 0xFB3AE8,
 // the voice language's 0xFB3AF0: both written by the language change, retail 0x826C0 / TR2 0x94EF0)
-constexpr std::uintptr_t kRvaGetTextLanguage = 0x000833A0;
+const std::uintptr_t kRvaGetTextLanguage = GameBuild::Rva(0x000833A0);
 
 // (v0.9.455) Bank sounds in the voice language. A .drm's sections (cdc::ResolveReceiver::ReceiveData, retail 0x347A99 /
 // TR2 0x36AA16: for each 0x14-byte section header, +4 type, +0x10 locale mask) are loaded only when (locale & mask) ==
@@ -66,7 +66,7 @@ constexpr std::uintptr_t kRvaGetTextLanguage = 0x000833A0;
 // instructions (mov ecx, [rdx + 0xB]; mov eax, ecx: rdx is the header + 5) call kBankLocaleStub: for a sound bank
 // section (type 6) whose locale has the voice language's bit, the text language's bit is added; for one without it, it
 // is taken out; then eax = ecx as before. Every other section, and language-free sounds, as the game reads them.
-constexpr std::uintptr_t kRvaSectionLocaleCheck = 0x00347A99;
+const std::uintptr_t kRvaSectionLocaleCheck = GameBuild::Rva(0x00347A99);
 constexpr std::uint8_t kSectionLocaleCheckSig[] = {0x8B, 0x4A, 0x0B, 0x8B, 0xC1, 0x23, 0x44, 0x24, 0x74,
                                                    0x44, 0x23, 0xF9, 0x3B, 0x44, 0x24, 0x74, 0x75};
 constexpr std::uint8_t kSectionLocaleCheckBefore[] = {0x48, 0x83, 0xC2, 0x05};   // add rdx, 5 (at -0x1B)
@@ -84,28 +84,28 @@ constexpr std::size_t kBankStubTextAt = 13, kBankStubVoiceAt = 25;   // the two 
 // the foley settings' places (checked: the code that uses them): SoundPlexWave's m_voice (+0x40, stored after
 // VoiceCollection::Create), SoundPlexLeaf's own volume scale (+0x2C) and its result (+0x30) (SoundPlexLeaf::Update),
 // Voice's base frequency (+0x28C, VoiceCollection::Create: Sound::getDefaults into it)
-constexpr std::uintptr_t kRvaWaveVoiceStore = 0x00397178;
+const std::uintptr_t kRvaWaveVoiceStore = GameBuild::Rva(0x00397178);
 constexpr std::uint8_t kWaveVoiceStoreSig[] = {0x48, 0x89, 0x43, 0x40};
-constexpr std::uintptr_t kRvaLeafScale = 0x003BF285;
+const std::uintptr_t kRvaLeafScale = GameBuild::Rva(0x003BF285);
 constexpr std::uint8_t kLeafScaleSig[] = {0xF3, 0x0F, 0x59, 0x41, 0x2C, 0xF3, 0x0F, 0x11, 0x41, 0x30};
-constexpr std::uintptr_t kRvaVoiceFrequency = 0x0039DF25;
+const std::uintptr_t kRvaVoiceFrequency = GameBuild::Rva(0x0039DF25);
 constexpr std::uint8_t kVoiceFrequencySig[] = {0x48, 0x8D, 0x93, 0x8C, 0x02, 0x00, 0x00};
 constexpr std::size_t kWaveScale = 0x2C, kWaveScaled = 0x30, kWaveVoice = 0x40, kVoiceFrequency = 0x28C;
-constexpr std::uintptr_t kRvaFmodSystem = 0x0233C4A0;   // cdc::gFMOD (FMOD::System*)
-constexpr std::uintptr_t kRvaAudioEngine = 0x0233C4D0;  // cdc::g_AudioEngine; +0x7CE70: its audio update lock
+const std::uintptr_t kRvaFmodSystem = GameBuild::Rva(0x0233C4A0);   // cdc::gFMOD (FMOD::System*)
+const std::uintptr_t kRvaAudioEngine = GameBuild::Rva(0x0233C4D0);  // cdc::g_AudioEngine; +0x7CE70: its audio update lock
 constexpr std::size_t kAudioLock = 0x7CE70;
 // cdc::MultiplexStream::Init(this, StreamType, char priority, const char* name, int, SoundPlex*, bool): type 0 (a sound
 // stream) opens "<sm_soundStreamDir><name>.mul" (the name copied into the stream, +0x140)
-constexpr std::uintptr_t kRvaStreamInit = 0x003A7620;
+const std::uintptr_t kRvaStreamInit = GameBuild::Rva(0x003A7620);
 constexpr std::uint8_t kStreamInitSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57,
                                            0x48, 0x81, 0xEC, 0x50, 0x02, 0x00, 0x00, 0x48, 0x8B, 0xD9, 0x49, 0x8B, 0xF1, 0x48, 0x81, 0xC1};
 // (v0.9.476) cdc::Sample::Upload(this, int, const void* fsb, int): FMOD::System::createSound of a bank sound's FSB5
 // (mode 0x0A000A40 / 42 with a loop, exinfo length = sample +0x14, frequency +0x24), then getSubSound(0) into +8: what
 // cdc::WaveSection::HandleResourceData does with each wave resource after building its sample from the resource's
 // 0x14-byte header (frequency, loop start, loop end, priority, volume). Its call of createSound is checked too.
-constexpr std::uintptr_t kRvaSampleUpload = 0x003C2E30;
+const std::uintptr_t kRvaSampleUpload = GameBuild::Rva(0x003C2E30);
 constexpr std::uint8_t kSampleUploadSig[] = {0x48, 0x89, 0x6C, 0x24, 0x20, 0x56, 0x48, 0x81, 0xEC, 0x10, 0x01, 0x00, 0x00, 0x80, 0x3D};
-constexpr std::uintptr_t kRvaSampleUploadCreateCall = 0x003C2F03;
+const std::uintptr_t kRvaSampleUploadCreateCall = GameBuild::Rva(0x003C2F03);
 constexpr std::size_t kBankHeader = 0x14;
 // cdc::SoundOwner: the emitting object's zone ID (set by animation sound triggers, barks, action graph sound nodes)
 constexpr std::size_t kOwnerObject = 0x344;
@@ -591,6 +591,7 @@ void InstallBankLanguage() {
 }
 
 bool Install() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     if (g_installed) return true;
     if (!g_bankLanguageInstalled) InstallBankLanguage();   // (v0.9.455: whatever else is found)
     if (!GameBuild::VerifyBytes(kRvaWaveCtorCall, kWaveCtorCallSig, sizeof(kWaveCtorCallSig)) ||

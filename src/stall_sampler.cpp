@@ -1,5 +1,6 @@
 // Where the game stops presenting frames (stall_sampler.h).
 #include "stall_sampler.h"
+#include "game_build.h"
 
 #include <windows.h>
 #include <psapi.h>
@@ -39,7 +40,7 @@ constexpr ULONGLONG kHangDumpMs = 15000;
 // report now also has every thread's stack once and the render device's frame state, and the dump is written once a
 // hang was reported, whether or not the game is still in front.
 constexpr int kCensusMax = 256;
-constexpr std::uintptr_t kRvaRenderDevice = 0x01A53E40ull;   // cdc::CommonRenderDevice* (the PC DX12 device)
+const std::uintptr_t kRvaRenderDevice = GameBuild::Rva(0x01A53E40ull);   // cdc::CommonRenderDevice* (the PC DX12 device)
 
 std::atomic<ULONGLONG> g_lastPresentMs{0};
 std::atomic<DWORD> g_gameThread{0};
@@ -511,19 +512,19 @@ void ReportRenderDevice() {
 // since the next frame's flush is queued after this one. A wait there that lasts 3 s while no frame comes is that
 // hang: the event is set, the same as EventFlags32::Set, and the flush goes on.
 // ExecutePasses: mov r11, rsp; mov [r11+18h], r8; mov [r11+8], rcx; push rbp; push r12; push r14; sub rsp, 70h
-constexpr std::uintptr_t kRvaExecutePasses = 0x002B1310ull;
+const std::uintptr_t kRvaExecutePasses = GameBuild::Rva(0x002B1310ull);
 constexpr std::uint8_t kExecutePassesSig[] = {0x4C, 0x8B, 0xDC, 0x4D, 0x89, 0x43, 0x18, 0x49, 0x89, 0x4B,
                                               0x08, 0x55, 0x41, 0x54, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x70};
 // mov rcx, [rsp+0C8h] (the IEventFlags); movsxd rdx, ebx (the pass's bit); mov rax, [rcx]; call [rax+18h] (WaitAny)
-constexpr std::uintptr_t kRvaExecutePassesWait = 0x002B13C6ull, kRvaExecutePassesWaitReturn = 0x002B13D7ull;
+const std::uintptr_t kRvaExecutePassesWait = GameBuild::Rva(0x002B13C6ull), kRvaExecutePassesWaitReturn = GameBuild::Rva(0x002B13D7ull);
 constexpr std::uint8_t kExecutePassesWaitSig[] = {0x48, 0x8B, 0x8C, 0x24, 0xC8, 0x00, 0x00, 0x00, 0x48,
                                                   0x63, 0xD3, 0x48, 0x8B, 0x01, 0xFF, 0x50, 0x18};
 // WaitAny: sub rsp, 148h; ...; or r9d, -1; lea rdx, [rsp+40h] (the events); xor r8d, r8d; mov ecx, r10d; call [WFMO]
-constexpr std::uintptr_t kRvaWaitAny = 0x003C91E0ull, kRvaWaitAnyWait = 0x003C9226ull, kRvaWaitAnyReturn = 0x003C923Bull;
+const std::uintptr_t kRvaWaitAny = GameBuild::Rva(0x003C91E0ull), kRvaWaitAnyWait = GameBuild::Rva(0x003C9226ull), kRvaWaitAnyReturn = GameBuild::Rva(0x003C923Bull);
 constexpr std::uint8_t kWaitAnySig[] = {0x48, 0x81, 0xEC, 0x48, 0x01, 0x00, 0x00};
 constexpr std::uint8_t kWaitAnyWaitSig[] = {0x41, 0x83, 0xC9, 0xFF, 0x48, 0x8D, 0x54, 0x24, 0x40,
                                             0x45, 0x33, 0xC0, 0x41, 0x8B, 0xCA, 0xFF, 0x15};
-constexpr std::uintptr_t kRvaEventFlags32Vtable = 0x00D422E0ull;   // cdc::EventFlags32 (+8: 32 events, +0x108 count)
+const std::uintptr_t kRvaEventFlags32Vtable = GameBuild::Rva(0x00D422E0ull);   // cdc::EventFlags32 (+8: 32 events, +0x108 count)
 constexpr ULONGLONG kLostPassMs = 3000;
 constexpr int kMaxLostPassReleases = 32;
 
@@ -534,14 +535,15 @@ std::uint64_t g_lostPassHandle = 0;
 ULONGLONG g_lostPassSince = 0;
 
 bool LostPassCodeMatches(std::uintptr_t base) {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     __try {
-        return std::memcmp(reinterpret_cast<const void*>(base + kRvaExecutePasses), kExecutePassesSig,
-                           sizeof(kExecutePassesSig)) == 0 &&
-               std::memcmp(reinterpret_cast<const void*>(base + kRvaExecutePassesWait), kExecutePassesWaitSig,
-                           sizeof(kExecutePassesWaitSig)) == 0 &&
-               std::memcmp(reinterpret_cast<const void*>(base + kRvaWaitAny), kWaitAnySig, sizeof(kWaitAnySig)) == 0 &&
-               std::memcmp(reinterpret_cast<const void*>(base + kRvaWaitAnyWait), kWaitAnyWaitSig,
-                           sizeof(kWaitAnyWaitSig)) == 0;
+        return GameBuild::CodeMatches(reinterpret_cast<const void*>(base + kRvaExecutePasses), kExecutePassesSig,
+                                      sizeof(kExecutePassesSig)) &&
+               GameBuild::CodeMatches(reinterpret_cast<const void*>(base + kRvaExecutePassesWait), kExecutePassesWaitSig,
+                                      sizeof(kExecutePassesWaitSig)) &&
+               GameBuild::CodeMatches(reinterpret_cast<const void*>(base + kRvaWaitAny), kWaitAnySig, sizeof(kWaitAnySig)) &&
+               GameBuild::CodeMatches(reinterpret_cast<const void*>(base + kRvaWaitAnyWait), kWaitAnyWaitSig,
+                                      sizeof(kWaitAnyWaitSig));
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }

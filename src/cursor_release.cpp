@@ -13,7 +13,7 @@
 // the game hide and confine it again by itself once it is not released any more.
 namespace CursorRelease {
 namespace {
-constexpr std::uintptr_t kRvaUpdateCursor = 0x00C6BB30ull;
+const std::uintptr_t kRvaUpdateCursor = GameBuild::Rva(0x00C6BB30ull);
 constexpr std::size_t kStateShown = 0x90, kStateClipped = 0x91;
 // prologue up to "mov rax, [__security_cookie]" (its rip-relative operand is not compared)
 constexpr std::uint8_t kUpdateCursorSig[] = {

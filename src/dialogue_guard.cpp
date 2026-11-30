@@ -33,7 +33,7 @@
 
 namespace DialogueGuard {
 namespace {
-constexpr std::uintptr_t kRvaRegisterActor = 0x0055BA20ull, kRvaInstancePool = 0x024EEAD0ull;
+const std::uintptr_t kRvaRegisterActor = GameBuild::Rva(0x0055BA20ull), kRvaInstancePool = GameBuild::Rva(0x024EEAD0ull);
 // push rbp; push rdi; push r14; sub rsp, 30h; mov r14d, r8d; mov rdi, rdx; mov rbp, rcx; test rdx, rdx; je ...;
 // cmp qword [rcx+328h], 0
 constexpr std::uint8_t kRegisterActorSig[] = {0x40, 0x55, 0x57, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x30, 0x45, 0x8B,

@@ -106,6 +106,10 @@ int main(int argc, char** argv) {
     cb2[48][2] = cb2[50][2] = cb2[52][2] = 0.5f;
     set(53, 1200, 800, 400, 200);                     // ends: the farthest first
     set(70, 1e6f, 1e6f, 1e6f, 1e6f);                  // extents
+    // (1.1.12) argv[3] "lateral": cascade 3 ends at the side at 150 (max(|x|, |y|) of the view position); "nonnested":
+    // cascade 2 at 100 (narrower than 3: near 3's end the farther one does not hold the pixel)
+    if (argc > 3 && std::strcmp(argv[3], "lateral") == 0) set(70, 1e6f, 1e6f, 1e6f, 150.0f);
+    if (argc > 3 && std::strcmp(argv[3], "nonnested") == 0) set(70, 1e6f, 1e6f, 100.0f, 1e6f);
     set(71, 0, 0, 1.0f / A, 1.0f / A);                // texel size
     float cb10[4][4] = {};
     // r1 = x * cb10[0] + y * cb10[1] + z * cb10[2] + cb10[3]: cascade 0's map in quadrant 0 (u, v = 0.25 + x / 5600),

@@ -63,7 +63,14 @@ int StreamUnitSlots(UnitSlot* out, int capacity);   // the 32 slots, in order
 // (v0.9.520) The time of day's own stream layers switched with it (game thread; the WeatherManager's type indices).
 // (v0.9.521) the loaded units' time-of-day layers made those of a time of day (the game's own for it, else the
 // game's mapped to it); game thread, nothing while the game loads
-void SwitchTimeOfDayLayers(int toType, const char* reason);
+// (v1.1.10) ownType: the level's own time of day (before the Weather tab's; -1 not known): a unit left without any lighting
+// layer (TOD_) keeps one (its own TOD_<time of day>, else the game's from another time of day, else TOD_<the level's>):
+// without one its lights and reflection probes were off, and a cave reflected the sky at the screen's edges.
+// newUnitsOnly: only the units not looked at since the load (loaded 2 s or more)
+void SwitchTimeOfDayLayers(int toType, const char* reason, int ownType = -1, bool newUnitsOnly = false);
 // (v0.9.521) once per load, 2 s after it: the time-of-day layers to be matched again (game thread)
 bool TimeOfDayLayersDue();
+// (v1.1.10) while the Weather tab's time of day is on: every 2 s, the units come in since (streamed in during play: never
+// matched before, so a cave kept the layers the game gave it) matched to it (game thread)
+void MatchNewUnitsTimeOfDay(int toType, int ownType);
 }  // namespace Cutscenes

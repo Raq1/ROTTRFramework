@@ -23,6 +23,7 @@ struct ShadowBlendShader {
     const char* name;            // its file offset in the retail ROTTR.exe
     int kernel;                  // its filter kernel's instruction count
     std::size_t rt;              // (v0.9.570) the byte offset of its sun mask marker (0 in data: not read)
+    std::size_t blend;           // (v1.1.11) the byte offset of its blend width (0.2 in data; a tiny one: no blend)
 };
 #include "shadow_blend_shaders.inc"
 // (v0.9.525) the tiled lighting shaders with the spot lights' shadows over 4 x 4 taps; (v0.9.526) and contact shadows
@@ -169,12 +170,18 @@ void SetRtLampShadows(bool on) { g_rtLampShadows.store(on); }   // (v0.9.561)
 bool RtLampShadows() { return g_rtLampShadows.load(); }
 
 // (v0.9.570) the sun's shadow pass: its patched shader with the sun mask's marker 0 (as made) or 1 (a copy, re-signed)
+// (v1.1.11) the key: bit 0 the probe's sun mask read, bit 1 no cascade blend (the blend width tiny in a copy; with
+// neither, the game's own shader)
 std::atomic<bool> g_rtSunShadows{false};
+std::atomic<bool> g_cascadeBlend{true};
 std::mutex g_sunLock;
-std::vector<unsigned char> g_sunShaders[kCount];   // (g_sunLock) the marker-1 copies
-D3D12_SHADER_BYTECODE g_sunBytecode[kCount][2];
+std::vector<unsigned char> g_sunShaders[kCount][4];   // (g_sunLock) the copies, by key
+D3D12_SHADER_BYTECODE g_sunBytecode[kCount][4];
+std::atomic<bool> g_sunGameOwnLogged[kCount];
 void SetRtSunShadows(bool on) { g_rtSunShadows.store(on); }
 bool RtSunShadows() { return g_rtSunShadows.load(); }
+void SetCascadeBlend(bool on) { g_cascadeBlend.store(on); }   // (v1.1.11)
+bool CascadeBlend() { return g_cascadeBlend.load(); }
 int SunPassVariant(const D3D12_SHADER_BYTECODE& ps) {
     if (!ps.pShaderBytecode || ps.BytecodeLength < 32) return -1;
     const auto* bytes = static_cast<const unsigned char*>(ps.pShaderBytecode);
@@ -183,22 +190,30 @@ int SunPassVariant(const D3D12_SHADER_BYTECODE& ps) {
         if (std::memcmp(bytes + 4, kShadowBlendShaders[i].original, 16) == 0) return static_cast<int>(i);
     return -1;
 }
-std::uint32_t SunPassKey() { return g_rtSunShadows.load() ? 1u : 0u; }
+std::uint32_t SunPassKey() { return (g_rtSunShadows.load() ? 1u : 0u) | (g_cascadeBlend.load() ? 0u : 2u); }
 const D3D12_SHADER_BYTECODE* SunPassBytecode(int variant, std::uint32_t key) {
     if (variant < 0 || static_cast<std::size_t>(variant) >= kCount) return nullptr;
     const ShadowBlendShader& shader = kShadowBlendShaders[variant];
-    if (shader.rt < 20 || shader.rt + 4 > shader.size) return nullptr;
-    const bool rt = (key & 1) != 0;
+    if (shader.rt < 20 || shader.rt + 4 > shader.size || shader.blend < 20 || shader.blend + 4 > shader.size) return nullptr;
+    key &= 3u;
+    const bool rt = (key & 1) != 0, noBlend = (key & 2) != 0;
+    if (noBlend && !rt) {   // (v1.1.11) neither: the game's own shader
+        if (!g_sunGameOwnLogged[variant].exchange(true))
+            Log::Writef("RenderTweaks: the sun's shadow pass (shader %s of ROTTR.exe): the game's own shader (no cascade "
+                        "blend)", shader.name);
+        return nullptr;
+    }
     std::lock_guard<std::mutex> lock(g_sunLock);
-    D3D12_SHADER_BYTECODE& code = g_sunBytecode[variant][rt ? 1 : 0];
-    if (!rt) {
+    D3D12_SHADER_BYTECODE& code = g_sunBytecode[variant][key];
+    if (key == 0) {
         code.pShaderBytecode = shader.data;
         code.BytecodeLength = shader.size;
     } else if (!code.pShaderBytecode) {
-        std::vector<unsigned char>& copy = g_sunShaders[variant];
+        std::vector<unsigned char>& copy = g_sunShaders[variant][key];
         copy.assign(shader.data, shader.data + shader.size);
-        const float one = 1.0f;
-        std::memcpy(copy.data() + shader.rt, &one, 4);
+        const float one = 1.0f, tiny = 1e-6f;   // (the blend's width tiny: its weight 0 wherever the pixel is held)
+        if (rt) std::memcpy(copy.data() + shader.rt, &one, 4);
+        if (noBlend) std::memcpy(copy.data() + shader.blend, &tiny, 4);
         std::uint8_t sum[16];
         if (!DxbcEightWeight::Checksum(copy.data(), copy.size(), sum)) {
             copy.clear();
@@ -208,7 +223,7 @@ const D3D12_SHADER_BYTECODE* SunPassBytecode(int variant, std::uint32_t key) {
         code.pShaderBytecode = copy.data();
         code.BytecodeLength = copy.size();
     }
-    if (!g_used[variant].exchange(true))
+    if (!noBlend && !g_used[variant].exchange(true))
         Log::Writef("RenderTweaks: the sun's shadow pass (shader %s of ROTTR.exe, a filter of %d instructions) blends "
                     "its cascades: the patched shader used (%zu bytes)", shader.name, shader.kernel, shader.size);
     return &code;

@@ -102,74 +102,74 @@
 
 namespace {
 
-constexpr std::uintptr_t kRvaGetLocalPlayerInstance = 0x00403BF0ull;
-constexpr std::uintptr_t kRvaGetTargetInstance = 0x0082D470ull;          // CombatManager::GetTargetInstance(ESenseType, bool)
-constexpr std::uintptr_t kRvaPlayerComponentIdUse = 0x0082D47Cull;       // mov r9d,[ComponentArrayID<PlayerComponent>::s_id]
-constexpr std::uintptr_t kRvaPlayerComponentId = 0x010FAA90ull;
-constexpr std::uintptr_t kRvaTryToGetMeleeMoveComponent = 0x008531F0ull; // cdc::TryToGetMeleeMoveComponent(Instance*)
-constexpr std::uintptr_t kRvaTryToGetNpcComponent = 0x0024FCA0ull;       // TryToGetNpcComponent(Instance*)
-constexpr std::uintptr_t kRvaMeleeMoveDtpLoad = 0x005E3EC5ull;           // mov rcx,[rdi+440h] (MeleeMoveComponent::GetMeleeMove)
-constexpr std::uintptr_t kRvaCombatManagerLoad = 0x0068149Aull;          // mov rcx,[r14+31B0h] (CSCAF_E_ProcessMeleeMove)
-constexpr std::uintptr_t kRvaGetAnimComponent = 0x003DDF50ull;           // Instance::GetAnimComponentV2
-constexpr std::uintptr_t kRvaSetMotionSourcesType = 0x0011C985ull;       // mov [rdx+534h],eax (cdc::AnimStateGraph::SetMotionSources)
-constexpr std::uintptr_t kRvaSetMotionSourcesFlags = 0x0011C99Dull;      // and byte ptr [rdx+53Ch],0FEh
+const std::uintptr_t kRvaGetLocalPlayerInstance = GameBuild::Rva(0x00403BF0ull);
+const std::uintptr_t kRvaGetTargetInstance = GameBuild::Rva(0x0082D470ull);          // CombatManager::GetTargetInstance(ESenseType, bool)
+const std::uintptr_t kRvaPlayerComponentIdUse = GameBuild::Rva(0x0082D47Cull);       // mov r9d,[ComponentArrayID<PlayerComponent>::s_id]
+const std::uintptr_t kRvaPlayerComponentId = GameBuild::Rva(0x010FAA90ull);
+const std::uintptr_t kRvaTryToGetMeleeMoveComponent = GameBuild::Rva(0x008531F0ull); // cdc::TryToGetMeleeMoveComponent(Instance*)
+const std::uintptr_t kRvaTryToGetNpcComponent = GameBuild::Rva(0x0024FCA0ull);       // TryToGetNpcComponent(Instance*)
+const std::uintptr_t kRvaMeleeMoveDtpLoad = GameBuild::Rva(0x005E3EC5ull);           // mov rcx,[rdi+440h] (MeleeMoveComponent::GetMeleeMove)
+const std::uintptr_t kRvaCombatManagerLoad = GameBuild::Rva(0x0068149Aull);          // mov rcx,[r14+31B0h] (CSCAF_E_ProcessMeleeMove)
+const std::uintptr_t kRvaGetAnimComponent = GameBuild::Rva(0x003DDF50ull);           // Instance::GetAnimComponentV2
+const std::uintptr_t kRvaSetMotionSourcesType = GameBuild::Rva(0x0011C985ull);       // mov [rdx+534h],eax (cdc::AnimStateGraph::SetMotionSources)
+const std::uintptr_t kRvaSetMotionSourcesFlags = GameBuild::Rva(0x0011C99Dull);      // and byte ptr [rdx+53Ch],0FEh
 // Animation tables and library registry (the same checks as acro.cpp).
-constexpr std::uintptr_t kRvaResolveAnimation = 0x001BE220ull;
-constexpr std::uintptr_t kRvaGetKeylistRegistry = 0x001146DCull;
-constexpr std::uintptr_t kRvaRefCounts = 0x0160E5E0ull;
-constexpr std::uintptr_t kRvaAnimByNumber = 0x015CFD50ull;
-constexpr std::uintptr_t kRvaRegistry = 0x010FB790ull;
+const std::uintptr_t kRvaResolveAnimation = GameBuild::Rva(0x001BE220ull);
+const std::uintptr_t kRvaGetKeylistRegistry = GameBuild::Rva(0x001146DCull);
+const std::uintptr_t kRvaRefCounts = GameBuild::Rva(0x0160E5E0ull);
+const std::uintptr_t kRvaAnimByNumber = GameBuild::Rva(0x015CFD50ull);
+const std::uintptr_t kRvaRegistry = GameBuild::Rva(0x010FB790ull);
 // Target lock-on: the NPC list, enemies, the camera, the melee input.
-constexpr std::uintptr_t kRvaInputActionRequested = 0x001ADB50ull;      // INPUT_ActionRequested(controller, action)
-constexpr std::uintptr_t kRvaIsEnemyOf = 0x004F2750ull;                 // NpcComponent::IsEnemyOf(Instance*)
-constexpr std::uintptr_t kRvaNpcListLoad = 0x0070259Full;               // mov rbx,[NpcComponent list head] (a melee strike loop)
-constexpr std::uintptr_t kRvaNpcList = 0x02D62CE8ull;
-constexpr std::uintptr_t kRvaNpcListInstanceUse = 0x007025B0ull;        // mov rdx,[rbx+3C8h] (NpcComponent::m_pInstance)
-constexpr std::uintptr_t kRvaNpcListNextUse = 0x007025CFull;            // mov rbx,[rbx+1A58h] (next NpcComponent)
-constexpr std::uintptr_t kRvaNpcDeadUse = 0x004F28D7ull;                // test byte ptr [rcx+1931h],1 (NpcComponent::IsFinishable)
-constexpr std::uintptr_t kRvaCameraForward = 0x0014A680ull;             // CameraManager::GetActiveCamera_Forward(out, id)
-constexpr std::uintptr_t kRvaCameraPosition = 0x0014A6E0ull;            // CameraManager::GetActiveCamera_Position(out, id)
-constexpr std::uintptr_t kRvaCameraManagerLoad = 0x006B7258ull;         // mov rcx,[m_pCameraManager] (PSCAF_P_Turn_CameraDir)
-constexpr std::uintptr_t kRvaCameraForwardCall = 0x006B72ADull;         // call GetActiveCamera_Forward (same function)
+const std::uintptr_t kRvaInputActionRequested = GameBuild::Rva(0x001ADB50ull);      // INPUT_ActionRequested(controller, action)
+const std::uintptr_t kRvaIsEnemyOf = GameBuild::Rva(0x004F2750ull);                 // NpcComponent::IsEnemyOf(Instance*)
+const std::uintptr_t kRvaNpcListLoad = GameBuild::Rva(0x0070259Full);               // mov rbx,[NpcComponent list head] (a melee strike loop)
+const std::uintptr_t kRvaNpcList = GameBuild::Rva(0x02D62CE8ull);
+const std::uintptr_t kRvaNpcListInstanceUse = GameBuild::Rva(0x007025B0ull);        // mov rdx,[rbx+3C8h] (NpcComponent::m_pInstance)
+const std::uintptr_t kRvaNpcListNextUse = GameBuild::Rva(0x007025CFull);            // mov rbx,[rbx+1A58h] (next NpcComponent)
+const std::uintptr_t kRvaNpcDeadUse = GameBuild::Rva(0x004F28D7ull);                // test byte ptr [rcx+1931h],1 (NpcComponent::IsFinishable)
+const std::uintptr_t kRvaCameraForward = GameBuild::Rva(0x0014A680ull);             // CameraManager::GetActiveCamera_Forward(out, id)
+const std::uintptr_t kRvaCameraPosition = GameBuild::Rva(0x0014A6E0ull);            // CameraManager::GetActiveCamera_Position(out, id)
+const std::uintptr_t kRvaCameraManagerLoad = GameBuild::Rva(0x006B7258ull);         // mov rcx,[m_pCameraManager] (PSCAF_P_Turn_CameraDir)
+const std::uintptr_t kRvaCameraForwardCall = GameBuild::Rva(0x006B72ADull);         // call GetActiveCamera_Forward (same function)
 // The game's highlight: NpcComponent::UpdateUI calls SurvivalInstinctComponent::EnableNonSIhighlight(+0x193E bit 4,
 // DFA_Highlight) for the enemy every frame (the glow on a death-from-above target); the bit is only recomputed when
 // the enemy's finisher prompt changes.
-constexpr std::uintptr_t kRvaNpcDfaHighlightUse = 0x005432E8ull;      // movzx edx,byte ptr [rdi+193Eh]; mov r8d,2; shr dl,4
-constexpr std::uintptr_t kRvaNpcDfaHighlightCall = 0x005432FBull;     // call EnableNonSIhighlight
-constexpr std::uintptr_t kRvaEnableNonSiHighlight = 0x005D27B0ull;
+const std::uintptr_t kRvaNpcDfaHighlightUse = GameBuild::Rva(0x005432E8ull);      // movzx edx,byte ptr [rdi+193Eh]; mov r8d,2; shr dl,4
+const std::uintptr_t kRvaNpcDfaHighlightCall = GameBuild::Rva(0x005432FBull);     // call EnableNonSIhighlight
+const std::uintptr_t kRvaEnableNonSiHighlight = GameBuild::Rva(0x005D27B0ull);
 // cdc::AnimComponentV2::SetAnimGraphGoal(type, value) (combat_air.cpp hooks it: its first 6 bytes may be a jump).
-constexpr std::uintptr_t kRvaSetAnimGraphGoal = 0x0011C580ull;
-constexpr std::uintptr_t kRvaSetAnimGraphGoalBody = 0x0011C586ull;
+const std::uintptr_t kRvaSetAnimGraphGoal = GameBuild::Rva(0x0011C580ull);
+const std::uintptr_t kRvaSetAnimGraphGoalBody = GameBuild::Rva(0x0011C586ull);
 // Invincible during the kick: TryToGetHealthComponent (features.cpp's Infinite Health uses it too) and
 // cdc::HealthComponent::SetInvincible(int ms) (< 0: forever); retail: [health +0x2B0] +0x28 the end time (i64, < 0
 // forever), +0x30 the duration.
-constexpr std::uintptr_t kRvaTryToGetHealthComponent = 0x008531C0ull;
-constexpr std::uintptr_t kRvaSetInvincible = 0x0024CF30ull;
-constexpr std::uintptr_t kRvaSetInvincibleBody = 0x0024CF58ull;
+const std::uintptr_t kRvaTryToGetHealthComponent = GameBuild::Rva(0x008531C0ull);
+const std::uintptr_t kRvaSetInvincible = GameBuild::Rva(0x0024CF30ull);
+const std::uintptr_t kRvaSetInvincibleBody = GameBuild::Rva(0x0024CF58ull);
 // The game's rope, drawn the way the level scripts' visual-only rope is (AGRopeVisualOnly, retail 0x734600):
 // cdc::RopeRenderManager::CreateRopeEntity(Instance* = nullptr), then entity vtable +0x40 (2) once; each frame +0x20
 // GetDrawable -> RopeDrawable::SetRopeRenderData(drawable, &start, &end, dtp::RopeRenderData*) (16-byte vectors),
 // +0x60 SetVisible(true), +0x38 update; at the end +0x60 (false) and +0xC0 release. Lara's rope look: her
 // GrappleComponent (component id [0x1A53AD0]) +0x2A8 dtp::GrappleComponent, +0x48 m_ropeRenderData (as
 // GrappleRope::Render, 0x62B2B0, reads it).
-constexpr std::uintptr_t kRvaCreateRopeEntity = 0x001CAE10ull;
-constexpr std::uintptr_t kRvaSetRopeRenderData = 0x008799B0ull;
-constexpr std::uintptr_t kRvaVisualRopeCreateCall = 0x0073462Aull;     // call CreateRopeEntity (after xor ecx,ecx)
-constexpr std::uintptr_t kRvaVisualRopeInit = 0x0073462Full;           // mov [rsi+60h],rax; ...; mov edx,2; call [rax+40h]
-constexpr std::uintptr_t kRvaVisualRopeRelease = 0x0073467Aull;        // xor edx,edx; call [rax+60h]; ...; call [rax+0C0h]
-constexpr std::uintptr_t kRvaVisualRopeUpdate = 0x00734B05ull;         // call [rax+20h]; ...; call SetRopeRenderData
-constexpr std::uintptr_t kRvaVisualRopeUpdateCall = 0x00734B1Eull;
-constexpr std::uintptr_t kRvaVisualRopeUpdateTail = 0x00734B23ull;     // mov dl,1; call [rax+60h]; ...; call [rax+38h]
-constexpr std::uintptr_t kRvaGrappleRopeIdUse = 0x0062B385ull;         // mov eax,[GrappleComponent id]
-constexpr std::uintptr_t kRvaGrappleComponentId = 0x01A53AD0ull;
-constexpr std::uintptr_t kRvaGrappleRopeDtpUse = 0x0062B3B0ull;        // mov r13,[rdx+2A8h]
-constexpr std::uintptr_t kRvaGrappleRopeDataUse = 0x0062BABCull;       // lea rdx,[r13+48h]; call SetRopeRenderData(points)
+const std::uintptr_t kRvaCreateRopeEntity = GameBuild::Rva(0x001CAE10ull);
+const std::uintptr_t kRvaSetRopeRenderData = GameBuild::Rva(0x008799B0ull);
+const std::uintptr_t kRvaVisualRopeCreateCall = GameBuild::Rva(0x0073462Aull);     // call CreateRopeEntity (after xor ecx,ecx)
+const std::uintptr_t kRvaVisualRopeInit = GameBuild::Rva(0x0073462Full);           // mov [rsi+60h],rax; ...; mov edx,2; call [rax+40h]
+const std::uintptr_t kRvaVisualRopeRelease = GameBuild::Rva(0x0073467Aull);        // xor edx,edx; call [rax+60h]; ...; call [rax+0C0h]
+const std::uintptr_t kRvaVisualRopeUpdate = GameBuild::Rva(0x00734B05ull);         // call [rax+20h]; ...; call SetRopeRenderData
+const std::uintptr_t kRvaVisualRopeUpdateCall = GameBuild::Rva(0x00734B1Eull);
+const std::uintptr_t kRvaVisualRopeUpdateTail = GameBuild::Rva(0x00734B23ull);     // mov dl,1; call [rax+60h]; ...; call [rax+38h]
+const std::uintptr_t kRvaGrappleRopeIdUse = GameBuild::Rva(0x0062B385ull);         // mov eax,[GrappleComponent id]
+const std::uintptr_t kRvaGrappleComponentId = GameBuild::Rva(0x01A53AD0ull);
+const std::uintptr_t kRvaGrappleRopeDtpUse = GameBuild::Rva(0x0062B3B0ull);        // mov r13,[rdx+2A8h]
+const std::uintptr_t kRvaGrappleRopeDataUse = GameBuild::Rva(0x0062BABCull);       // lea rdx,[r13+48h]; call SetRopeRenderData(points)
 // The grapple's instance (the GrappleComponent is on it, not on Lara): Instance::Query(lara, 0x181) (Player::Query:
 // InventoryComponent::GetItemByType(9)), as a PlayerSC grapple condition asks for it (retail 0x668E60).
-constexpr std::uintptr_t kRvaInstanceQuery = 0x003E7350ull;
-constexpr std::uintptr_t kRvaGrappleQueryUse = 0x00668E6Full;          // mov rcx,[rcx+10h]; mov edx,181h; ...; call Query
-constexpr std::uintptr_t kRvaGrappleQueryCall = 0x00668E80ull;
-constexpr std::uintptr_t kRvaGrappleQueryIdUse = 0x00668E8Dull;        // mov eax,[GrappleComponent id]
+const std::uintptr_t kRvaInstanceQuery = GameBuild::Rva(0x003E7350ull);
+const std::uintptr_t kRvaGrappleQueryUse = GameBuild::Rva(0x00668E6Full);          // mov rcx,[rcx+10h]; mov edx,181h; ...; call Query
+const std::uintptr_t kRvaGrappleQueryCall = GameBuild::Rva(0x00668E80ull);
+const std::uintptr_t kRvaGrappleQueryIdUse = GameBuild::Rva(0x00668E8Dull);        // mov eax,[GrappleComponent id]
 constexpr int kQueryGrappleInstance = 0x181;
 // Else any GrappleComponent: the instances live in the instance manager's slot array (retail 0x24EEAD0, 0x120 each;
 // Instance::Query reads a slot's components through lea r8,[slots+0xD8]); a live slot holds its handle at +0x118 (low 32
@@ -177,15 +177,15 @@ constexpr int kQueryGrappleInstance = 0x181;
 // Lara's grapple-axe rope look: PSCAF_P_GrappleAxe_UpdateThrownAxe (retail 0x6B1647: mov rdi,[r8+2A8h] (Player); mov
 // r13,[r8+2B0h] (the player dtp); ... 0x6B1CBB: lea r9,[r13+9A0h]; ...; call RopeDrawable::SetRopeRenderData) draws the
 // Player's own rope entity (+0x1628) with it.
-constexpr std::uintptr_t kRvaAxeRopeDtpUse = 0x006B1647ull;
-constexpr std::uintptr_t kRvaAxeRopeDataUse = 0x006B1CBBull;
-constexpr std::uintptr_t kRvaAxeRopeDataCall = 0x006B1CCCull;
+const std::uintptr_t kRvaAxeRopeDtpUse = GameBuild::Rva(0x006B1647ull);
+const std::uintptr_t kRvaAxeRopeDataUse = GameBuild::Rva(0x006B1CBBull);
+const std::uintptr_t kRvaAxeRopeDataCall = GameBuild::Rva(0x006B1CCCull);
 constexpr std::uint8_t kAxeRopeDtpSig[] = {0x49,0x8B,0xB8,0xA8,0x02,0x00,0x00,0x4D,0x8B,0xA8,0xB0,0x02,0x00,0x00};
 constexpr std::uint8_t kAxeRopeDataSig[] = {0x4D,0x8D,0x8D,0xA0,0x09,0x00,0x00,0x4C,0x8D,0x44,0x24,0x50,0x48,0x8D,0x54,0x24,
                                             0x60,0xE8};
 constexpr std::size_t kPlayerComponentDtp = 0x2B0;
 constexpr std::size_t kPlayerAxeRopeData = 0x9A0;
-constexpr std::uintptr_t kRvaInstanceSlots = 0x024EEAD0ull;
+const std::uintptr_t kRvaInstanceSlots = GameBuild::Rva(0x024EEAD0ull);
 constexpr std::size_t kInstanceSlotSize = 0x120;
 constexpr std::uint32_t kInstanceSlotCount = 0x7530;
 constexpr std::size_t kComponentInstance = 0x08;
@@ -193,17 +193,17 @@ constexpr ULONGLONG kGrappleScanRetryMs = 5000;
 // The enemy's melee-hit effect: cdc::FX_GenericTriggerFXIDEffects(Instance*, ObjectZone* = [instance+0x80], fx id,
 // 0, Vector3* = null, ObjectEffectFXA* = null) plays the triggers of the instance's object FX list with that id, as
 // ProcessMeleeMove_StrikeVolume_Instance plays the attacker's move's uConnectFXID (retail call 0x702CCA).
-constexpr std::uintptr_t kRvaFxTriggerById = 0x003DC360ull;
-constexpr std::uintptr_t kRvaStrikeConnectFxUse = 0x00702CAEull;     // movzx r8d,byte [r14+4]; ...; mov rdx,[r15+80h]
-constexpr std::uintptr_t kRvaStrikeConnectFxCall = 0x00702CCAull;
+const std::uintptr_t kRvaFxTriggerById = GameBuild::Rva(0x003DC360ull);
+const std::uintptr_t kRvaStrikeConnectFxUse = GameBuild::Rva(0x00702CAEull);     // movzx r8d,byte [r14+4]; ...; mov rdx,[r15+80h]
+const std::uintptr_t kRvaStrikeConnectFxCall = GameBuild::Rva(0x00702CCAull);
 // The hit-stop: TimeDilationManager (the calls combat_air.cpp's slow motion makes, in its slot 9). One request slot per
 // dtp::TimeDilationType; TimeDilationManager::Process follows the first active slot (forceActive, or a factor other
 // than 1), and moves to it only when that slot is new (dirty): 5 (ISS, the interactive sequences) beats the scripts
 // (6), the state control (7), the hunter sense (8) and the slow motion (9) while it lasts.
-constexpr std::uintptr_t kRvaTimeDilationRequestCtor = 0x00483B90ull;  // TimeDilationRequest::TimeDilationRequest
-constexpr std::uintptr_t kRvaTimeDilationRequest = 0x00497AF0ull;      // TimeDilationManager::Request
-constexpr std::uintptr_t kRvaTimeDilationCancel = 0x004865B0ull;       // TimeDilationManager::CancelRequest
-constexpr std::uintptr_t kRvaSetTimeDilationManager = 0x006A947Full;   // lea rcx,[ms_timeDilationManager]
+const std::uintptr_t kRvaTimeDilationRequestCtor = GameBuild::Rva(0x00483B90ull);  // TimeDilationRequest::TimeDilationRequest
+const std::uintptr_t kRvaTimeDilationRequest = GameBuild::Rva(0x00497AF0ull);      // TimeDilationManager::Request
+const std::uintptr_t kRvaTimeDilationCancel = GameBuild::Rva(0x004865B0ull);       // TimeDilationManager::CancelRequest
+const std::uintptr_t kRvaSetTimeDilationManager = GameBuild::Rva(0x006A947Full);   // lea rcx,[ms_timeDilationManager]
 
 constexpr std::uint8_t kGetLocalPlayerInstanceSig[] = {0x40,0x53,0x48,0x83,0xEC,0x20,0x0F,0xB6,0xD9};
 constexpr std::uint8_t kGetTargetInstanceSig[] = {0x48,0x83,0xEC,0x28,0x83,0xFA,0xFF,0x74,0x70,0x48,0x8B,0x01,0x44,0x8B,0x0D};
@@ -224,6 +224,8 @@ constexpr std::uint8_t kResolveAnimationSig[] = {
 };
 constexpr std::uint8_t kGetKeylistRegistrySig[] = {0x48,0x8B,0x0D};
 constexpr std::uint8_t kInputActionRequestedSig[] = {0x83,0xF9,0xFF,0x74,0x2C,0x48,0x63,0xC9,0x48,0x8D,0x05};
+// (v1.1.0) EGS's build: the same function, other registers (movsxd rax, ecx; lea rcx, [the controllers]); only called
+constexpr std::uint8_t kInputActionRequestedSigEgs[] = {0x83,0xF9,0xFF,0x74,0x2C,0x48,0x63,0xC1,0x48,0x8D,0x0D};
 constexpr std::uint8_t kIsEnemyOfSig[] = {0x40,0x57,0x48,0x83,0xEC,0x20,0x48,0x8B,0x89,0xC8,0x03,0x00,0x00,0x48,0x8B,0xFA,
                                           0x48,0x85,0xC9,0x74,0x31,0x48,0x85,0xD2,0x74,0x2C,0x48,0x3B,0xCA,0x74,0x27};
 constexpr std::uint8_t kMovRbxRipSig[] = {0x48,0x8B,0x1D};  // + rel32
@@ -305,9 +307,9 @@ constexpr std::size_t kHealthInvincibility = 0x2B0;
 constexpr std::size_t kInvincibleEnd = 0x28;
 // The target's health: cdc::HealthComponent::AdjustHealth (retail 0x229800) adds the change to [+0x2A8] +0x2C (the
 // current health, float) and clamps it to [+0x2C4] (the maximum, int).
-constexpr std::uintptr_t kRvaAdjustHealthValues = 0x0022989Cull;   // mov rax,[rbx+2A8h]; movaps xmm6,xmm7
-constexpr std::uintptr_t kRvaAdjustHealthCurrent = 0x002298AEull;  // addss xmm6,[rax+2Ch]
-constexpr std::uintptr_t kRvaAdjustHealthMax = 0x002298C2ull;      // movd xmm0,[rbx+2C4h]
+const std::uintptr_t kRvaAdjustHealthValues = GameBuild::Rva(0x0022989Cull);   // mov rax,[rbx+2A8h]; movaps xmm6,xmm7
+const std::uintptr_t kRvaAdjustHealthCurrent = GameBuild::Rva(0x002298AEull);  // addss xmm6,[rax+2Ch]
+const std::uintptr_t kRvaAdjustHealthMax = GameBuild::Rva(0x002298C2ull);      // movd xmm0,[rbx+2C4h]
 constexpr std::uint8_t kAdjustHealthValuesSig[] = {0x48,0x8B,0x83,0xA8,0x02,0x00,0x00,0x0F,0x28,0xF7};
 constexpr std::uint8_t kAdjustHealthCurrentSig[] = {0xF3,0x0F,0x58,0x70,0x2C};
 constexpr std::uint8_t kAdjustHealthMaxSig[] = {0x66,0x0F,0x6E,0x83,0xC4,0x02,0x00,0x00};
@@ -317,12 +319,12 @@ constexpr float kNoKillFloor = 0.1f;                   // the share of its healt
 // m_playspeed +4}) keeps it at +0x60 of its operational data: AnimComponentV2 [instance graph offset + 8]
 // cdc::AnimOperationalData {u8** table +0, ..., AnimComponentV2* +0x20}, table[mOpDataID] (AnimFragmentNode::Activate,
 // retail 0x12F190: mov rax,[rdx]; movsxd r9,[rcx+38h]; mov rbx,[rax+r9*8]; ...; mov rax,[rcx+40h]; mulss xmm3,[rax+4]).
-constexpr std::uintptr_t kRvaFragmentActivate = 0x0012F190ull;
+const std::uintptr_t kRvaFragmentActivate = GameBuild::Rva(0x0012F190ull);
 constexpr std::uint8_t kFragmentActivateSig[] = {0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,
                                                  0x48,0x83,0xEC,0x50,0x48,0x8B,0x02,0x48,0x8B,0xF2,0x4C,0x63,0x49,0x38};
 // AnimFragmentNode::Update (retail 0x1381B0) advances the node's time by m_playspeed x dt every frame (0x13832D reads
 // the time; TR2 0x4014B1FD reads [dtp+4]).
-constexpr std::uintptr_t kRvaFragmentUpdate = 0x001381B0ull;
+const std::uintptr_t kRvaFragmentUpdate = GameBuild::Rva(0x001381B0ull);
 constexpr std::uint8_t kFragmentUpdateSig[] = {0x4C,0x8B,0xDC,0x55,0x53,0x56,0x41,0x56,0x41,0x57,0x49,0x8D,0x6B,0xA1,0x48,0x81,
                                                0xEC,0xD0,0x00,0x00,0x00,0x48,0x8B,0x02,0x4D,0x8B,0xF0,0x4C,0x63,0x49,0x38};
 constexpr std::size_t kNodeDtp = 0x40, kFragmentPlaySpeed = 0x04;
@@ -3173,7 +3175,8 @@ bool Initialize() {
         g_registry = At<std::uint8_t* const*>(kRvaRegistry);
         // Lock-on and the jump kick: the NPC list, enemies, the camera and the melee input.
         g_lockOnAvailable =
-            VerifyQuiet(kRvaInputActionRequested, kInputActionRequestedSig, sizeof(kInputActionRequestedSig), "INPUT_ActionRequested") &&
+            (GameBuild::MatchingSig(kRvaInputActionRequested, {{kInputActionRequestedSigEgs, sizeof(kInputActionRequestedSigEgs)}}) == 0 ||
+             VerifyQuiet(kRvaInputActionRequested, kInputActionRequestedSig, sizeof(kInputActionRequestedSig), "INPUT_ActionRequested")) &&
             VerifyQuiet(kRvaIsEnemyOf, kIsEnemyOfSig, sizeof(kIsEnemyOfSig), "NpcComponent::IsEnemyOf") &&
             VerifyQuiet(kRvaNpcListLoad, kMovRbxRipSig, sizeof(kMovRbxRipSig), "NpcComponent list load") &&
             VerifyQuiet(kRvaNpcListInstanceUse, kNpcListInstanceSig, sizeof(kNpcListInstanceSig), "NpcComponent instance offset") &&

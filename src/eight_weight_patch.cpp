@@ -1,5 +1,6 @@
 #include "eight_weight_patch.h"
 #include "dxbc_eight_weight_rewriter.h"
+#include "game_build.h"
 #include "log.h"
 #include "rt_probe.h"
 #include "shadow_blend.h"
@@ -27,9 +28,9 @@
 #include <vector>
 
 namespace {
-constexpr std::uintptr_t kRvaVertexElemGetSize = 0x0027BF60ull;
-constexpr std::uintptr_t kRvaRendererTypeToFormat = 0x0030F4E0ull;
-constexpr std::uintptr_t kRvaIatGetProcAddress = 0x00D01888ull;
+const std::uintptr_t kRvaVertexElemGetSize = GameBuild::Rva(0x0027BF60ull);
+const std::uintptr_t kRvaRendererTypeToFormat = GameBuild::Rva(0x0030F4E0ull);
+const std::uintptr_t kRvaIatGetProcAddress = GameBuild::Rva(0x00D01888ull);
 constexpr std::uint8_t kTypeUShort4EightWeights = 22u;
 constexpr std::uint8_t kTypeWeightsUHalf4EightWeights = 23u;
 constexpr std::size_t kCreateGraphicsPipelineStateSlot = 10u;
@@ -145,7 +146,7 @@ std::array<std::uint64_t, 128> g_seenShaderHashes{};
 std::size_t g_seenShaderHashCount = 0;
 
 bool BytesEqual(const void* a, const void* b, std::size_t count) {
-    return std::memcmp(a, b, count) == 0;
+    return GameBuild::CodeMatches(a, b, count);   // (v1.1.0: another build's moved operands not compared)
 }
 
 void WriteAbsoluteJump(std::uint8_t* dst, const void* target) {
@@ -1061,7 +1062,10 @@ private:
             Log::Writef("RenderTweaks: the %s pass (shader %s) made again for the new settings (%s)",
                         sun_ ? "sun's shadow" : "lights'",
                         sun_ ? ShadowBlend::SunPassName(variant_) : ShadowBlend::LightPassName(variant_),
-                        sun_ ? (key ? "the probe's sun mask read" : "the cascades alone")
+                        sun_ ? (key == 0 ? "the cascades blended"
+                                : key == 1 ? "the probe's sun mask read"
+                                : key == 2 ? "the game's own: no cascade blend"   // (v1.1.11)
+                                           : "the probe's sun mask read, no cascade blend")
                              : (key ? "patched" : "the game's own"));
     }
     void Retire() {
@@ -1819,6 +1823,7 @@ extern "C" std::uint32_t RendererTypeToFormatHook(std::uint32_t type);
 
 namespace EightWeightPatch {
 bool Install() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     if (g_installed.load(std::memory_order_acquire))
         return true;
 

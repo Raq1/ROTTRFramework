@@ -17,18 +17,22 @@
 
 namespace RenderTweaks {
 namespace {
-constexpr std::uintptr_t kRvaApplyLodDistanceScale = 0x00296C90ull;
+const std::uintptr_t kRvaApplyLodDistanceScale = GameBuild::Rva(0x00296C90ull);
 // sub rsp, 18h; movss xmm4, [g_settingsLODScale_InUse] (rip 0xFC1F58)
 constexpr std::uint8_t kApplyLodDistanceScaleSig[] = {0x48, 0x83, 0xEC, 0x18, 0xF3, 0x0F, 0x10, 0x25};
 // (v0.9.490) the sun's cascades: CommonScene::SetPSSMDistances, and its call in TERRAIN_CalculateFogging (the main view;
 // the other one, ReflectionRender::RenderReflectionBuffer at 0x877A4D, is left as it is)
-constexpr std::uintptr_t kRvaSetPssmDistances = 0x002C0590ull;
+const std::uintptr_t kRvaSetPssmDistances = GameBuild::Rva(0x002C0590ull);
 constexpr std::uint8_t kSetPssmDistancesSig[] = {0x0F, 0x57, 0xC9, 0x0F, 0x28, 0xC2, 0x0F, 0x57,
                                                  0xED, 0xB8, 0x04, 0x00, 0x00, 0x00};
-constexpr std::uintptr_t kRvaFoggingPssmCall = 0x0042CADCull;
+// (v1.1.0) GOG's build: the same two functions, its compiler's registers (ApplyLODDistanceScale's scale in xmm3,
+// SetPSSMDistances' xorps xmm4 before the mov eax, 4; the scene's fields 0x40 lower, which the hooks do not read)
+constexpr std::uint8_t kApplyLodDistanceScaleSigGog[] = {0x48, 0x83, 0xEC, 0x18, 0xF3, 0x0F, 0x10, 0x1D};
+constexpr std::uint8_t kSetPssmDistancesSigGog[] = {0x0F, 0x57, 0xC9, 0x0F, 0x28, 0xC2, 0x0F, 0x57, 0xED, 0x0F, 0x57, 0xE4};
+const std::uintptr_t kRvaFoggingPssmCall = GameBuild::Rva(0x0042CADCull);
 constexpr std::uint8_t kFoggingPssmCallSig[] = {0xE8, 0xAF, 0x3A, 0xE9, 0xFF};   // call SetPSSMDistances
-constexpr std::uintptr_t kRvaFoggingPssmReturn = 0x0042CAE1ull;
-constexpr std::uintptr_t kRvaSetFog = 0x00879010ull;
+const std::uintptr_t kRvaFoggingPssmReturn = GameBuild::Rva(0x0042CAE1ull);
+const std::uintptr_t kRvaSetFog = GameBuild::Rva(0x00879010ull);
 constexpr std::uint8_t kSetFogSig[] = {0x45, 0x0F, 0xB6, 0xD8, 0x4C, 0x8B, 0xD1, 0x83, 0xFA, 0xFF, 0x7F, 0x18,
                                        0x48, 0x63, 0x81, 0xF0, 0xCD, 0x00, 0x00, 0x83, 0xF8, 0x09, 0x7D, 0x20};
 
@@ -43,19 +47,19 @@ std::atomic<float> g_hairOffset{0.0f};   // (v0.9.518: no longer set: shadow_ble
 // not changed itself. DrawHairSM restores only the bias clamp and one flag when it is done, so in the game every caster
 // drawn after the hair in the same light keeps the hair's state (no bias); wrapped: the context's whole rasterizer state
 // from before the hair is put back after it (and the next hair pass reads the light's bias, not ours).
-constexpr std::uintptr_t kRvaDrawHairSM = 0x002D5D20ull;
+const std::uintptr_t kRvaDrawHairSM = GameBuild::Rva(0x002D5D20ull);
 constexpr std::uint8_t kDrawHairSMSig[] = {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x08, 0x48, 0x89, 0x68, 0x10, 0x48,
                                            0x89, 0x70, 0x18, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xEC, 0xB0};
 using DrawHairSMFn = void(__fastcall*)(void* self, void* a, void* b, void* c);
 DrawHairSMFn g_originalDrawHairSM = nullptr;
 constexpr std::size_t kContextRasterizerState = 0xCA8;
-constexpr std::uintptr_t kRvaSetRasterizerState = 0x00281240ull;
+const std::uintptr_t kRvaSetRasterizerState = GameBuild::Rva(0x00281240ull);
 constexpr std::uint8_t kSetRasterizerStateSig[] = {0x8B, 0x02, 0x39, 0x81, 0xA8, 0x0C, 0x00, 0x00, 0x75, 0x5E, 0x8B, 0x42,
                                                    0x04, 0x39, 0x81, 0xAC};
-constexpr std::uintptr_t kRvaHairPassSetState = 0x002D5D6Cull;   // lea rdx, [state]; mov rcx, rbx; movaps xmm6, xmm0; call
+const std::uintptr_t kRvaHairPassSetState = GameBuild::Rva(0x002D5D6Cull);   // lea rdx, [state]; mov rcx, rbx; movaps xmm6, xmm0; call
 constexpr std::uint8_t kHairPassSetStateSig[] = {0x48, 0x8D, 0x15, 0xDD, 0xE6, 0xD1, 0x00, 0x48, 0x8B, 0xCB,
                                                  0x0F, 0x28, 0xF0, 0xE8, 0xC2, 0xB4, 0xFA, 0xFF};
-constexpr std::uintptr_t kRvaHairPassReturn = 0x002D5D7Eull;
+const std::uintptr_t kRvaHairPassReturn = GameBuild::Rva(0x002D5D7Eull);
 constexpr std::size_t kContextDepthBias = 0xCB0, kContextDepthBiasSlope = 0xCB8;
 constexpr std::size_t kStateSize = 0x18, kStateDepthBias = 0x08, kStateDepthBiasSlope = 0x10;
 using SetRasterizerStateFn = void(__fastcall*)(void* context, const std::uint8_t* state);
@@ -118,9 +122,9 @@ std::atomic<bool> g_foliageSeen{false};
 // (v0.9.496) DrawableInfo::ShadowMaskAndDistanceCull (TR2 0x37BF80, retail 0x359480): a shadow caster's distance,
 // through ApplyLODDistanceScale (its call at retail 0x35956A, returning to 0x35956F), against the drawable's own shadow
 // range (+0x7C .. +0x84): past it the object casts no shadow, however far the cascades reach.
-constexpr std::uintptr_t kRvaShadowCullScaleCall = 0x0035956Aull;
+const std::uintptr_t kRvaShadowCullScaleCall = GameBuild::Rva(0x0035956Aull);
 constexpr std::uint8_t kShadowCullScaleCallSig[] = {0xE8, 0x21, 0xD7, 0xF3, 0xFF};   // call ApplyLODDistanceScale
-constexpr std::uintptr_t kRvaShadowCullScaleReturn = 0x0035956Full;
+const std::uintptr_t kRvaShadowCullScaleReturn = GameBuild::Rva(0x0035956Full);
 std::uintptr_t g_shadowCullReturn = 0;
 
 // (v0.9.520) The grass (the user, on 0.9.519's Foliage LOD: no change; their video: the blades near Lara, a flat green
@@ -129,7 +133,7 @@ std::uintptr_t g_shadowCullReturn = 0;
 // the camera, and its grass volume's data (this +0x18, dtp::GrassVolumeComponent) decides from it: past +0x0C nothing,
 // blades fading from +0x14 to +0x10, flat billboards from there to +0x0C. The distance it is given is divided by
 // "Foliage LOD distance": all three pushed out together (blades and billboards farther; more GPU time).
-constexpr std::uintptr_t kRvaRenderGrassDraw = 0x002A5680ull;
+const std::uintptr_t kRvaRenderGrassDraw = GameBuild::Rva(0x002A5680ull);
 constexpr std::uint8_t kRenderGrassDrawSig[] = {0x48, 0x8B, 0xC4, 0x53, 0x56, 0x57, 0x41, 0x56, 0x48, 0x81, 0xEC, 0xE8,
                                                 0x00, 0x00, 0x00, 0x80, 0xB9, 0xD0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x8B};
 using RenderGrassDrawFn = void(__fastcall*)(void* self, void* scene, const void* matrix, float distance);
@@ -247,10 +251,10 @@ void __fastcall HookSetFog(void* render, int screen, bool enabled, const float* 
 // can take it: the area already placed, this map, and what the lights still to come asked for in the previous frame
 // (their own sizes), within the budget less a 1/32 margin. If the game still has to try again in a frame where a map
 // was made larger (a light that was not there the frame before), none is made larger for 3 s.
-constexpr std::uintptr_t kRvaGetShadowMapSize = 0x002B4F40ull;
+const std::uintptr_t kRvaGetShadowMapSize = GameBuild::Rva(0x002B4F40ull);
 constexpr std::uint8_t kGetShadowMapSizeSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x48, 0x81, 0xEC,
                                                  0x80, 0x01, 0x00, 0x00, 0x48, 0x8B, 0x41, 0x08, 0x48, 0x8B, 0xF1};
-constexpr std::uintptr_t kRvaShadowPoolAddMap = 0x002953B0ull;
+const std::uintptr_t kRvaShadowPoolAddMap = GameBuild::Rva(0x002953B0ull);
 constexpr std::uint8_t kShadowPoolAddMapSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48,
                                                  0x89, 0x74, 0x24, 0x18, 0x48, 0x89, 0x7C, 0x24, 0x20, 0x41, 0x54,
                                                  0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x4C, 0x8B, 0xF2,
@@ -398,7 +402,7 @@ std::uint32_t __fastcall HookGetShadowMapSize(void* light, bool reduced) {
 // that place (its return address, retail 0x87125C) while chosen or while the model viewer asks; every other call and
 // answer the game's. And sm_bSSSEnabled kept set while chosen (a script clearing it: set again, logged).
 // (v0.9.541) One switch for both (the user: separate settings made no sense): Skin scattering sets the ears' flag too.
-constexpr std::uintptr_t kRvaModelViewFlag = 0x003D4BA0ull, kRvaBeginSceneSssCall = 0x00871257ull;
+const std::uintptr_t kRvaModelViewFlag = GameBuild::Rva(0x003D4BA0ull), kRvaBeginSceneSssCall = GameBuild::Rva(0x00871257ull);
 // mov eax, [rip + the debug flags]; shr eax, 1; and eax, 1; ret
 constexpr std::uint8_t kModelViewFlagSig[] = {0x8B, 0x05, 0xCA, 0xCF, 0x10, 0x02, 0xD1, 0xE8, 0x83, 0xE0, 0x01, 0xC3};
 // call DebugDrawFlags_GetMdlView; test eax, eax; jne (SSSRender::Draw's call); mov rcx, [rip + the cinematic handler];
@@ -408,8 +412,8 @@ constexpr std::uint8_t kBeginSceneSssSig[] = {0xE8, 0x44, 0x39, 0xB6, 0xFF, 0x85
                                               0x8F, 0xFF, 0x84, 0xC0, 0x74, 0x18, 0x48, 0x8B, 0x06, 0x48, 0x8B, 0xCE, 0xFF,
                                               0x50, 0x68, 0x49, 0x8B, 0x8F, 0x08, 0xCE, 0x00, 0x00, 0x48, 0x8B, 0xD0, 0xE8,
                                               0xD1, 0xB5, 0x01, 0x00};
-constexpr std::uintptr_t kRvaEarFlag = 0x02E1BFA7ull, kRvaSssFlag = 0x010B17CDull;
-constexpr std::uintptr_t kRvaEarNode = 0x00739930ull, kRvaSssNode = 0x00732CD0ull;
+const std::uintptr_t kRvaEarFlag = GameBuild::Rva(0x02E1BFA7ull), kRvaSssFlag = GameBuild::Rva(0x010B17CDull);
+const std::uintptr_t kRvaEarNode = GameBuild::Rva(0x00739930ull), kRvaSssNode = GameBuild::Rva(0x00732CD0ull);
 // cmp edx, 2; jne; test byte [rcx+14h], 1; je; mov byte [rip + flag], 1 (its displacement: the flag's address)
 constexpr std::uint8_t kEarNodeSig[] = {0x83, 0xFA, 0x02, 0x75, 0x2A, 0xF6, 0x41, 0x14, 0x01,
                                         0x74, 0x08, 0xC6, 0x05, 0x65, 0x26, 0x6E, 0x02, 0x01};
@@ -494,12 +498,19 @@ bool Install() {
         g_shadowCullReturn = GameBuild::Base() + kRvaShadowCullScaleReturn;
     else
         Log::Write("RenderTweaks: the shadow casters' range check does not match this build; it stays the game's");
-    g_lodAvailable.store(Hook(kRvaApplyLodDistanceScale, kApplyLodDistanceScaleSig, sizeof(kApplyLodDistanceScaleSig),
+    // (v1.1.0) each build's own bytes, whichever matches (EGS's LOD function is Steam's, its SetPSSMDistances GOG's)
+    const bool steam = GameBuild::MatchingSig(kRvaApplyLodDistanceScale, {{kApplyLodDistanceScaleSig, sizeof(kApplyLodDistanceScaleSig)},
+                                                                       {kApplyLodDistanceScaleSigGog, sizeof(kApplyLodDistanceScaleSigGog)}}) != 1;
+    const bool steamPssm = GameBuild::MatchingSig(kRvaSetPssmDistances, {{kSetPssmDistancesSig, sizeof(kSetPssmDistancesSig)},
+                                                                        {kSetPssmDistancesSigGog, sizeof(kSetPssmDistancesSigGog)}}) != 1;
+    g_lodAvailable.store(Hook(kRvaApplyLodDistanceScale, steam ? kApplyLodDistanceScaleSig : kApplyLodDistanceScaleSigGog,
+                              steam ? sizeof(kApplyLodDistanceScaleSig) : sizeof(kApplyLodDistanceScaleSigGog),
                               reinterpret_cast<void*>(&HookApplyLodDistanceScale),
                               reinterpret_cast<void**>(&g_originalApplyLodDistanceScale), "CommonRenderDevice::ApplyLODDistanceScale"));
     if (GameBuild::VerifyBytes(kRvaFoggingPssmCall, kFoggingPssmCallSig, sizeof(kFoggingPssmCallSig))) {
         g_foggingPssmReturn = GameBuild::Base() + kRvaFoggingPssmReturn;
-        g_shadowAvailable.store(Hook(kRvaSetPssmDistances, kSetPssmDistancesSig, sizeof(kSetPssmDistancesSig),
+        g_shadowAvailable.store(Hook(kRvaSetPssmDistances, steamPssm ? kSetPssmDistancesSig : kSetPssmDistancesSigGog,
+                                     steamPssm ? sizeof(kSetPssmDistancesSig) : sizeof(kSetPssmDistancesSigGog),
                                      reinterpret_cast<void*>(&HookSetPssmDistances),
                                      reinterpret_cast<void**>(&g_originalSetPssmDistances), "CommonScene::SetPSSMDistances"));
     } else {

@@ -57,12 +57,12 @@
 // HighWall_fromWade (out of wading water), which keeps the game's clip because the swap only follows [556].
 namespace {
 
-constexpr std::uintptr_t kRvaResolveAnimation = 0x001BE220ull;  // cdc::ANITRACKER_ResolveAnimation(id, resource)
-constexpr std::uintptr_t kRvaGetKeylistLimit = 0x0011475Aull;   // cmp ecx,7D00h (animNum limit) in GetKeylist
-constexpr std::uintptr_t kRvaGetKeylistRegistry = 0x001146DCull; // mov rcx,[AnimLibraryManager registry]
-constexpr std::uintptr_t kRvaRefCounts = 0x0160E5E0ull;
-constexpr std::uintptr_t kRvaAnimByNumber = 0x015CFD50ull;
-constexpr std::uintptr_t kRvaRegistry = 0x010FB790ull;
+const std::uintptr_t kRvaResolveAnimation = GameBuild::Rva(0x001BE220ull);  // cdc::ANITRACKER_ResolveAnimation(id, resource)
+const std::uintptr_t kRvaGetKeylistLimit = GameBuild::Rva(0x0011475Aull);   // cmp ecx,7D00h (animNum limit) in GetKeylist
+const std::uintptr_t kRvaGetKeylistRegistry = GameBuild::Rva(0x001146DCull); // mov rcx,[AnimLibraryManager registry]
+const std::uintptr_t kRvaRefCounts = GameBuild::Rva(0x0160E5E0ull);
+const std::uintptr_t kRvaAnimByNumber = GameBuild::Rva(0x015CFD50ull);
+const std::uintptr_t kRvaRegistry = GameBuild::Rva(0x010FB790ull);
 constexpr std::uint32_t kClipLimit = 0x7D00;
 
 // Bytes 0..0x5A of ANITRACKER_ResolveAnimation: refcount table disp32 at +0x25/+0x31, pointer table at +0x57.
@@ -1751,11 +1751,11 @@ std::atomic<std::uint32_t> g_omniAnswers{0};
 // Named values (retail = TR2 layout): cdc::NamedValue {u32 system (2 = instance), u16 symbol, u64 instance id (+8)};
 // the constructor takes the instance and a cdc::Symbol (u16), operator=(bool) stores it in the instance's named value set
 // (the anim graph's rtFlag / rtValue inputs read that set). Symbol ids: <game data>\pcx64-w\symbol.ids (re\symbol.ids.txt).
-constexpr std::uintptr_t kRvaNamedValueCtor = 0x00811590ull;       // cdc::NamedValue::NamedValue(Instance*, Symbol*)
-constexpr std::uintptr_t kRvaNamedValueSetBool = 0x00104C60ull;    // cdc::NamedValue::operator=(bool)
-constexpr std::uintptr_t kRvaOmniSymbolCStr = 0x003921A0ull;       // cdc::Symbol::c_str (log only)
-constexpr std::uintptr_t kRvaMoveOmniForceOnLoad = 0x0067DA59ull;  // PSCCF_Move_Omnidirectional: movzx eax,[ForceOn symbol]
-constexpr std::uintptr_t kRvaMoveOmniAllowsLoad = 0x0067DC03ull;   // same function: movzx eax,[AnimGraphAllows symbol]
+const std::uintptr_t kRvaNamedValueCtor = GameBuild::Rva(0x00811590ull);       // cdc::NamedValue::NamedValue(Instance*, Symbol*)
+const std::uintptr_t kRvaNamedValueSetBool = GameBuild::Rva(0x00104C60ull);    // cdc::NamedValue::operator=(bool)
+const std::uintptr_t kRvaOmniSymbolCStr = GameBuild::Rva(0x003921A0ull);       // cdc::Symbol::c_str (log only)
+const std::uintptr_t kRvaMoveOmniForceOnLoad = GameBuild::Rva(0x0067DA59ull);  // PSCCF_Move_Omnidirectional: movzx eax,[ForceOn symbol]
+const std::uintptr_t kRvaMoveOmniAllowsLoad = GameBuild::Rva(0x0067DC03ull);   // same function: movzx eax,[AnimGraphAllows symbol]
 constexpr std::uint8_t kNamedValueCtorSig[] = {
     0x40,0x53,0x48,0x83,0xEC,0x20,0x33,0xC0,0x48,0x8B,0xD9,0x66,0x89,0x41,0x04,0x41,0x0F,0xB7,0x00,0x4C,0x8D,0x44,0x24,0x30,
     0x4C,0x8B
@@ -1778,13 +1778,13 @@ struct NamedValueRef {
 // combat status changes: ForceCombatRun unless it is -1, else 1 for status 1 or 2 (an absent ForceCombatRun counts as 0,
 // as there). Reading: cdc::NamedValue::GetNamedValueComponent -> its NamedValueSet (+0x2A8) Get(symbol, false) ->
 // cdc::Variant::CastToInt.
-constexpr std::uintptr_t kRvaNamedValueSetInt = 0x001F4780ull;     // cdc::NamedValue::operator=(int)
-constexpr std::uintptr_t kRvaNamedValueComponent = 0x001147F0ull;  // cdc::NamedValue::GetNamedValueComponent
-constexpr std::uintptr_t kRvaNamedValueSetGet = 0x001132D0ull;     // cdc::NamedValueSet::Get(Symbol*, bool create)
-constexpr std::uintptr_t kRvaVariantCastToInt = 0x0022DBD0ull;     // cdc::Variant::CastToInt
-constexpr std::uintptr_t kRvaCombatRunForcedLoad = 0x008501CFull;  // SetStatus: movzx eax,[ForceCombatRun symbol]
-constexpr std::uintptr_t kRvaCombatRunApplyLoad = 0x008502B6ull;   // SetStatus: movzx eax,[ApplyCombatRun symbol]
-constexpr std::uintptr_t kRvaCombatStatusLoad = 0x00850328ull;     // SetStatus: movzx eax,[CurrentCombatStatus symbol]
+const std::uintptr_t kRvaNamedValueSetInt = GameBuild::Rva(0x001F4780ull);     // cdc::NamedValue::operator=(int)
+const std::uintptr_t kRvaNamedValueComponent = GameBuild::Rva(0x001147F0ull);  // cdc::NamedValue::GetNamedValueComponent
+const std::uintptr_t kRvaNamedValueSetGet = GameBuild::Rva(0x001132D0ull);     // cdc::NamedValueSet::Get(Symbol*, bool create)
+const std::uintptr_t kRvaVariantCastToInt = GameBuild::Rva(0x0022DBD0ull);     // cdc::Variant::CastToInt
+const std::uintptr_t kRvaCombatRunForcedLoad = GameBuild::Rva(0x008501CFull);  // SetStatus: movzx eax,[ForceCombatRun symbol]
+const std::uintptr_t kRvaCombatRunApplyLoad = GameBuild::Rva(0x008502B6ull);   // SetStatus: movzx eax,[ApplyCombatRun symbol]
+const std::uintptr_t kRvaCombatStatusLoad = GameBuild::Rva(0x00850328ull);     // SetStatus: movzx eax,[CurrentCombatStatus symbol]
 constexpr std::uint8_t kNamedValueSetIntSig[] = {
     0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xEC,0x20,0x8B,0x01,0x8B,0xF2
 };
@@ -2100,9 +2100,9 @@ int NativeOmniAnswer(void* agent, int k) {
 // Walk play their "Cover" pipe (the crouch run, forward only). While LB strafe is held Lara's get false: she stands and
 // strafes on the omnidirectional cycles; the frame after LB is let go they get the game's values again. (Under a low
 // ceiling the graph still crouches.) CoverState +0 = its Instance.
-constexpr std::uintptr_t kRvaSetLowCover = 0x0084EE60ull;       // CoverState::SetLowCover(bool)
-constexpr std::uintptr_t kRvaSetStandingCover = 0x0084FF80ull;  // CoverState::SetStandingCover(bool)
-constexpr std::uintptr_t kRvaSetCornerLean = 0x0084DEE0ull;     // CoverState::SetCornerLean(bool)
+const std::uintptr_t kRvaSetLowCover = GameBuild::Rva(0x0084EE60ull);       // CoverState::SetLowCover(bool)
+const std::uintptr_t kRvaSetStandingCover = GameBuild::Rva(0x0084FF80ull);  // CoverState::SetStandingCover(bool)
+const std::uintptr_t kRvaSetCornerLean = GameBuild::Rva(0x0084DEE0ull);     // CoverState::SetCornerLean(bool)
 constexpr std::uint8_t kSetLowCoverSig[] = {
     0x4C,0x8B,0xDC,0x53,0x56,0x41,0x56,0x48,0x83,0xEC,0x50,0x48,0x8B,0x19,0x0F,0xB6,0xF2,0x4C,0x8B,0xF1,0x48,0x85,0xDB,0x0F
 };
@@ -2274,7 +2274,7 @@ void UpdateStrafeCrouchGameThread() {
 // in brackets), blend weight, frame / frames and how far the node's time moved in its last update ("still": a clip whose
 // time stands still, a frozen pose; "done": a non-looping node at its end). Her agents' state changes are logged
 // meanwhile (OnStateTransition). [Acrobatics] StrafeTrace=0 turns it off.
-constexpr std::uintptr_t kRvaFragmentUpdate = 0x001381B0ull;  // cdc::AnimFragmentNode::Update (vftable 0xD14F48 [7])
+const std::uintptr_t kRvaFragmentUpdate = GameBuild::Rva(0x001381B0ull);  // cdc::AnimFragmentNode::Update (vftable 0xD14F48 [7])
 constexpr std::uint8_t kFragmentUpdateSig[] = {
     0x4C,0x8B,0xDC,0x55,0x53,0x56,0x41,0x56,0x41,0x57,0x49,0x8D,0x6B,0xA1,0x48,0x81,
     0xEC,0xD0,0x00,0x00,0x00,0x48,0x8B,0x02,0x4D,0x8B,0xF0,0x4C,0x63,0x49,0x38

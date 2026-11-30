@@ -12,6 +12,8 @@ void DrawPlayerSection();
 void* LaraPrimaryAgent();
 // True when the SCAgent::DoTransition hook is installed (it forwards every transition to Acro::OnStateTransition).
 bool TransitionHookActive();
+// (v1.1.9) True when the SCAgent::CheckConditions hook is installed (GlowColor's reach for the stick is let through there).
+bool TransitionCheckActive();
 // True while the jump button is held: the pad's A (XInput) or Space with the game window in front. Any thread.
 bool JumpButtonHeld();
 // How long the jump button has been held without a break (ms, from the per-frame tick; 0 when up or just pressed).

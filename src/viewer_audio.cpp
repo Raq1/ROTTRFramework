@@ -24,12 +24,12 @@ namespace {
 // cdc::SOUND_Play(Handle<SoundOwner>* out, dtp::SoundPlex*): SoundPlexCollection::StartPaused (sm_Collection,
 // 0x2400D90), then the owner's pause bit (+0x2F4 bit 0) cleared; cdc::SOUND_Play(out, unsigned id): the same with the
 // DTP's data.
-constexpr std::uintptr_t kRvaPlayPlex = 0x003B8570ull, kRvaPlayDtp = 0x003B8540ull;
-constexpr std::uintptr_t kRvaSoundOwners = 0x02400D90ull, kRvaGlobalSoundInfo = 0x0233C488ull, kRvaSoundGroups = 0x00FF7380ull;
+const std::uintptr_t kRvaPlayPlex = GameBuild::Rva(0x003B8570ull), kRvaPlayDtp = GameBuild::Rva(0x003B8540ull);
+const std::uintptr_t kRvaSoundOwners = GameBuild::Rva(0x02400D90ull), kRvaGlobalSoundInfo = GameBuild::Rva(0x0233C488ull), kRvaSoundGroups = GameBuild::Rva(0x00FF7380ull);
 // cdc::Handle<SoundOwner>'s HandleData (16 bytes: the owner, its count): back to the pool's free list (+0) under its
 // SRW lock when the count is 0, as the game's handles do (SOUND_Play's own, 0x3B8592..0x3B85D3)
-constexpr std::uintptr_t kRvaHandleLock = 0x0246B150ull, kRvaHandleFree = 0x0246B140ull;
-constexpr std::uintptr_t kRvaAcquireSlot = 0x00D019E8ull, kRvaReleaseSlot = 0x00D019F0ull;
+const std::uintptr_t kRvaHandleLock = GameBuild::Rva(0x0246B150ull), kRvaHandleFree = GameBuild::Rva(0x0246B140ull);
+const std::uintptr_t kRvaAcquireSlot = GameBuild::Rva(0x00D019E8ull), kRvaReleaseSlot = GameBuild::Rva(0x00D019F0ull);
 // cdc::SoundOwner: its sound group (+0x94, the Assignment's), m_controls (+0x2D8, cdc::SoundTypes::Controls, its first
 // float the volume: what the action graphs' sound nodes set on a playing sound, retail 0x63B0E0), m_dtpRootOwnerID
 // (+0x34C), its end (+0x3F4: 0xFF none yet, 6 at once: SOUND_StopAllSound's)
@@ -41,6 +41,10 @@ constexpr std::size_t kGroupSize = 0x1C0, kGroupName = 0x148, kGroupParent = 0x1
 constexpr std::size_t kInfoAssignments = 0x68, kAssignMusicSlider = 0x00, kAssignMusic = 0x0C;
 constexpr int kMaxOwners = 4096;
 
+// PlexFactory::CreatePlexHierarchy's switch on the sound's type and its cases 4 (Stream) and 6 (Assignment)
+const std::uintptr_t kRvaPlexTypeSwitch = GameBuild::Rva(0x0039F280ull);
+const std::uintptr_t kRvaPlexStreamCase = GameBuild::Rva(0x0039F675ull), kRvaPlexAssignmentCase = GameBuild::Rva(0x0039F731ull);
+
 struct Sig {
     std::uintptr_t rva;
     std::uint8_t bytes[24];
@@ -51,36 +55,34 @@ const Sig kSigs[] = {
                     0xD1, 0x0F, 0x57, 0xDB, 0x48, 0x8D}, 24},
     {kRvaPlayDtp, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x44, 0x8B, 0xC2, 0x48, 0x8B, 0xD9, 0x48, 0x8B, 0xD1, 0x48, 0x8D, 0x0D}, 18},
     // SOUND_PauseGroups' read of a group (0x1C0 each, from gSoundGroups)
-    {0x003B7F48ull, {0x49, 0x69, 0xDA, 0xC0, 0x01, 0x00, 0x00, 0x41, 0x8B, 0xC2, 0x48, 0x03, 0x1D}, 13},
+    {GameBuild::Rva(0x003B7F48ull), {0x49, 0x69, 0xDA, 0xC0, 0x01, 0x00, 0x00, 0x41, 0x8B, 0xC2, 0x48, 0x03, 0x1D}, 13},
     // SoundPlexCollection::StartPaused: the owner's group against GlobalSoundInfo +0x68 +0xC; a group's parent; the
     // owner's root DTP
-    {0x003BB106ull, {0x8B, 0x83, 0x94, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x51, 0x68, 0x44, 0x8B, 0x42, 0x0C}, 14},
-    {0x003BB12Dull, {0x48, 0x69, 0xC8, 0xC0, 0x01, 0x00, 0x00, 0x8B, 0x84, 0x11, 0xB0, 0x01, 0x00, 0x00}, 14},
-    {0x003BB199ull, {0x8B, 0x93, 0x4C, 0x03, 0x00, 0x00, 0x49, 0x8D, 0x4F, 0x08}, 10},
+    {GameBuild::Rva(0x003BB106ull), {0x8B, 0x83, 0x94, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x51, 0x68, 0x44, 0x8B, 0x42, 0x0C}, 14},
+    {GameBuild::Rva(0x003BB12Dull), {0x48, 0x69, 0xC8, 0xC0, 0x01, 0x00, 0x00, 0x8B, 0x84, 0x11, 0xB0, 0x01, 0x00, 0x00}, 14},
+    {GameBuild::Rva(0x003BB199ull), {0x8B, 0x93, 0x4C, 0x03, 0x00, 0x00, 0x49, 0x8D, 0x4F, 0x08}, 10},
     // SOUND_StopAllSound's walk of the owners (+0x3F4 = 5 with a fade, 6 at once)
-    {0x003B8B4Dull, {0xC6, 0x81, 0xF4, 0x03, 0x00, 0x00, 0x05}, 7},
-    {0x003B8B79ull, {0xC6, 0x81, 0xF4, 0x03, 0x00, 0x00, 0x06}, 7},
+    {GameBuild::Rva(0x003B8B4Dull), {0xC6, 0x81, 0xF4, 0x03, 0x00, 0x00, 0x05}, 7},
+    {GameBuild::Rva(0x003B8B79ull), {0xC6, 0x81, 0xF4, 0x03, 0x00, 0x00, 0x06}, 7},
     // the action graphs' sound volume node: the owner's controls' volume set (movss [rcx+0x2D8], xmm1; ret)
-    {0x0063B0E0ull, {0xF3, 0x0F, 0x11, 0x89, 0xD8, 0x02, 0x00, 0x00, 0xC3}, 9},
+    {GameBuild::Rva(0x0063B0E0ull), {0xF3, 0x0F, 0x11, 0x89, 0xD8, 0x02, 0x00, 0x00, 0xC3}, 9},
     // SoundPlexAssignment's ctor: the options' group to the owner
-    {0x00395ECAull, {0x49, 0x8B, 0x47, 0x30, 0x8B, 0x48, 0x28, 0x89, 0x8D, 0x94, 0x00, 0x00, 0x00}, 13},
+    {GameBuild::Rva(0x00395ECAull), {0x49, 0x8B, 0x47, 0x30, 0x8B, 0x48, 0x28, 0x89, 0x8D, 0x94, 0x00, 0x00, 0x00}, 13},
     // SOUND_Play's handle let go: the owner gone, the count down, the node to the free list under the lock
-    {0x003B8592ull, {0x48, 0x8B, 0x3B, 0x48, 0x85, 0xFF, 0x74, 0x55, 0x48, 0x8B, 0x07, 0x48, 0x85, 0xC0, 0x75, 0x46, 0x83, 0x6F,
+    {GameBuild::Rva(0x003B8592ull), {0x48, 0x8B, 0x3B, 0x48, 0x85, 0xFF, 0x74, 0x55, 0x48, 0x8B, 0x07, 0x48, 0x85, 0xC0, 0x75, 0x46, 0x83, 0x6F,
                      0x08, 0x01, 0x75, 0x2B}, 22},
-    {0x003B85C3ull, {0x48, 0x89, 0x07}, 3},
+    {GameBuild::Rva(0x003B85C3ull), {0x48, 0x89, 0x07}, 3},
     // PlexFactory::CreatePlexHierarchy's switch on the sound's type (the table at 0x39F940), its Stream's (4) and its
     // Assignment's (6) constructors called
-    {0x0039F280ull, {0x0F, 0xB7, 0x07, 0x83, 0xF8, 0x10, 0x0F, 0x87, 0xA9, 0x06, 0x00, 0x00, 0x41, 0x8B, 0x8C, 0x84, 0x40, 0xF9,
+    {GameBuild::Rva(0x0039F280ull), {0x0F, 0xB7, 0x07, 0x83, 0xF8, 0x10, 0x0F, 0x87, 0xA9, 0x06, 0x00, 0x00, 0x41, 0x8B, 0x8C, 0x84, 0x40, 0xF9,
                      0x39, 0x00, 0x49, 0x03, 0xCC, 0xFF}, 24},
-    {0x0039F950ull, {0x75, 0xF6, 0x39, 0x00}, 4},
-    {0x0039F958ull, {0x31, 0xF7, 0x39, 0x00}, 4},
-    {0x0039F6C9ull, {0xE8, 0x22, 0x77, 0xFF, 0xFF}, 5},
-    {0x0039F785ull, {0xE8, 0x86, 0x65, 0xFF, 0xFF}, 5},
+    {GameBuild::Rva(0x0039F6C9ull), {0xE8, 0x22, 0x77, 0xFF, 0xFF}, 5},
+    {GameBuild::Rva(0x0039F785ull), {0xE8, 0x86, 0x65, 0xFF, 0xFF}, 5},
     // SoundPlexStream's ctor (its data at +0x60, the group read) and FillOutCriticalInfo (the name +0, the priority
     // +0xD, the channels +8)
-    {0x00396E80ull, {0x48, 0x8B, 0x47, 0x10, 0x48, 0x89, 0x5F, 0x60, 0x89, 0x4F, 0x68, 0xC6, 0x47, 0x3B, 0x04, 0x8B, 0x88, 0x84,
+    {GameBuild::Rva(0x00396E80ull), {0x48, 0x8B, 0x47, 0x10, 0x48, 0x89, 0x5F, 0x60, 0x89, 0x4F, 0x68, 0xC6, 0x47, 0x3B, 0x04, 0x8B, 0x88, 0x84,
                      0x00, 0x00, 0x00}, 21},
-    {0x003A2B7Bull, {0x48, 0x8B, 0x43, 0x20, 0x48, 0x8B, 0x08, 0x49, 0x89, 0x0F, 0x48, 0x8B, 0x43, 0x20, 0x0F, 0xBE, 0x48, 0x0D,
+    {GameBuild::Rva(0x003A2B7Bull), {0x48, 0x8B, 0x43, 0x20, 0x48, 0x8B, 0x08, 0x49, 0x89, 0x0F, 0x48, 0x8B, 0x43, 0x20, 0x0F, 0xBE, 0x48, 0x0D,
                      0x41, 0x89, 0x0E, 0x48, 0x8B, 0x43}, 24},
 };
 // RIP-relative operands: the instruction at rva (prefix bytes, its length, its disp32's place) names target
@@ -91,16 +93,16 @@ struct Rip {
     std::uintptr_t target;
 };
 const Rip kRips[] = {
-    {0x003B8586ull, {0x48, 0x8D, 0x0D}, 3, 7, 3, kRvaSoundOwners},       // SOUND_Play (sound): lea rcx, sm_Collection
-    {0x003B854Full, {0x48, 0x8D, 0x0D}, 3, 7, 3, kRvaSoundOwners},       // SOUND_Play (DTP)
-    {0x003B7F52ull, {0x48, 0x03, 0x1D}, 3, 7, 3, kRvaSoundGroups},       // SOUND_PauseGroups: add rbx, gSoundGroups
-    {0x003BB0FFull, {0x48, 0x8B, 0x0D}, 3, 7, 3, kRvaGlobalSoundInfo},   // StartPaused: mov rcx, GlobalSoundInfo
-    {0x003B8B29ull, {0x48, 0x8B, 0x0D}, 3, 7, 3, kRvaSoundOwners},       // SOUND_StopAllSound: the owners' list
-    {0x003B85A8ull, {0x48, 0x8D, 0x0D}, 3, 7, 3, kRvaHandleLock},        // lea rcx, the handles' lock
-    {0x003B85AFull, {0xFF, 0x15, 0x00}, 2, 6, 2, kRvaAcquireSlot},       // call [AcquireSRWLockExclusive]
-    {0x003B85B5ull, {0x48, 0x8B, 0x05}, 3, 7, 3, kRvaHandleFree},        // mov rax, the free list
-    {0x003B85C6ull, {0x48, 0x89, 0x3D}, 3, 7, 3, kRvaHandleFree},        // mov the free list, rdi
-    {0x003B85CDull, {0xFF, 0x15, 0x00}, 2, 6, 2, kRvaReleaseSlot},       // call [ReleaseSRWLockExclusive]
+    {GameBuild::Rva(0x003B8586ull), {0x48, 0x8D, 0x0D}, 3, 7, 3, kRvaSoundOwners},       // SOUND_Play (sound): lea rcx, sm_Collection
+    {GameBuild::Rva(0x003B854Full), {0x48, 0x8D, 0x0D}, 3, 7, 3, kRvaSoundOwners},       // SOUND_Play (DTP)
+    {GameBuild::Rva(0x003B7F52ull), {0x48, 0x03, 0x1D}, 3, 7, 3, kRvaSoundGroups},       // SOUND_PauseGroups: add rbx, gSoundGroups
+    {GameBuild::Rva(0x003BB0FFull), {0x48, 0x8B, 0x0D}, 3, 7, 3, kRvaGlobalSoundInfo},   // StartPaused: mov rcx, GlobalSoundInfo
+    {GameBuild::Rva(0x003B8B29ull), {0x48, 0x8B, 0x0D}, 3, 7, 3, kRvaSoundOwners},       // SOUND_StopAllSound: the owners' list
+    {GameBuild::Rva(0x003B85A8ull), {0x48, 0x8D, 0x0D}, 3, 7, 3, kRvaHandleLock},        // lea rcx, the handles' lock
+    {GameBuild::Rva(0x003B85AFull), {0xFF, 0x15, 0x00}, 2, 6, 2, kRvaAcquireSlot},       // call [AcquireSRWLockExclusive]
+    {GameBuild::Rva(0x003B85B5ull), {0x48, 0x8B, 0x05}, 3, 7, 3, kRvaHandleFree},        // mov rax, the free list
+    {GameBuild::Rva(0x003B85C6ull), {0x48, 0x89, 0x3D}, 3, 7, 3, kRvaHandleFree},        // mov the free list, rdi
+    {GameBuild::Rva(0x003B85CDull), {0xFF, 0x15, 0x00}, 2, 6, 2, kRvaReleaseSlot},       // call [ReleaseSRWLockExclusive]
 };
 
 // The sound we play: as the game's relic lines are (globaluiinfo.drm), an Assignment over a Stream.
@@ -229,12 +231,20 @@ bool CodeMatches() {
             ok = false;
         }
     }
+    if (ok) {   // (v1.1.0) the switch's table (read from its mov ecx, [r12 + rax*4 + table]; an RVA per case): 4 and 6
+        const std::uintptr_t table = *reinterpret_cast<const std::uint32_t*>(base + kRvaPlexTypeSwitch + 0x10);
+        const auto* cases = reinterpret_cast<const std::uint32_t*>(base + table);
+        if (table >= GameBuild::ImageSize() || cases[4] != kRvaPlexStreamCase || cases[6] != kRvaPlexAssignmentCase) {
+            Log::Write("ModelViewer: the game's sound type switch is not the one expected; no music, no relic lines");
+            ok = false;
+        }
+    }
     for (const Rip& r : kRips) {
         if (!ok) break;
         const auto* code = reinterpret_cast<const std::uint8_t*>(base + r.rva);
         const std::uintptr_t target =
             r.rva + r.length + static_cast<std::intptr_t>(*reinterpret_cast<const std::int32_t*>(code + r.disp));
-        if (std::memcmp(code, r.prefix, r.prefixSize) != 0 || target != r.target) {
+        if (!GameBuild::CodeMatches(code, r.prefix, r.prefixSize) || target != r.target) {
             Log::Writef("ModelViewer: the game's sound code at 0x%llX does not name 0x%llX; no music, no relic lines",
                         static_cast<unsigned long long>(r.rva), static_cast<unsigned long long>(r.target));
             ok = false;
@@ -530,6 +540,7 @@ double Approach(double level, double target, double step) {
 }  // namespace
 
 void Start(const std::vector<std::uint32_t>& clips, const std::string& track) {
+    if (!GameBuild::IsSupportedRetail()) return;   // (v1.1.0) an address of this file not found in this build
     if (g_started) Stop();
     if (!CodeMatches()) return;
     // (closing's fades not done yet: done at once)

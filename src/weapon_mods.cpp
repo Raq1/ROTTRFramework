@@ -19,13 +19,13 @@ namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
-constexpr std::uintptr_t kRvaGlobalUIInfoPtr = 0x02E1E720ull;     // dtp::GlobalUIInfo*
-constexpr std::uintptr_t kRvaGlobalCraftingPtr = 0x02D57430ull;   // dtp::GlobalCrafting*
+const std::uintptr_t kRvaGlobalUIInfoPtr = GameBuild::Rva(0x02E1E720ull);     // dtp::GlobalUIInfo*
+const std::uintptr_t kRvaGlobalCraftingPtr = GameBuild::Rva(0x02D57430ull);   // dtp::GlobalCrafting*
 // UiMenuStateCampsiteWeaponUpgrades' read of the upgrade table: mov rcx, [rip + GlobalWeaponUpgrades*]; cmp [rcx], 0
-constexpr std::uintptr_t kRvaWeaponUpgradesRead = 0x008E6F40ull;
+const std::uintptr_t kRvaWeaponUpgradesRead = GameBuild::Rva(0x008E6F40ull);
 constexpr std::uint8_t kWeaponUpgradesReadSig[] = {0x48, 0x8B, 0x0D, 0x21, 0x19, 0x47, 0x02, 0x83, 0x39, 0x00, 0x76, 0x37};
 // PlayerTraits::GetTrait: mov rdx, [rip + GlobalAchievements*]; ...; cmp ecx, [rdx + 0x20]
-constexpr std::uintptr_t kRvaGetTrait = 0x0044D5A0ull;
+const std::uintptr_t kRvaGetTrait = GameBuild::Rva(0x0044D5A0ull);
 constexpr std::uint8_t kGetTraitSig[] = {0x48, 0x8B, 0x15, 0xF9, 0x9E, 0x90, 0x02, 0x48, 0x85, 0xD2, 0x74, 0x18,
                                          0x85, 0xC9, 0x78, 0x14, 0x3B, 0x4A, 0x20, 0x73, 0x0F, 0x48, 0x63, 0xC1};
 
@@ -506,6 +506,7 @@ std::vector<std::pair<std::uint16_t, std::uint16_t>> Aliases() {
 }
 
 void Tick(const std::function<std::uint16_t(const std::string&)>& findZone) {
+    if (!GameBuild::IsSupportedRetail()) return;   // (v1.1.0) an address of this file not found in this build
     if (!Any()) return;
     CheckGlobals();
     Resolve(findZone);

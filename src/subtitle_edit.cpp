@@ -19,7 +19,7 @@ namespace SubtitleEdit {
 namespace {
 // cdc::CinematicHandlerImpl::ProcessSubtitle(this, const char* record): its first bytes, up to its first call (call
 // [rip + disp32]: isspace), as TR2_x64_final.exe and the retail ROTTR.exe both have them.
-constexpr std::uintptr_t kRvaProcessSubtitle = 0x0016A830;
+const std::uintptr_t kRvaProcessSubtitle = GameBuild::Rva(0x0016A830);
 constexpr std::uint8_t kProcessSubtitleSig[] = {
     0x48, 0x89, 0x5C, 0x24, 0x20,                                // mov [rsp+20h], rbx
     0x56,                                                        // push rsi
@@ -136,6 +136,7 @@ void Add(const std::vector<Edit>& edits) {
 }
 
 bool Install() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     if (g_edits.empty()) return false;
     if (!GameBuild::VerifyBytes(kRvaProcessSubtitle, kProcessSubtitleSig, sizeof(kProcessSubtitleSig))) {
         Log::Write("Subtitles: the game's subtitle function is not where this framework expects it: mods' subtitles are off");

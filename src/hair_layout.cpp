@@ -17,111 +17,111 @@ namespace HairLayout {
 namespace {
     // Generated from rottr_hair.py v12's sites, checked against retail ROTTR.exe (27,582,000 bytes): each dword
     // (an instruction's immediate, or dcl_indexableTemp's count) and its value in each layout: stock, PH64, PH128, PH256.
-    struct ShaderDword { std::uint32_t rva; std::uint32_t blob; std::uint32_t value[4]; bool tempArray; };
-    constexpr ShaderDword kShaderDwords[] = {
-        {0x031315CC, 0x0313036C, {5, 6, 7, 8}, false},   // descriptor count
-        {0x031315D4, 0x0313036C, {22, 21, 22, 21}, false},   // descriptor count
-        {0x03135378, 0x031344AC, {5, 6, 7, 8}, false},   // descriptor count
-        {0x03135380, 0x031344AC, {22, 21, 22, 21}, false},   // descriptor count
-        {0x03137640, 0x03136AAC, {5, 6, 7, 8}, false},   // descriptor count
-        {0x03137648, 0x03136AAC, {22, 21, 22, 21}, false},   // descriptor count
-        {0x03139ADC, 0x03138DAC, {5, 6, 7, 8}, false},   // descriptor count
-        {0x03139AE4, 0x03138DAC, {22, 21, 22, 21}, false},   // descriptor count
-        {0x0313B51C, 0x0313A4BC, {5, 6, 7, 8}, false},   // descriptor count
-        {0x0313B524, 0x0313A4BC, {22, 21, 22, 21}, false},   // descriptor count
-        {0x0313E894, 0x0313D76C, {5, 6, 7, 8}, false},   // descriptor count
-        {0x0313E89C, 0x0313D76C, {22, 21, 22, 21}, false},   // descriptor count
-        {0x031461C0, 0x03145888, {5, 6, 7, 8}, false},   // descriptor count
-        {0x031461C8, 0x03145888, {22, 21, 22, 21}, false},   // descriptor count
-        {0x0314807C, 0x03147698, {5, 6, 7, 8}, false},   // descriptor count
-        {0x03148084, 0x03147698, {22, 21, 22, 21}, false},   // descriptor count
-        {0x03110058, 0x0310F380, {5, 6, 7, 8}, false},   // descriptor count
-        {0x03110060, 0x0310F380, {22, 21, 22, 21}, false},   // descriptor count
-        {0x03112564, 0x03111614, {5, 6, 7, 8}, false},   // descriptor count
-        {0x0311256C, 0x03111614, {22, 21, 22, 21}, false},   // descriptor count
-        {0x0312CB60, 0x0312AFE0, {5, 6, 7, 8}, false},   // descriptor count
-        {0x0312CB68, 0x0312AFE0, {22, 21, 22, 21}, false},   // descriptor count
-        {0x031353C0, 0x031344AC, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03137688, 0x03136AAC, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03139B08, 0x03138DAC, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x0313E8E8, 0x0313D76C, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03146208, 0x03145888, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x0314630C, 0x03145888, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x0314634C, 0x03145888, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x031480C4, 0x03147698, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x031481C8, 0x03147698, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03148208, 0x03147698, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03110024, 0x0310F380, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03112530, 0x03111614, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x0312CB04, 0x0312AFE0, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03113918, 0x03111614, {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}, false},   // first-vertex masks
-        {0x0311391C, 0x03111614, {0, 0, 0, 0}, false},   // first-vertex masks
-        {0x03113920, 0x03111614, {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
-        {0x03113924, 0x03111614, {0, 0, 0, 0}, false},   // first-vertex masks
-        {0x031315B8, 0x0313036C, {27, 27, 29, 29}, false},   // group index
-        {0x03135364, 0x031344AC, {27, 27, 29, 29}, false},   // group index
-        {0x03139AC8, 0x03138DAC, {27, 27, 29, 29}, false},   // group index
-        {0x0313B508, 0x0313A4BC, {27, 27, 29, 29}, false},   // group index
-        {0x0313E880, 0x0313D76C, {27, 27, 29, 29}, false},   // group index
-        {0x03146224, 0x03145888, {27, 27, 29, 29}, false},   // group index
-        {0x031480E0, 0x03147698, {27, 27, 29, 29}, false},   // group index
-        {0x03110084, 0x0310F380, {27, 27, 29, 29}, false},   // group index
-        {0x03112590, 0x03111614, {27, 27, 29, 29}, false},   // group index
-        {0x0312CB8C, 0x0312AFE0, {27, 27, 29, 29}, false},   // group index
-        {0x03146828, 0x03145888, {11, 10, 9, 8}, false},   // binding word
-        {0x03148654, 0x03147698, {11, 10, 9, 8}, false},   // binding word
-        {0x03148978, 0x03147698, {11, 10, 9, 8}, false},   // binding word
-        {0x03113BA8, 0x03111614, {11, 10, 9, 8}, false},   // binding word
-        {0x0314683C, 0x03145888, {5, 6, 7, 8}, false},   // binding word
-        {0x03146844, 0x03145888, {6, 4, 2, 0}, false},   // binding word
-        {0x0314898C, 0x03147698, {5, 6, 7, 8}, false},   // binding word
-        {0x03148994, 0x03147698, {6, 4, 2, 0}, false},   // binding word
-        {0x03113C48, 0x03111614, {5, 6, 7, 8}, false},   // binding word
-        {0x03113C50, 0x03111614, {6, 4, 2, 0}, false},   // binding word
-        {0x03146884, 0x03145888, {63, 15, 3, 0}, false},   // binding word
-        {0x031489D4, 0x03147698, {63, 15, 3, 0}, false},   // binding word
-        {0x03113C74, 0x03111614, {63, 15, 3, 0}, false},   // binding word
-        {0x031468B4, 0x03145888, {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
-        {0x03148A04, 0x03147698, {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
-        {0x03113CA4, 0x03111614, {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
-        {0x031468D4, 0x03145888, {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
-        {0x031468DC, 0x03145888, {0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000}, false},   // binding word
-        {0x03148A24, 0x03147698, {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
-        {0x03148A2C, 0x03147698, {0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000}, false},   // binding word
-        {0x031352B8, 0x031344AC, {16, 64, 128, 256}, true},   // sim temp arrays
-        {0x031352C8, 0x031344AC, {16, 64, 128, 256}, true},   // sim temp arrays
+    struct ShaderDword { std::uintptr_t rva; std::uintptr_t blob; std::uint32_t value[4]; bool tempArray; };
+    const ShaderDword kShaderDwords[] = {
+        {GameBuild::Rva(0x031315CC), GameBuild::Rva(0x0313036C), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x031315D4), GameBuild::Rva(0x0313036C), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x03135378), GameBuild::Rva(0x031344AC), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x03135380), GameBuild::Rva(0x031344AC), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x03137640), GameBuild::Rva(0x03136AAC), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x03137648), GameBuild::Rva(0x03136AAC), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x03139ADC), GameBuild::Rva(0x03138DAC), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x03139AE4), GameBuild::Rva(0x03138DAC), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x0313B51C), GameBuild::Rva(0x0313A4BC), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x0313B524), GameBuild::Rva(0x0313A4BC), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x0313E894), GameBuild::Rva(0x0313D76C), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x0313E89C), GameBuild::Rva(0x0313D76C), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x031461C0), GameBuild::Rva(0x03145888), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x031461C8), GameBuild::Rva(0x03145888), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x0314807C), GameBuild::Rva(0x03147698), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x03148084), GameBuild::Rva(0x03147698), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x03110058), GameBuild::Rva(0x0310F380), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x03110060), GameBuild::Rva(0x0310F380), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x03112564), GameBuild::Rva(0x03111614), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x0311256C), GameBuild::Rva(0x03111614), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x0312CB60), GameBuild::Rva(0x0312AFE0), {5, 6, 7, 8}, false},   // descriptor count
+        {GameBuild::Rva(0x0312CB68), GameBuild::Rva(0x0312AFE0), {22, 21, 22, 21}, false},   // descriptor count
+        {GameBuild::Rva(0x031353C0), GameBuild::Rva(0x031344AC), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03137688), GameBuild::Rva(0x03136AAC), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03139B08), GameBuild::Rva(0x03138DAC), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x0313E8E8), GameBuild::Rva(0x0313D76C), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03146208), GameBuild::Rva(0x03145888), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x0314630C), GameBuild::Rva(0x03145888), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x0314634C), GameBuild::Rva(0x03145888), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x031480C4), GameBuild::Rva(0x03147698), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x031481C8), GameBuild::Rva(0x03147698), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03148208), GameBuild::Rva(0x03147698), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03110024), GameBuild::Rva(0x0310F380), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03112530), GameBuild::Rva(0x03111614), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x0312CB04), GameBuild::Rva(0x0312AFE0), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03113918), GameBuild::Rva(0x03111614), {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x0311391C), GameBuild::Rva(0x03111614), {0, 0, 0, 0}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03113920), GameBuild::Rva(0x03111614), {0x3FFFFF, 0x1FFFFF, 0x3FFFFF, 0x1FFFFF}, false},   // first-vertex masks
+        {GameBuild::Rva(0x03113924), GameBuild::Rva(0x03111614), {0, 0, 0, 0}, false},   // first-vertex masks
+        {GameBuild::Rva(0x031315B8), GameBuild::Rva(0x0313036C), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x03135364), GameBuild::Rva(0x031344AC), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x03139AC8), GameBuild::Rva(0x03138DAC), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x0313B508), GameBuild::Rva(0x0313A4BC), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x0313E880), GameBuild::Rva(0x0313D76C), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x03146224), GameBuild::Rva(0x03145888), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x031480E0), GameBuild::Rva(0x03147698), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x03110084), GameBuild::Rva(0x0310F380), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x03112590), GameBuild::Rva(0x03111614), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x0312CB8C), GameBuild::Rva(0x0312AFE0), {27, 27, 29, 29}, false},   // group index
+        {GameBuild::Rva(0x03146828), GameBuild::Rva(0x03145888), {11, 10, 9, 8}, false},   // binding word
+        {GameBuild::Rva(0x03148654), GameBuild::Rva(0x03147698), {11, 10, 9, 8}, false},   // binding word
+        {GameBuild::Rva(0x03148978), GameBuild::Rva(0x03147698), {11, 10, 9, 8}, false},   // binding word
+        {GameBuild::Rva(0x03113BA8), GameBuild::Rva(0x03111614), {11, 10, 9, 8}, false},   // binding word
+        {GameBuild::Rva(0x0314683C), GameBuild::Rva(0x03145888), {5, 6, 7, 8}, false},   // binding word
+        {GameBuild::Rva(0x03146844), GameBuild::Rva(0x03145888), {6, 4, 2, 0}, false},   // binding word
+        {GameBuild::Rva(0x0314898C), GameBuild::Rva(0x03147698), {5, 6, 7, 8}, false},   // binding word
+        {GameBuild::Rva(0x03148994), GameBuild::Rva(0x03147698), {6, 4, 2, 0}, false},   // binding word
+        {GameBuild::Rva(0x03113C48), GameBuild::Rva(0x03111614), {5, 6, 7, 8}, false},   // binding word
+        {GameBuild::Rva(0x03113C50), GameBuild::Rva(0x03111614), {6, 4, 2, 0}, false},   // binding word
+        {GameBuild::Rva(0x03146884), GameBuild::Rva(0x03145888), {63, 15, 3, 0}, false},   // binding word
+        {GameBuild::Rva(0x031489D4), GameBuild::Rva(0x03147698), {63, 15, 3, 0}, false},   // binding word
+        {GameBuild::Rva(0x03113C74), GameBuild::Rva(0x03111614), {63, 15, 3, 0}, false},   // binding word
+        {GameBuild::Rva(0x031468B4), GameBuild::Rva(0x03145888), {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
+        {GameBuild::Rva(0x03148A04), GameBuild::Rva(0x03147698), {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
+        {GameBuild::Rva(0x03113CA4), GameBuild::Rva(0x03111614), {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
+        {GameBuild::Rva(0x031468D4), GameBuild::Rva(0x03145888), {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
+        {GameBuild::Rva(0x031468DC), GameBuild::Rva(0x03145888), {0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000}, false},   // binding word
+        {GameBuild::Rva(0x03148A24), GameBuild::Rva(0x03147698), {0x3C820821, 0x3D888889, 0x3EAAAAAB, 0x0}, false},   // binding word
+        {GameBuild::Rva(0x03148A2C), GameBuild::Rva(0x03147698), {0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000}, false},   // binding word
+        {GameBuild::Rva(0x031352B8), GameBuild::Rva(0x031344AC), {16, 64, 128, 256}, true},   // sim temp arrays
+        {GameBuild::Rva(0x031352C8), GameBuild::Rva(0x031344AC), {16, 64, 128, 256}, true},   // sim temp arrays
     };
     // the shaders those are in: where (RVA) and their size (their checksum made again once changed)
-    struct ShaderBlob { std::uint32_t rva; std::uint32_t size; };
-    constexpr ShaderBlob kShaderBlobs[] = {
-        {0x0310F380, 8836},
-        {0x03111614, 10244},
-        {0x0312AFE0, 10432},
-        {0x0313036C, 16664},
-        {0x031344AC, 9692},
-        {0x03136AAC, 8924},
-        {0x03138DAC, 5872},
-        {0x0313A4BC, 7484},
-        {0x0313D76C, 15264},
-        {0x03145888, 7680},
-        {0x03147698, 8512},
+    struct ShaderBlob { std::uintptr_t rva; std::uint32_t size; };
+    const ShaderBlob kShaderBlobs[] = {
+        {GameBuild::Rva(0x0310F380), 8836},
+        {GameBuild::Rva(0x03111614), 10244},
+        {GameBuild::Rva(0x0312AFE0), 10432},
+        {GameBuild::Rva(0x0313036C), 16664},
+        {GameBuild::Rva(0x031344AC), 9692},
+        {GameBuild::Rva(0x03136AAC), 8924},
+        {GameBuild::Rva(0x03138DAC), 5872},
+        {GameBuild::Rva(0x0313A4BC), 7484},
+        {GameBuild::Rva(0x0313D76C), 15264},
+        {GameBuild::Rva(0x03145888), 7680},
+        {GameBuild::Rva(0x03147698), 8512},
     };
     // the CPU's strand-descriptor accessors (group index, vertex count, first vertex): their bytes in each layout
     constexpr std::uint8_t kGIStock[] = {0x8B, 0x01, 0xC1, 0xE8, 0x1B, 0xC3};
     constexpr std::uint8_t kGIPH64[] = {0x8B, 0x01, 0xC1, 0xE8, 0x1B, 0xC3};
     constexpr std::uint8_t kGIPH128[] = {0x8B, 0x01, 0xC1, 0xE8, 0x1D, 0xC3};
     constexpr std::uint8_t kGIPH256[] = {0x8B, 0x01, 0xC1, 0xE8, 0x1D, 0xC3};
-    constexpr std::uint32_t kRvaGI = 0x00AED5B0;
+    const std::uint32_t kRvaGI = static_cast<std::uint32_t>(GameBuild::Rva(0x00AED5B0));
     constexpr std::uint8_t kNVStock[] = {0x8B, 0x01, 0xC1, 0xE8, 0x16, 0x83, 0xE0, 0x1F, 0xFF, 0xC0, 0xC3};
     constexpr std::uint8_t kNVPH64[] = {0x8B, 0x01, 0xC1, 0xE8, 0x15, 0x83, 0xE0, 0x3F, 0xFF, 0xC0, 0xC3};
     constexpr std::uint8_t kNVPH128[] = {0x8B, 0x01, 0xC1, 0xE8, 0x16, 0x83, 0xE0, 0x7F, 0xFF, 0xC0, 0xC3};
     constexpr std::uint8_t kNVPH256[] = {0x8B, 0x01, 0xC1, 0xE8, 0x15, 0x0F, 0xB6, 0xC0, 0xFF, 0xC0, 0xC3};
-    constexpr std::uint32_t kRvaNV = 0x00AED5C0;
+    const std::uint32_t kRvaNV = static_cast<std::uint32_t>(GameBuild::Rva(0x00AED5C0));
     constexpr std::uint8_t kFVIStock[] = {0x8B, 0x01, 0x25, 0xFF, 0xFF, 0x3F, 0x00, 0xC3};
     constexpr std::uint8_t kFVIPH64[] = {0x8B, 0x01, 0x25, 0xFF, 0xFF, 0x1F, 0x00, 0xC3};
     constexpr std::uint8_t kFVIPH128[] = {0x8B, 0x01, 0x25, 0xFF, 0xFF, 0x3F, 0x00, 0xC3};
     constexpr std::uint8_t kFVIPH256[] = {0x8B, 0x01, 0x25, 0xFF, 0xFF, 0x1F, 0x00, 0xC3};
-    constexpr std::uint32_t kRvaFVI = 0x00AED5D0;
+    const std::uint32_t kRvaFVI = static_cast<std::uint32_t>(GameBuild::Rva(0x00AED5D0));
     constexpr std::uint32_t kRvaV8CallNv = 0x00AEF14C;
     constexpr std::uint32_t kRvaV8CallFvi = 0x00AEF156;
     constexpr std::uint32_t kRvaV8VersionCheck = 0x00AED14B;
@@ -131,7 +131,7 @@ namespace {
                                                 {kNVStock, kNVPH64, kNVPH128, kNVPH256},
                                                 {kFVIStock, kFVIPH64, kFVIPH128, kFVIPH256}};
     constexpr std::size_t kCpuSize[3] = {sizeof(kGIStock), sizeof(kNVStock), sizeof(kFVIStock)};
-    constexpr std::uint32_t kCpuRva[3] = {kRvaGI, kRvaNV, kRvaFVI};
+    const std::uint32_t kCpuRva[3] = {kRvaGI, kRvaNV, kRvaFVI};
     constexpr const char* kCpuName[3] = {"group index", "vertex count", "first vertex"};
     constexpr std::uint32_t kTempArray[4] = {16, 64, 128, 256};
     constexpr std::uint32_t kPoints[4] = {32, 64, 128, 256};   // a strand's most points
@@ -140,14 +140,14 @@ namespace {
 
     // The hair's rendering context (retail 0x276140: made with its compute shaders right after the render device, at
     // 0x3FC15D) is kept at 0x1A53E20: 0x27615B mov [rip+0x17DDCBE], rax. Set: its shaders are made already.
-    constexpr std::uint32_t kRvaHairContextStore = 0x0027615B, kRvaHairContext = 0x01A53E20;
+    const std::uint32_t kRvaHairContextStore = static_cast<std::uint32_t>(GameBuild::Rva(0x0027615B)), kRvaHairContext = static_cast<std::uint32_t>(GameBuild::Rva(0x01A53E20));
     constexpr std::uint8_t kHairContextStoreSig[] = {0x48, 0x89, 0x05, 0xBE, 0xDC, 0x7D, 0x01};
 
     int g_current = -1;
     char g_status[256] = "Not read";
 
-    std::uint8_t* At(std::uint32_t rva) { return reinterpret_cast<std::uint8_t*>(GameBuild::Base() + rva); }
-    std::uint32_t Dword(std::uint32_t rva) {
+    std::uint8_t* At(std::uintptr_t rva) { return reinterpret_cast<std::uint8_t*>(GameBuild::Base() + rva); }
+    std::uint32_t Dword(std::uintptr_t rva) {
         std::uint32_t v;
         std::memcpy(&v, At(rva), 4);
         return v;
@@ -181,6 +181,7 @@ namespace {
     // An older rottr_hair.py's (v8) changes: calls led past the accessors, a version check, a code cave.
     std::string V8Leftovers() {
         std::string found;
+        if (!GameBuild::IsSteamBuild()) return found;   // (v1.1.0: that tool edited the Steam exe only)
         auto target = [](std::uint32_t site) {
             std::int32_t rel;
             std::memcpy(&rel, At(site + 1), 4);
@@ -233,6 +234,7 @@ int Current() { return g_current; }
 const char* Status() { return g_status; }
 
 void ApplyAtStartup(const char* wanted, int tempArray) {
+    if (!GameBuild::IsSupportedRetail()) return;   // (v1.1.0) an address of this file not found in this build
     const int target = Parse(wanted);
     std::string why;
     if (!BlobsIntact(why)) {
@@ -298,9 +300,9 @@ void ApplyAtStartup(const char* wanted, int tempArray) {
         FlushInstructionCache(GetCurrentProcess(), At(kCpuRva[c]), kCpuSize[c]);
     }
     // the shaders' immediates, then their checksums
-    const std::uint32_t first = kShaderBlobs[0].rva;
-    std::uint32_t end = first;
-    for (const ShaderBlob& b : kShaderBlobs) end = std::max(end, b.rva + b.size);
+    const std::uintptr_t first = kShaderBlobs[0].rva;
+    std::uintptr_t end = first;
+    for (const ShaderBlob& b : kShaderBlobs) end = (std::max)(end, b.rva + b.size);
     DWORD old = 0, ignored = 0;
     if (!VirtualProtect(At(first), end - first, PAGE_READWRITE, &old)) {
         std::snprintf(g_status, sizeof(g_status), "Not applied: the hair shaders could not be written");

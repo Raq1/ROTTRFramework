@@ -292,9 +292,9 @@
 
 namespace RtProbe {
 namespace {
-constexpr std::uintptr_t kRvaEngineDrawIndexed = 0x00308330ull;
+const std::uintptr_t kRvaEngineDrawIndexed = GameBuild::Rva(0x00308330ull);
 // (v0.9.555) PCDX12RenderContext::DrawInstanced: its prologue as the indexed one's, its call to PreDraw (0x310860)
-constexpr std::uintptr_t kRvaEngineDrawInstanced = 0x003083A0ull;
+const std::uintptr_t kRvaEngineDrawInstanced = GameBuild::Rva(0x003083A0ull);
 constexpr std::uint8_t kEngineDrawInstancedSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89,
                                                     0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x41, 0x8B, 0xF9, 0x41,
                                                     0x8B, 0xF0, 0x8B, 0xEA, 0x48, 0x8B, 0xD9, 0xE8, 0x9C, 0x84, 0x00, 0x00};
@@ -304,37 +304,37 @@ constexpr std::uint8_t kEngineDrawIndexedSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 
                                                   0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x41, 0x8B, 0xF9, 0x41,
                                                   0x8B, 0xF0, 0x8B, 0xEA, 0x48, 0x8B, 0xD9, 0xE8, 0x0C, 0x85, 0x00, 0x00,
                                                   0x48, 0x83, 0xBB, 0x98, 0x34, 0x00, 0x00, 0x00};
-constexpr std::uintptr_t kRvaSetWorldMatrix = 0x002827F0ull;
+const std::uintptr_t kRvaSetWorldMatrix = GameBuild::Rva(0x002827F0ull);
 // movaps xmm2, [rcx+0E60h] ... (its compares and stores at +0xE50..+0xE80; or dword [rcx+0F54h], 40h)
 constexpr std::uint8_t kSetWorldMatrixSig[] = {0x0F, 0x28, 0x91, 0x60, 0x0E, 0x00, 0x00};
 constexpr std::size_t kCtxWorldMatrix = 0xE50;
 // (v0.9.563) cdc::TiledLightingApplyDrawable::Draw (the tiled lights' pass): mov rax, rsp ... sub rsp, 0D0h;
 // mov rdi, [RenderDevice::s_pcInstance]
-constexpr std::uintptr_t kRvaLightPassDraw = 0x002A5F00ull;
+const std::uintptr_t kRvaLightPassDraw = GameBuild::Rva(0x002A5F00ull);
 constexpr std::uint8_t kLightPassDrawSig[] = {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x10, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41,
                                               0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xEC, 0xD0, 0x00, 0x00, 0x00, 0x48,
                                               0x8B, 0x3D, 0x20, 0xDF, 0x7A, 0x01};
 // (v0.9.570) cdc::DirectionalShadowDrawable::Draw (the sun's shadow-mask pass): push rbx, rsi, r12, r14, r15;
 // sub rsp, 130h; mov r15, [RenderDevice::s_pcInstance]; mov rbx, rcx; mov rcx, r15; mov rax, [r15]
-constexpr std::uintptr_t kRvaSunPassDraw = 0x002A2E60ull;
+const std::uintptr_t kRvaSunPassDraw = GameBuild::Rva(0x002A2E60ull);
 constexpr std::uint8_t kSunPassDrawSig[] = {0x40, 0x53, 0x56, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xEC, 0x30,
                                             0x01, 0x00, 0x00, 0x4C, 0x8B, 0x3D, 0xC9, 0x0F, 0x7B, 0x01, 0x48, 0x8B, 0xD9,
                                             0x49, 0x8B, 0xCF, 0x49, 0x8B, 0x07};
-constexpr std::uintptr_t kRvaInstancingDraw = 0x002A4A60ull;   // (v0.9.544) cdc::ModelInstancingDrawable::Draw
+const std::uintptr_t kRvaInstancingDraw = GameBuild::Rva(0x002A4A60ull);   // (v0.9.544) cdc::ModelInstancingDrawable::Draw
 constexpr std::uint8_t kInstancingDrawSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41,
                                                0x56, 0x41, 0x57, 0x48, 0x8D, 0x6C, 0x24, 0xE0, 0x48, 0x81, 0xEC, 0x20, 0x01,
                                                0x00, 0x00, 0x48, 0x8B, 0xF9};
 // mov edx, [rdi+20h] (the count, to SetInstanceCount); mov rcx, [rdi+18h] (the list); mov rbx, [r13+28h]; mov rcx, rsi;
 // lea rdx, [rbx+50h] (the first instance's matrix, to SetWorldMatrix)
-constexpr std::uintptr_t kRvaInstancingCount = 0x002A4A9Dull, kRvaInstancingList = 0x002A4B15ull,
-                         kRvaInstancingMatrix = 0x002A4B6Aull;
+const std::uintptr_t kRvaInstancingCount = GameBuild::Rva(0x002A4A9Dull), kRvaInstancingList = GameBuild::Rva(0x002A4B15ull),
+                         kRvaInstancingMatrix = GameBuild::Rva(0x002A4B6Aull);
 constexpr std::uint8_t kInstancingCountSig[] = {0x8B, 0x57, 0x20};
 constexpr std::uint8_t kInstancingListSig[] = {0x48, 0x8B, 0x4F, 0x18};
 constexpr std::uint8_t kInstancingMatrixSig[] = {0x49, 0x8B, 0x5D, 0x28, 0x48, 0x8B, 0xCE, 0x48, 0x8D, 0x53, 0x50};
 constexpr std::size_t kInstList = 0x18, kInstCount = 0x20, kInstRecordMatrix = 0x28, kInstWorld = 0x50;
 constexpr unsigned kMaxInstances = 1024;
 // cdc::RenderContext::SetSkySphereMode: cmp byte [rcx+0D40h], 0 ... cmp byte [rcx+0D41h], dl (v0.9.544)
-constexpr std::uintptr_t kRvaSetSkySphereMode = 0x00281B70ull;
+const std::uintptr_t kRvaSetSkySphereMode = GameBuild::Rva(0x00281B70ull);
 constexpr std::uint8_t kSetSkySphereModeSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x80, 0xB9, 0x40,
                                                  0x0D, 0x00, 0x00, 0x00, 0x0F, 0xB6, 0xFA, 0x48, 0x8B, 0xD9, 0x74, 0x38, 0x38,
                                                  0x91, 0x41, 0x0D, 0x00, 0x00};
@@ -342,7 +342,7 @@ constexpr std::size_t kCtxSkyEnabled = 0xD40, kCtxSkyMode = 0xD41;
 // (v0.9.545) cdc::ModelDrawable::SetupSkinningMatrices: mov [rsp+18h], rbx; mov [rsp+20h], rdi; push r12; push r14;
 // push r15; sub rsp, 10h; mov rax, [rcx+58h]; mov rdi, r9; mov r14, rcx; movaps [rsp], xmm6; mov ecx, 3FFh;
 // mov [rsp+30h], rbp; mov rbp, [r8+8] (the cb's data)
-constexpr std::uintptr_t kRvaSetupSkinning = 0x002C5A60ull;
+const std::uintptr_t kRvaSetupSkinning = GameBuild::Rva(0x002C5A60ull);
 constexpr std::uint8_t kSetupSkinningSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x7C, 0x24, 0x20, 0x41, 0x54, 0x41, 0x56,
                                               0x41, 0x57, 0x48, 0x83, 0xEC, 0x10, 0x48, 0x8B, 0x41, 0x58, 0x49, 0x8B, 0xF9, 0x4C,
                                               0x8B, 0xF1, 0x0F, 0x29, 0x34, 0x24, 0xB9, 0xFF, 0x03, 0x00, 0x00, 0x48, 0x89, 0x6C,
@@ -350,7 +350,7 @@ constexpr std::uint8_t kSetupSkinningSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48
 constexpr std::size_t kCbData = 0x08;
 // (v0.9.546) PCDX12RenderContext::SetConstantBuffer: sub rsp, 38h; movsxd rax, edx; add rax, 0Fh; mov byte [rsp+20h], 0;
 // lea r10, [rax+rax*4]; mov eax, r8d; shl r10, 4; add r10, rax; mov [rcx+r10*8], r9
-constexpr std::uintptr_t kRvaContextSetCb = 0x00313870ull;
+const std::uintptr_t kRvaContextSetCb = GameBuild::Rva(0x00313870ull);
 constexpr std::uint8_t kContextSetCbSig[] = {0x48, 0x83, 0xEC, 0x38, 0x48, 0x63, 0xC2, 0x48, 0x83, 0xC0, 0x0F, 0xC6, 0x44, 0x24,
                                              0x20, 0x00, 0x4C, 0x8D, 0x14, 0x80, 0x41, 0x8B, 0xC0, 0x49, 0xC1, 0xE2, 0x04, 0x4C,
                                              0x03, 0xD0, 0x4E, 0x89, 0x0C, 0xD1};
@@ -361,8 +361,8 @@ constexpr std::size_t kCtxCbs = 0x2580, kCtxDescriptorCache = 0x3490, kCacheSrvs
 constexpr unsigned kStageVertex = 0, kStagePixel = 4;
 // (v0.9.554) the dynamic pool: RenderDevice::s_pcInstance, its pool, DeviceManager::s_pInstance and its frame slots (as
 // PCDX12DynamicConstantBuffer::Map reads them); a block's resource, CPU copy, size and next
-constexpr std::uintptr_t kRvaDynamicCbMap = 0x0030FB80ull, kRvaRenderDevice = 0x01A53E40ull,
-                         kRvaDeviceManager = 0x01A76B90ull;
+const std::uintptr_t kRvaDynamicCbMap = GameBuild::Rva(0x0030FB80ull), kRvaRenderDevice = GameBuild::Rva(0x01A53E40ull),
+                         kRvaDeviceManager = GameBuild::Rva(0x01A76B90ull);
 constexpr std::uint8_t kDynamicCbMapSig[] = {
     0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x48, 0x89, 0x7C, 0x24, 0x20,
     0x41, 0x56, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B, 0x05, 0x9F, 0x42, 0x74, 0x01, 0x4C, 0x8D, 0x71, 0x48, 0x8B, 0x51, 0x14,

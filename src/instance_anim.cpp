@@ -71,52 +71,52 @@
 // weight; with 8 it adds both (0x10F689); with 0x10 the sampled rotation is first wrapped to the segment's (its
 // rotation over its weight; cdc::WrapQuatLog2, 0x10F5C4).
 namespace {
-constexpr std::uintptr_t kRvaBuildTransforms = 0x00107400ull;
-constexpr std::uintptr_t kRvaDecompress = 0x0010EF70ull;
-constexpr std::uintptr_t kRvaGetBoneIndexFromId = 0x00234CC0ull;
-constexpr std::uintptr_t kRvaForceRebuildTransforms = 0x00110980ull;
-constexpr std::uintptr_t kRvaAnimComponentInit = 0x00115CC0ull;
-constexpr std::uintptr_t kRvaAnimComponentInitLod = 0x00115D58ull;
-constexpr std::uintptr_t kRvaGetAnimData = 0x001146D0ull;
-constexpr std::uintptr_t kRvaAnimByNumberRef = 0x00114769ull;
-constexpr std::uintptr_t kRvaGetAnimComponent = 0x003DDF50ull;
-constexpr std::uintptr_t kRvaDecompressFrameCtx = 0x0012B509ull;
-constexpr std::uintptr_t kRvaDecompressFrameTime = 0x0012B196ull;
-constexpr std::uintptr_t kRvaDecompressFrameKeys = 0x0012B1D4ull;
-constexpr std::uintptr_t kRvaRegistry = 0x010FB790ull;
-constexpr std::uintptr_t kRvaAnimByNumber = 0x015CFD50ull;
-constexpr std::uintptr_t kRvaUpdateBlendShapes = 0x00122A90ull;
-constexpr std::uintptr_t kRvaBlendShapeManagerFlags = 0x00122CE1ull;
-constexpr std::uintptr_t kRvaBlendShapeManagerState = 0x00122CF9ull;
-constexpr std::uintptr_t kRvaSetBlendshapeWeight = 0x0011C650ull;
-constexpr std::uintptr_t kRvaInitBlendShapeCount = 0x00115E05ull;
-constexpr std::uintptr_t kRvaGetBShapeIndexFromId = 0x002349D0ull;
-constexpr std::uintptr_t kRvaGenerateIdMapsShapes = 0x0012C021ull;
-constexpr std::uintptr_t kRvaDecompressShapeLoop = 0x0010FB36ull;
-constexpr std::uintptr_t kRvaDecompressShapeSkip = 0x0010FB70ull;
-constexpr std::uintptr_t kRvaDecompressShapeStore = 0x0010FD5Dull;
-constexpr std::uintptr_t kRvaDecompressShapeCount = 0x0010FD79ull;
-constexpr std::uintptr_t kRvaDecompressWrapFlag = 0x0010F5C4ull;
-constexpr std::uintptr_t kRvaDecompressAddFlag = 0x0010F689ull;
-constexpr std::uintptr_t kRvaDecompressAdd = 0x0010F6A7ull;
-constexpr std::uintptr_t kRvaDecompressWrite = 0x0010F6E8ull;
-constexpr std::uintptr_t kRvaPostRebuildTransforms = 0x003DD440ull;
-constexpr std::uintptr_t kRvaRebuildTransforms = 0x003DD940ull;
-constexpr std::uintptr_t kRvaRebuildTransformsPool = 0x003DD962ull;
-constexpr std::uintptr_t kRvaRebuildTransformsAnim = 0x003DDB4Dull;
-constexpr std::uintptr_t kRvaRebuildTransformsPost = 0x003DDC1Full;
-constexpr std::uintptr_t kRvaZoneAnimatedSegments = 0x0023EC60ull;
-constexpr std::uintptr_t kRvaZoneSegments = 0x0023EC80ull;   // (v0.9.444)
-constexpr std::uintptr_t kRvaZoneSegmentList = 0x002373D0ull;
-constexpr std::uintptr_t kRvaAnimBuildCount = 0x0010BC5Aull;
-constexpr std::uintptr_t kRvaAnimBuildSkeleton = 0x0010BCB0ull;
-constexpr std::uintptr_t kRvaAnimBuildCall = 0x0010BD0Aull;
-constexpr std::uintptr_t kRvaInitShapeCountZone = 0x00115DFEull;
-constexpr std::uintptr_t kRvaUpdateBlendShapesLast = 0x00122AA7ull;
-constexpr std::uintptr_t kRvaUpdateBlendShapesInstance = 0x00122B5Aull;
-constexpr std::uintptr_t kRvaGetLocalPlayerInstance = 0x00403BF0ull;   // (v0.9.448)
-constexpr std::uintptr_t kRvaTryToGetClothComponent = 0x0024FAB0ull;   // (v0.9.448)
-constexpr std::uintptr_t kRvaClothSetMatrices = 0x00175F50ull;         // (v0.9.448: what it reads, checked)
+const std::uintptr_t kRvaBuildTransforms = GameBuild::Rva(0x00107400ull);
+const std::uintptr_t kRvaDecompress = GameBuild::Rva(0x0010EF70ull);
+const std::uintptr_t kRvaGetBoneIndexFromId = GameBuild::Rva(0x00234CC0ull);
+const std::uintptr_t kRvaForceRebuildTransforms = GameBuild::Rva(0x00110980ull);
+const std::uintptr_t kRvaAnimComponentInit = GameBuild::Rva(0x00115CC0ull);
+const std::uintptr_t kRvaAnimComponentInitLod = GameBuild::Rva(0x00115D58ull);
+const std::uintptr_t kRvaGetAnimData = GameBuild::Rva(0x001146D0ull);
+const std::uintptr_t kRvaAnimByNumberRef = GameBuild::Rva(0x00114769ull);
+const std::uintptr_t kRvaGetAnimComponent = GameBuild::Rva(0x003DDF50ull);
+const std::uintptr_t kRvaDecompressFrameCtx = GameBuild::Rva(0x0012B509ull);
+const std::uintptr_t kRvaDecompressFrameTime = GameBuild::Rva(0x0012B196ull);
+const std::uintptr_t kRvaDecompressFrameKeys = GameBuild::Rva(0x0012B1D4ull);
+const std::uintptr_t kRvaRegistry = GameBuild::Rva(0x010FB790ull);
+const std::uintptr_t kRvaAnimByNumber = GameBuild::Rva(0x015CFD50ull);
+const std::uintptr_t kRvaUpdateBlendShapes = GameBuild::Rva(0x00122A90ull);
+const std::uintptr_t kRvaBlendShapeManagerFlags = GameBuild::Rva(0x00122CE1ull);
+const std::uintptr_t kRvaBlendShapeManagerState = GameBuild::Rva(0x00122CF9ull);
+const std::uintptr_t kRvaSetBlendshapeWeight = GameBuild::Rva(0x0011C650ull);
+const std::uintptr_t kRvaInitBlendShapeCount = GameBuild::Rva(0x00115E05ull);
+const std::uintptr_t kRvaGetBShapeIndexFromId = GameBuild::Rva(0x002349D0ull);
+const std::uintptr_t kRvaGenerateIdMapsShapes = GameBuild::Rva(0x0012C021ull);
+const std::uintptr_t kRvaDecompressShapeLoop = GameBuild::Rva(0x0010FB36ull);
+const std::uintptr_t kRvaDecompressShapeSkip = GameBuild::Rva(0x0010FB70ull);
+const std::uintptr_t kRvaDecompressShapeStore = GameBuild::Rva(0x0010FD5Dull);
+const std::uintptr_t kRvaDecompressShapeCount = GameBuild::Rva(0x0010FD79ull);
+const std::uintptr_t kRvaDecompressWrapFlag = GameBuild::Rva(0x0010F5C4ull);
+const std::uintptr_t kRvaDecompressAddFlag = GameBuild::Rva(0x0010F689ull);
+const std::uintptr_t kRvaDecompressAdd = GameBuild::Rva(0x0010F6A7ull);
+const std::uintptr_t kRvaDecompressWrite = GameBuild::Rva(0x0010F6E8ull);
+const std::uintptr_t kRvaPostRebuildTransforms = GameBuild::Rva(0x003DD440ull);
+const std::uintptr_t kRvaRebuildTransforms = GameBuild::Rva(0x003DD940ull);
+const std::uintptr_t kRvaRebuildTransformsPool = GameBuild::Rva(0x003DD962ull);
+const std::uintptr_t kRvaRebuildTransformsAnim = GameBuild::Rva(0x003DDB4Dull);
+const std::uintptr_t kRvaRebuildTransformsPost = GameBuild::Rva(0x003DDC1Full);
+const std::uintptr_t kRvaZoneAnimatedSegments = GameBuild::Rva(0x0023EC60ull);
+const std::uintptr_t kRvaZoneSegments = GameBuild::Rva(0x0023EC80ull);   // (v0.9.444)
+const std::uintptr_t kRvaZoneSegmentList = GameBuild::Rva(0x002373D0ull);
+const std::uintptr_t kRvaAnimBuildCount = GameBuild::Rva(0x0010BC5Aull);
+const std::uintptr_t kRvaAnimBuildSkeleton = GameBuild::Rva(0x0010BCB0ull);
+const std::uintptr_t kRvaAnimBuildCall = GameBuild::Rva(0x0010BD0Aull);
+const std::uintptr_t kRvaInitShapeCountZone = GameBuild::Rva(0x00115DFEull);
+const std::uintptr_t kRvaUpdateBlendShapesLast = GameBuild::Rva(0x00122AA7ull);
+const std::uintptr_t kRvaUpdateBlendShapesInstance = GameBuild::Rva(0x00122B5Aull);
+const std::uintptr_t kRvaGetLocalPlayerInstance = GameBuild::Rva(0x00403BF0ull);   // (v0.9.448)
+const std::uintptr_t kRvaTryToGetClothComponent = GameBuild::Rva(0x0024FAB0ull);   // (v0.9.448)
+const std::uintptr_t kRvaClothSetMatrices = GameBuild::Rva(0x00175F50ull);         // (v0.9.448: what it reads, checked)
 
 constexpr std::uint8_t kBuildTransformsSig[] = {
     0x48,0x89,0x5C,0x24,0x18,0x56,0x57,0x41,0x54,0x41,0x55,0x41,0x56,0x48,0x83,0xEC,0x40,0x48,0x8B,0xBC,0x24,0x90,0x00,0x00,0x00};
@@ -254,7 +254,7 @@ constexpr std::size_t kClothSetMatricesStatesAt = 0x150;
 constexpr std::uint8_t kClothSetMatricesStatesSig[] = {0x48,0x8B,0x53,0x20};
 // (v0.9.512) the cloth of an instance without an AnimComponentV2 (see DriveCloth):
 // cdc::ClothComponent::Simulate (TR2 0x140189EA0): push rsi; sub rsp,0xD0; movzx eax,byte [rcx+0x103] (FullInit done)
-constexpr std::uintptr_t kRvaClothSimulate = 0x00176450ull;
+const std::uintptr_t kRvaClothSimulate = GameBuild::Rva(0x00176450ull);
 constexpr std::uint8_t kClothSimulateSig[] = {0x40,0x56,0x48,0x81,0xEC,0xD0,0x00,0x00,0x00,0x0F,0xB6,0x81,0x03,0x01,0x00,0x00};
 // ... cmp dword [rsi+0x30],-1; je (no config: nothing)
 constexpr std::size_t kClothSimulateConfigAt = 0x50;
@@ -279,14 +279,14 @@ constexpr std::uint8_t kClothSimulateFullSig[] = {0x41,0x80,0xFA,0x06,0x0F,0x84,
 // Instance::EnableCinematicActor(bool) (TR2 0x140403040): the bit unless set (then AnimComponentV2::OnCinematicStarted
 // when it has one, and Instance::SetParentCinematicFlag on its hierarchy's children); push rbx; sub rsp,0x20; mov rbx,rcx;
 // mov ecx,[rcx+0xC4]; mov eax,ecx; shr eax,0xB; test al,1; jne ... bts ecx,0xB; mov [rsp+0x30],rsi; mov [rbx+0xC4],ecx
-constexpr std::uintptr_t kRvaEnableCinematicActor = 0x003D8C90ull;
+const std::uintptr_t kRvaEnableCinematicActor = GameBuild::Rva(0x003D8C90ull);
 constexpr std::uint8_t kEnableCinematicActorSig[] = {0x40,0x53,0x48,0x83,0xEC,0x20,0x48,0x8B,0xD9,0x8B,0x89,0xC4,0x00,0x00,
                                                      0x00,0x8B,0xC1,0xC1,0xE8,0x0B,0xA8,0x01,0x0F,0x85};
 constexpr std::size_t kEnableCinematicActorSetAt = 0x1C;
 constexpr std::uint8_t kEnableCinematicActorSetSig[] = {0x0F,0xBA,0xE9,0x0B,0x48,0x89,0x74,0x24,0x30,0x89,0x8B,0xC4,0x00,0x00,0x00};
 // Instance::DisableCinematicActor(bool) (TR2 0x140400190): the same undone (OnCinematicEnded; and dword [rbx+0xC4],
 // 0xFFFFF7FF; the children's flag cleared)
-constexpr std::uintptr_t kRvaDisableCinematicActor = 0x003D64D0ull;
+const std::uintptr_t kRvaDisableCinematicActor = GameBuild::Rva(0x003D64D0ull);
 constexpr std::uint8_t kDisableCinematicActorSig[] = {0x40,0x53,0x48,0x83,0xEC,0x20,0x8B,0x81,0xC4,0x00,0x00,0x00,0x48,0x8B,
                                                       0xD9,0xC1,0xE8,0x0B,0xA8,0x01,0x0F,0x84};
 constexpr std::size_t kDisableCinematicActorClearAt = 0x45;
@@ -497,6 +497,7 @@ struct Player {
     mutable volatile LONG samples = 0;  // poses written (hook threads)
     ULONGLONG startTick = 0;
     bool warnedNoPose = false;
+    bool poseCheckLogged = false;   // (v1.1.13) without an animation component: its poses and turn after 3 s, logged
     Extra extra[kMaxLayers - 1];
     int extraCount = 0;
     float weight = 1.0f;   // (v0.9.481) the player's own clip's (SetLayerWeights)
@@ -1938,6 +1939,69 @@ struct ClothPlayer {   // (TickGameThread: the players without an AnimComponentV
     std::uint64_t componentId;
 };
 
+// (v1.1.13) A cinematic actor only while its cloth simulates. 0.9.512 made these instances cinematic actors for good
+// (Instance::EnableCinematicActor): their cloth ran, but the Model Viewer's Sofia, Jacob and Serafima (the cloth
+// characters) then stood in their idle's first pose and were drawn unturned (1.1.1's check turned the camera instead):
+// whatever else a cinematic actor changes in the game's frame took the framework's pose and the instance's turn from
+// what is drawn. Of the cloth's code only ClothComponent::Simulate reads the bit (+0xC4 bit 11: its running and whole-
+// simulation tests; the manager's Process, FinishJobs, SetMatrices, StartJob do not), so Simulate is hooked and the bit
+// set around it for these instances alone (unless the game set it), cleared after: the cloth runs whole every frame as in
+// their cutscenes, and the rest of the frame sees the instance as before 0.9.512. The cloth component's instance: +8.
+using ClothSimulateFn = void(__fastcall*)(void* cloth, float dt);
+ClothSimulateFn g_originalClothSimulate = nullptr;
+std::atomic<void*> g_clothSimInstances[kMaxPlayers];   // (game thread writes; the hook reads) the instances so driven
+std::atomic<int> g_clothSimCount{0};
+std::atomic<std::uint32_t> g_clothSimCalls{0};
+
+bool ClothSimTarget(void* instance) {
+    for (const std::atomic<void*>& t : g_clothSimInstances)
+        if (t.load(std::memory_order_relaxed) == instance) return true;
+    return false;
+}
+void SetClothSimTarget(void* instance, bool on) {
+    for (std::atomic<void*>& t : g_clothSimInstances) {
+        void* expected = on ? nullptr : instance;
+        if (t.compare_exchange_strong(expected, on ? instance : nullptr)) {
+            g_clothSimCount.fetch_add(on ? 1 : -1);
+            return;
+        }
+    }
+}
+// The bit set, the original called, the bit cleared: false when it could not be read (then the original alone).
+bool SimulateAsCinematic(void* cloth, float dt, void* instance) {
+    auto* flags = reinterpret_cast<volatile std::uint32_t*>(static_cast<std::uint8_t*>(instance) + kInstanceCineFlags);
+    bool set = false;
+    __try {
+        if ((*flags & kFlagCinematicActor) == 0) {
+            *flags = *flags | kFlagCinematicActor;
+            set = true;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+    g_originalClothSimulate(cloth, dt);   // (its own recursion after ResetAllCloth comes back here: the bit already set)
+    if (set) {
+        __try {
+            *flags = *flags & ~kFlagCinematicActor;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+        }
+    }
+    g_clothSimCalls.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+void __fastcall HookClothSimulate(void* cloth, float dt) {
+    if (cloth && g_clothSimCount.load(std::memory_order_relaxed) > 0) {
+        void* instance = nullptr;
+        __try {
+            instance = *reinterpret_cast<void* const*>(static_cast<std::uint8_t*>(cloth) + 8);
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            instance = nullptr;
+        }
+        if (instance && ClothSimTarget(instance) && SimulateAsCinematic(cloth, dt, instance)) return;
+    }
+    g_originalClothSimulate(cloth, dt);
+}
+
 // The instance's cinematic actor bit: 1 set, 0 not, -1 unreadable.
 int CinematicActorBit(void* instance) {
     __try {
@@ -2127,13 +2191,17 @@ void DriveCloth(const ClothPlayer& p, ULONGLONG now) {
     }
     if (w->stage == 0) {
         const int bit = CinematicActorBit(p.instance);
-        if (bit == 0 && SetCinematicActor(p.instance, true) && CinematicActorBit(p.instance) == 1) w->cinematic = true;
+        // (v1.1.13) a cinematic actor only while its cloth simulates (HookClothSimulate), no longer for good
+        if (bit == 0 && g_originalClothSimulate) {
+            SetClothSimTarget(p.instance, true);
+            w->cinematic = true;
+        }
         Log::Writef("InstanceAnim: instance %u (%s), posed without an animation component, has a cloth component: %s, so "
                     "the game simulates its cloth every frame, as in its cutscenes",
                     p.instanceId, w->name,
-                    w->cinematic ? "made a cinematic actor" : bit == 1 ? "already a cinematic actor"
-                                                                       : "it could not be made a cinematic actor (its cloth "
-                                                                         "runs only as far as the game lets it)");
+                    w->cinematic ? "a cinematic actor while its cloth simulates (the rest of the frame sees it as it is)"
+                    : bit == 1   ? "already a cinematic actor"
+                                 : "it could not be made a cinematic actor (its cloth runs only as far as the game lets it)");
         w->stage = 2;
         w->since = now;
     }
@@ -2184,7 +2252,8 @@ void DriveCloth(const ClothPlayer& p, ULONGLONG now) {
     w->windowStart = now;
 }
 
-// The watches of players that are gone: the cinematic actor undone where it was made one here (game thread, no lock).
+// The watches of players that are gone: (v1.1.13) no longer made a cinematic actor while its cloth simulates (game
+// thread, no lock).
 void ReleaseClothWatches(const ClothPlayer* players, int count) {
     for (ClothWatch& w : g_clothWatch) {
         if (!w.instanceId) continue;
@@ -2193,9 +2262,9 @@ void ReleaseClothWatches(const ClothPlayer* players, int count) {
             playing = players[i].instanceId == w.instanceId && players[i].componentId == w.componentId;
         if (playing) continue;
         if (w.cinematic) {
-            void* instance = Features::InstanceNowGameThread(w.instanceId, w.componentId);
-            if (instance == w.instance && CinematicActorBit(instance) == 1 && SetCinematicActor(instance, false))
-                Log::Detailf("InstanceAnim: instance %u (%s) stopped playing: no longer a cinematic actor", w.instanceId, w.name);
+            SetClothSimTarget(w.instance, false);
+            Log::Detailf("InstanceAnim: instance %u (%s) stopped playing: its cloth no longer simulated as a cinematic "
+                         "actor's", w.instanceId, w.name);
         }
         w = ClothWatch{};
         --g_clothWatchCount;
@@ -2225,6 +2294,7 @@ void TickShapes(Player& p) {
 
 namespace InstanceAnim {
 bool CreateHooks() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     g_base = GameBuild::Base();
     if (!g_base) {
         g_unavailable = "game module not found";
@@ -2420,12 +2490,19 @@ bool CreateHooks() {
                 if (driveMismatch) {
                     Log::Writef("InstanceAnim: %s signature mismatch; the cloth of instances without an animation component "
                                 "(the Model Viewer's cutscene characters) runs only as far as the game lets it", driveMismatch);
+                } else if (MH_CreateHook(reinterpret_cast<void*>(g_base + kRvaClothSimulate),
+                                         reinterpret_cast<void*>(&HookClothSimulate),
+                                         reinterpret_cast<void**>(&g_originalClothSimulate)) != MH_OK) {
+                    // (v1.1.13) a cinematic actor only while its cloth simulates: without the hook, not at all
+                    g_originalClothSimulate = nullptr;
+                    Log::Write("InstanceAnim: the ClothComponent::Simulate hook was not created; the cloth of instances "
+                               "without an animation component runs only as far as the game lets it");
                 } else {
                     g_enableCinematicActor = reinterpret_cast<CinematicActorFn>(g_base + kRvaEnableCinematicActor);
                     g_disableCinematicActor = reinterpret_cast<CinematicActorFn>(g_base + kRvaDisableCinematicActor);
                     g_clothDrive = true;
                     Log::Detail("InstanceAnim: the cloth of instances without an animation component is simulated as in "
-                                "their cutscenes");
+                                "their cutscenes (a cinematic actor while it simulates)");
                 }
             }
         } else {
@@ -2455,6 +2532,31 @@ void OnBuildTransforms(void* instance, std::uint32_t count, std::uint8_t* segs, 
         break;
     }
     ReleaseSRWLockShared(&g_playerLock);
+}
+
+// (v1.1.13) An instance without an animation component, 3 s after it starts playing: how many poses were built for it
+// (the PostRebuildTransforms hook; none: the game did not rebuild it) and whether it is drawn turned as its instance is
+// (the TransformComponent's root against Instance +0x30's heading), for the Model Viewer's cutscene characters.
+bool InstanceHeading(void* instance, float& heading) {
+    __try {
+        heading = *reinterpret_cast<const float*>(static_cast<const std::uint8_t*>(instance) + kInstanceRotation + 8);
+        return std::isfinite(heading);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+void LogPoseCheck(Player& p) {
+    p.poseCheckLogged = true;
+    float drawn = 0.0f, turned = 0.0f;
+    const bool haveDrawn = DrawnHeading(p.instance, drawn), haveTurned = InstanceHeading(p.instance, turned);
+    const float off = haveDrawn && haveTurned ? std::fabs(WrapAngle(drawn - turned)) * 57.29578f : -1.0f;
+    Log::Writef("InstanceAnim: instance %u (%s), without an animation component, after %.1f s: %ld poses built%s; drawn "
+                "heading %s, its instance's %s%s",
+                p.instanceId, p.name, (GetTickCount64() - p.startTick) / 1000.0, static_cast<long>(p.samples),
+                ClothSimTarget(p.instance) ? " (its cloth simulated as a cinematic actor's)" : "",
+                haveDrawn ? (std::to_string(int(std::lround(drawn * 57.29578f))) + " deg").c_str() : "not read",
+                haveTurned ? (std::to_string(int(std::lround(turned * 57.29578f))) + " deg").c_str() : "not read",
+                off < 0.0f ? "" : off < 2.0f ? " (as turned)" : " (NOT as turned)");
 }
 
 void TickGameThread() {
@@ -2515,6 +2617,7 @@ void TickGameThread() {
             SetText(g_playStatus, sizeof(g_playStatus),
                     "%s: the game builds no pose for this Instance (not animated right now, or too far away).", p.name);
         }
+        if (p.noComponent && !p.poseCheckLogged && GetTickCount64() - p.startTick > 3000) LogPoseCheck(p);   // (v1.1.13)
         if (g_clothDrive && p.noComponent) clothPlayers[clothPlayerCount++] = {p.instance, p.instanceId, p.componentId};
         ++i;
     }
@@ -3127,5 +3230,21 @@ bool AddFidgets(std::uint32_t instanceId, std::uint64_t componentId, const Fidge
     }
     info = std::string(library) + ": " + what + (missing.empty() ? "" : "; not loaded whole: " + missing);
     return true;
+}
+
+bool DrawnHeading(void* instance, float& heading) {
+    if (!instance) return false;
+    __try {
+        const auto* b = static_cast<const std::uint8_t*>(instance);
+        const auto* transform = *reinterpret_cast<const std::uint8_t* const*>(b + kInstanceTransformComponent);
+        const float* matrices = transform ? *reinterpret_cast<float* const*>(transform + kTransformMatrices) : nullptr;
+        if (!matrices) return false;
+        const float* root = matrices - 16;
+        if (!std::isfinite(root[0]) || !std::isfinite(root[1]) || root[0] * root[0] + root[1] * root[1] < 1e-6f) return false;
+        heading = std::atan2(root[1], root[0]);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
 }
 }  // namespace InstanceAnim

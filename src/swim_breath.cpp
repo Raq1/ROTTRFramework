@@ -50,28 +50,28 @@ void SwimVerticalStub();
 }
 
 namespace {
-constexpr std::uintptr_t kRvaAdjustWadeSpeed           = 0x0069FC20ull; // PSCAF_P_Move_AdjustWadeSpeed(SCAgent*)
-constexpr std::uintptr_t kRvaAdjustWadeSpeedComponents = 0x0069FC68ull; // Player/PlayerProp from PlayerComponent
-constexpr std::uintptr_t kRvaAdjustWadeSpeedWaterVol   = 0x0069FD88ull; // Player::currentWaterVolume
-constexpr std::uintptr_t kRvaAdjustWadeSpeedSurfaceZ   = 0x0069FF0Cull; // msSwimData surface Z
-constexpr std::uintptr_t kRvaAdjustWadeSpeedTread      = 0x0069FF50ull; // msSwimData treadDepth
-constexpr std::uintptr_t kRvaAdjustWadeSpeedDesiredCopy = 0x006A0266ull; // movaps [rsp+60h],xmm6
-constexpr std::uintptr_t kRvaAdjustWadeSpeedDeepBranch = 0x006A0289ull; // ja -> deep-water block
-constexpr std::uintptr_t kRvaAdjustWadeSpeedDeepBlock  = 0x006A046Eull; // target-plane math (hooked)
-constexpr std::uintptr_t kRvaAdjustWadeSpeedResume     = 0x006A0745ull; // stores xmm7 as desired.z
-constexpr std::uintptr_t kRvaPlayerProcessSwimming     = 0x00842D10ull; // Player::ProcessSwimming(bool)
-constexpr std::uintptr_t kRvaProcessSwimmingInstance   = 0x00842D2Dull;
-constexpr std::uintptr_t kRvaProcessSwimmingProp       = 0x00842D4Bull;
-constexpr std::uintptr_t kRvaSwimBreathEntryExtra      = 0x0070D195ull; // SwimBreathCheckEntry: +dExtraBreathDuration
-constexpr std::uintptr_t kRvaSwimBreathProcessProps    = 0x0070D2E2ull; // dBreathDuration / dBreathRefillTime
-constexpr std::uintptr_t kRvaSwimBreathDrain           = 0x0070D405ull; // m_breath -= deltaMult * dt
-constexpr std::uintptr_t kRvaActionRequested          = 0x006A0A70ull; // CSCCF_ActionRequested (SC "Requested")
-constexpr std::uintptr_t kRvaScalarCurveGetAnimData    = 0x0012CC50ull; // cdc::AnimScalarCurveNode::GetAnimData
-constexpr std::uintptr_t kRvaCalculateTurnRate         = 0x0081AC50ull; // PlayerSteering::CalculateTurnRate
-constexpr std::uintptr_t kRvaSteeringRateSetTurnRate   = 0x006BC0F2ull; // PSCPF_Turn_SteeringRate: Player+0x3430
-constexpr std::uintptr_t kRvaSCAgentGetBoolProp        = 0x006DBD80ull;
-constexpr std::uintptr_t kRvaGetLocalPlayerInstance    = 0x00403BF0ull;
-constexpr std::uintptr_t kRvaPlayerComponentId         = 0x010FAA90ull; // ComponentArrayID<PlayerComponent>::s_id
+const std::uintptr_t kRvaAdjustWadeSpeed           = GameBuild::Rva(0x0069FC20ull); // PSCAF_P_Move_AdjustWadeSpeed(SCAgent*)
+const std::uintptr_t kRvaAdjustWadeSpeedComponents = GameBuild::Rva(0x0069FC68ull); // Player/PlayerProp from PlayerComponent
+const std::uintptr_t kRvaAdjustWadeSpeedWaterVol   = GameBuild::Rva(0x0069FD88ull); // Player::currentWaterVolume
+const std::uintptr_t kRvaAdjustWadeSpeedSurfaceZ   = GameBuild::Rva(0x0069FF0Cull); // msSwimData surface Z
+const std::uintptr_t kRvaAdjustWadeSpeedTread      = GameBuild::Rva(0x0069FF50ull); // msSwimData treadDepth
+const std::uintptr_t kRvaAdjustWadeSpeedDesiredCopy = GameBuild::Rva(0x006A0266ull); // movaps [rsp+60h],xmm6
+const std::uintptr_t kRvaAdjustWadeSpeedDeepBranch = GameBuild::Rva(0x006A0289ull); // ja -> deep-water block
+const std::uintptr_t kRvaAdjustWadeSpeedDeepBlock  = GameBuild::Rva(0x006A046Eull); // target-plane math (hooked)
+const std::uintptr_t kRvaAdjustWadeSpeedResume     = GameBuild::Rva(0x006A0745ull); // stores xmm7 as desired.z
+const std::uintptr_t kRvaPlayerProcessSwimming     = GameBuild::Rva(0x00842D10ull); // Player::ProcessSwimming(bool)
+const std::uintptr_t kRvaProcessSwimmingInstance   = GameBuild::Rva(0x00842D2Dull);
+const std::uintptr_t kRvaProcessSwimmingProp       = GameBuild::Rva(0x00842D4Bull);
+const std::uintptr_t kRvaSwimBreathEntryExtra      = GameBuild::Rva(0x0070D195ull); // SwimBreathCheckEntry: +dExtraBreathDuration
+const std::uintptr_t kRvaSwimBreathProcessProps    = GameBuild::Rva(0x0070D2E2ull); // dBreathDuration / dBreathRefillTime
+const std::uintptr_t kRvaSwimBreathDrain           = GameBuild::Rva(0x0070D405ull); // m_breath -= deltaMult * dt
+const std::uintptr_t kRvaActionRequested          = GameBuild::Rva(0x006A0A70ull); // CSCCF_ActionRequested (SC "Requested")
+const std::uintptr_t kRvaScalarCurveGetAnimData    = GameBuild::Rva(0x0012CC50ull); // cdc::AnimScalarCurveNode::GetAnimData
+const std::uintptr_t kRvaCalculateTurnRate         = GameBuild::Rva(0x0081AC50ull); // PlayerSteering::CalculateTurnRate
+const std::uintptr_t kRvaSteeringRateSetTurnRate   = GameBuild::Rva(0x006BC0F2ull); // PSCPF_Turn_SteeringRate: Player+0x3430
+const std::uintptr_t kRvaSCAgentGetBoolProp        = GameBuild::Rva(0x006DBD80ull);
+const std::uintptr_t kRvaGetLocalPlayerInstance    = GameBuild::Rva(0x00403BF0ull);
+const std::uintptr_t kRvaPlayerComponentId         = GameBuild::Rva(0x010FAA90ull); // ComponentArrayID<PlayerComponent>::s_id
 
 constexpr std::uint8_t kAdjustWadeSpeedSig[] = {
     0x40,0x55,0x53,0x56,0x57,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x8D,0xAC,0x24,0xE0,0xFE,0xFF,0xFF,

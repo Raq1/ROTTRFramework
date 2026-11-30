@@ -13,8 +13,8 @@
 
 namespace JobThreads {
 namespace {
-constexpr std::uintptr_t kRvaJobSystemInit = 0x001F0320, kRvaCapImmediate = 0x001F0357, kRvaSemaphoreCount = 0x001F0374;
-constexpr std::uintptr_t kRvaHighCount = 0x00FC1404, kRvaNormalCount = 0x00FC1408, kRvaTotalCount = 0x0165B898;
+const std::uintptr_t kRvaJobSystemInit = GameBuild::Rva(0x001F0320), kRvaCapImmediate = GameBuild::Rva(0x001F0357), kRvaSemaphoreCount = GameBuild::Rva(0x001F0374);
+const std::uintptr_t kRvaHighCount = GameBuild::Rva(0x00FC1404), kRvaNormalCount = GameBuild::Rva(0x00FC1408), kRvaTotalCount = GameBuild::Rva(0x0165B898);
 constexpr unsigned kTableSize = 34;   // the threads' index table (0x165B7E0 .. 0x165B868)
 
 struct Check {
@@ -24,14 +24,14 @@ struct Check {
 };
 const Check kChecks[] = {
     {kRvaJobSystemInit, {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x30}, 20},
-    {0x001F0334, {0x41, 0xB8, 0x10, 0x00, 0x00, 0x00}, 6},          // mov r8d, 16 (the first two groups' cap)
+    {GameBuild::Rva(0x001F0334), {0x41, 0xB8, 0x10, 0x00, 0x00, 0x00}, 6},          // mov r8d, 16 (the first two groups' cap)
     {kRvaCapImmediate, {0x41, 0xB8, 0x02, 0x00, 0x00, 0x00}, 6},    // mov r8d, 2 (the third group's cap)
-    {0x001F0363, {0x41, 0x3B, 0xC8}, 3},                            // cmp ecx, r8d
-    {0x001F036C, {0x41, 0x0F, 0x47, 0xC8}, 4},                      // cmova ecx, r8d
-    {0x001F0370, {0x03, 0xC2, 0x03, 0xC1}, 4},                      // add eax, edx; add eax, ecx (the total)
+    {GameBuild::Rva(0x001F0363), {0x41, 0x3B, 0xC8}, 3},                            // cmp ecx, r8d
+    {GameBuild::Rva(0x001F036C), {0x41, 0x0F, 0x47, 0xC8}, 4},                      // cmova ecx, r8d
+    {GameBuild::Rva(0x001F0370), {0x03, 0xC2, 0x03, 0xC1}, 4},                      // add eax, edx; add eax, ecx (the total)
     {kRvaSemaphoreCount, {0x41, 0x8D, 0x68, 0x01}, 4},              // lea ebp, [r8 + 1] (3 semaphores)
-    {0x001F0378, {0x89, 0x05, 0x1A, 0xB5, 0x46, 0x01}, 6},          // mov [0x165B898], eax (the total)
-    {0x001A1FD4, {0xB1, 0x01, 0xE8, 0xD5, 0xE2, 0x04, 0x00}, 7},    // the game's start: call 0x1F02B0
+    {GameBuild::Rva(0x001F0378), {0x89, 0x05, 0x1A, 0xB5, 0x46, 0x01}, 6},          // mov [0x165B898], eax (the total)
+    {GameBuild::Rva(0x001A1FD4), {0xB1, 0x01, 0xE8, 0xD5, 0xE2, 0x04, 0x00}, 7},    // the game's start: call 0x1F02B0
 };
 
 // What PatchEarly did (read by LogResult)

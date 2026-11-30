@@ -40,26 +40,26 @@ namespace fs = std::filesystem;
 namespace CustomOutfits {
 namespace {
 // Retail (Steam ROTTR.exe 0x632D2D99) data and functions.
-constexpr std::uintptr_t kRvaGlobalCraftingPtr = 0x02D57430ull;   // dtp::GlobalCrafting*
-constexpr std::uintptr_t kRvaGlobalUIInfoPtr = 0x02E1E720ull;     // dtp::GlobalUIInfo*
-constexpr std::uintptr_t kRvaLocalstrGet = 0x000832D0ull;          // const char* localstr_get(int id, bool* found)
-constexpr std::uintptr_t kRvaSetLastOutfitWorn = 0x00867350ull;    // PlayerProfile::SetLastOutfitWorn(int)
-constexpr std::uintptr_t kRvaIsOutfitUnlocked = 0x00862FC0ull;     // PlayerProfile::IsOutfitUnlocked(unsigned)
-constexpr std::uintptr_t kRvaHasOutfit = 0x00453010ull;            // Crafting::HasOutfit(Instance*, unsigned)
-constexpr std::uintptr_t kRvaHasDlcForOutfit = 0x00452F80ull;      // Crafting::HasDLCForOutfit(unsigned)
+const std::uintptr_t kRvaGlobalCraftingPtr = GameBuild::Rva(0x02D57430ull);   // dtp::GlobalCrafting*
+const std::uintptr_t kRvaGlobalUIInfoPtr = GameBuild::Rva(0x02E1E720ull);     // dtp::GlobalUIInfo*
+const std::uintptr_t kRvaLocalstrGet = GameBuild::Rva(0x000832D0ull);          // const char* localstr_get(int id, bool* found)
+const std::uintptr_t kRvaSetLastOutfitWorn = GameBuild::Rva(0x00867350ull);    // PlayerProfile::SetLastOutfitWorn(int)
+const std::uintptr_t kRvaIsOutfitUnlocked = GameBuild::Rva(0x00862FC0ull);     // PlayerProfile::IsOutfitUnlocked(unsigned)
+const std::uintptr_t kRvaHasOutfit = GameBuild::Rva(0x00453010ull);            // Crafting::HasOutfit(Instance*, unsigned)
+const std::uintptr_t kRvaHasDlcForOutfit = GameBuild::Rva(0x00452F80ull);      // Crafting::HasDLCForOutfit(unsigned)
 // CustomImageLoader::LoadImage(const char* url): Scaleform's "img://#<id>" images (the campsite's outfit pictures) from
 // the game's textures: the texture by its ID, a GImageInfo of its width x height (+0x30, +0x34). Hooked to log what the
 // pictures load as (a picture of another size than the game's showed nothing: found or not, and its size).
-constexpr std::uintptr_t kRvaCustomImageLoad = 0x009EC5F0ull;
+const std::uintptr_t kRvaCustomImageLoad = GameBuild::Rva(0x009EC5F0ull);
 constexpr std::uint8_t kCustomImageLoadSig[] = {0x40, 0x53, 0x55, 0x48, 0x83, 0xEC, 0x28, 0x48, 0x8B, 0xDA, 0x48, 0x8B, 0xE9, 0x48, 0x8B, 0xCB};
 // UiMenuStateCampsiteGear::IsOutfitCraftable(const dtp::OutfitsData*): the campsite menu (SortOutfits) lists an
 // outfit when Crafting::HasOutfit says the player has it, else when this says it can be crafted; neither: not listed.
-constexpr std::uintptr_t kRvaIsOutfitCraftable = 0x008FD810ull;
+const std::uintptr_t kRvaIsOutfitCraftable = GameBuild::Rva(0x008FD810ull);
 constexpr std::uint8_t kIsOutfitCraftableSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x81, 0xEC, 0x20, 0x01, 0x00, 0x00};
 // cdc::ObjectZoneManager singleton: +0x140 highest zone ID, +0x148 names (zoneId - 1), +0x158 name -> ID map.
-constexpr std::uintptr_t kRvaObjectZoneManagerPtr = 0x01A50B20ull;
-constexpr std::uintptr_t kRvaZoneNameMapInsert = 0x002256C0ull;     // HashMap<HashString, unsigned>::operator[]
-constexpr std::uintptr_t kRvaClearZoneNames = 0x0022F1E0ull;        // ObjectZoneManager::ClearZoneNames
+const std::uintptr_t kRvaObjectZoneManagerPtr = GameBuild::Rva(0x01A50B20ull);
+const std::uintptr_t kRvaZoneNameMapInsert = GameBuild::Rva(0x002256C0ull);     // HashMap<HashString, unsigned>::operator[]
+const std::uintptr_t kRvaClearZoneNames = GameBuild::Rva(0x0022F1E0ull);        // ObjectZoneManager::ClearZoneNames
 
 constexpr std::uint8_t kHasOutfitSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x83, 0xFA, 0xFF, 0x74, 0x5C, 0x8B,
                                          0xC2, 0x48, 0x69, 0xD8, 0xA8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x05};
@@ -2211,26 +2211,26 @@ bool CreateHook(std::uintptr_t rva, const std::uint8_t* sig, std::size_t sigSize
 // Equipment). The worn outfit's toggles are appended to the game's recipe list as recipes of type 7 (no requirements,
 // never crafted) and shown on the third tile; selecting one shows or hides the part instead of crafting it. Read from
 // TR2_x64_final.exe with its PDB; the retail functions found by their bytes (docs/materials.md).
-constexpr std::uintptr_t kRvaSelectorOnEnter = 0x009024E0ull;      // UIMenuStateCampsiteCraftingSelector::OnEnter
-constexpr std::uintptr_t kRvaSelectorOnUiSelect = 0x0092DB60ull;   // UIMenuStateCampsiteCraftingSelector::OnUiSelect
-constexpr std::uintptr_t kRvaCraftingOnEnter = 0x00906C50ull;      // UiMenuStateCampsiteCrafting::OnEnter
-constexpr std::uintptr_t kRvaCraftingOnExit = 0x00912310ull;       // UiMenuStateCampsiteCrafting::OnExit
-constexpr std::uintptr_t kRvaPopulateSkills = 0x00938C40ull;       // UiMenuStateCampsiteCrafting::PopulateSkills
-constexpr std::uintptr_t kRvaCraftingOnUiSelect = 0x0092F720ull;   // UiMenuStateCampsiteCrafting::OnUiSelect
-constexpr std::uintptr_t kRvaUpdateInformation = 0x0095A620ull;    // ::UpdateInformationWidgetAndButtonLegend
-constexpr std::uintptr_t kRvaSetupNavigationMenu = 0x0094C2B0ull;  // UiMenuStateCampsiteCrafting::SetupNavigationMenu
-constexpr std::uintptr_t kRvaInvokeStateMovie = 0x008B9750ull;     // UiMenuStateBase::InvokeStateMovie
-constexpr std::uintptr_t kRvaRegisterNavItems = 0x008BEC80ull;     // UiMenuStateGeneric::RegisterNavItems
-constexpr std::uintptr_t kRvaSetHeaderAndSub = 0x009BF110ull;      // UiWidgetSSNavMenu::SetHeaderAndSub
-constexpr std::uintptr_t kRvaSetHeaderIcon = 0x009BF260ull;        // UiWidgetSSNavMenu::SetHeaderIcon
-constexpr std::uintptr_t kRvaWidgetManagerGet = 0x008B35E0ull;     // UiWidgetManager::Get
-constexpr std::uintptr_t kRvaGetWidget = 0x0007A560ull;            // cdc::UiWidgetManagerBase::GetWidget
-constexpr std::uintptr_t kRvaSendCraftingTitle = 0x009B85D0ull;    // UiWidgetGearLoadoutInformation::SendCrafting...
-constexpr std::uintptr_t kRvaInvokeASFunction = 0x00995D80ull;     // UiWidgetScaleform::InvokeASFunction
-constexpr std::uintptr_t kRvaGfxGetMember = 0x00AF4A70ull;         // GFxValue::ObjectInterface::GetMember
-constexpr std::uintptr_t kRvaGfxInvoke = 0x00AF4F00ull;            // GFxValue::ObjectInterface::Invoke
-constexpr std::uintptr_t kRvaGfxObjectRelease = 0x00AF5700ull;     // GFxValue::ObjectInterface::ObjectRelease
-constexpr std::uintptr_t kRvaGetRecipe = 0x0044B9F0ull;            // Crafting::GetRecipe(unsigned char)
+const std::uintptr_t kRvaSelectorOnEnter = GameBuild::Rva(0x009024E0ull);      // UIMenuStateCampsiteCraftingSelector::OnEnter
+const std::uintptr_t kRvaSelectorOnUiSelect = GameBuild::Rva(0x0092DB60ull);   // UIMenuStateCampsiteCraftingSelector::OnUiSelect
+const std::uintptr_t kRvaCraftingOnEnter = GameBuild::Rva(0x00906C50ull);      // UiMenuStateCampsiteCrafting::OnEnter
+const std::uintptr_t kRvaCraftingOnExit = GameBuild::Rva(0x00912310ull);       // UiMenuStateCampsiteCrafting::OnExit
+const std::uintptr_t kRvaPopulateSkills = GameBuild::Rva(0x00938C40ull);       // UiMenuStateCampsiteCrafting::PopulateSkills
+const std::uintptr_t kRvaCraftingOnUiSelect = GameBuild::Rva(0x0092F720ull);   // UiMenuStateCampsiteCrafting::OnUiSelect
+const std::uintptr_t kRvaUpdateInformation = GameBuild::Rva(0x0095A620ull);    // ::UpdateInformationWidgetAndButtonLegend
+const std::uintptr_t kRvaSetupNavigationMenu = GameBuild::Rva(0x0094C2B0ull);  // UiMenuStateCampsiteCrafting::SetupNavigationMenu
+const std::uintptr_t kRvaInvokeStateMovie = GameBuild::Rva(0x008B9750ull);     // UiMenuStateBase::InvokeStateMovie
+const std::uintptr_t kRvaRegisterNavItems = GameBuild::Rva(0x008BEC80ull);     // UiMenuStateGeneric::RegisterNavItems
+const std::uintptr_t kRvaSetHeaderAndSub = GameBuild::Rva(0x009BF110ull);      // UiWidgetSSNavMenu::SetHeaderAndSub
+const std::uintptr_t kRvaSetHeaderIcon = GameBuild::Rva(0x009BF260ull);        // UiWidgetSSNavMenu::SetHeaderIcon
+const std::uintptr_t kRvaWidgetManagerGet = GameBuild::Rva(0x008B35E0ull);     // UiWidgetManager::Get
+const std::uintptr_t kRvaGetWidget = GameBuild::Rva(0x0007A560ull);            // cdc::UiWidgetManagerBase::GetWidget
+const std::uintptr_t kRvaSendCraftingTitle = GameBuild::Rva(0x009B85D0ull);    // UiWidgetGearLoadoutInformation::SendCrafting...
+const std::uintptr_t kRvaInvokeASFunction = GameBuild::Rva(0x00995D80ull);     // UiWidgetScaleform::InvokeASFunction
+const std::uintptr_t kRvaGfxGetMember = GameBuild::Rva(0x00AF4A70ull);         // GFxValue::ObjectInterface::GetMember
+const std::uintptr_t kRvaGfxInvoke = GameBuild::Rva(0x00AF4F00ull);            // GFxValue::ObjectInterface::Invoke
+const std::uintptr_t kRvaGfxObjectRelease = GameBuild::Rva(0x00AF5700ull);     // GFxValue::ObjectInterface::ObjectRelease
+const std::uintptr_t kRvaGetRecipe = GameBuild::Rva(0x0044B9F0ull);            // Crafting::GetRecipe(unsigned char)
 constexpr std::uint8_t kSelectorOnEnterSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x4C, 0x24, 0x08, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41};
 constexpr std::uint8_t kSelectorOnUiSelectSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0xC7, 0x44, 0x24, 0x30, 0x5B, 0x00, 0x00};
 constexpr std::uint8_t kCraftingOnEnterSig[] = {0x4C, 0x89, 0x44, 0x24, 0x18, 0x48, 0x89, 0x54, 0x24, 0x10, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54};
@@ -2761,20 +2761,20 @@ void InstallCustomParts() {
 // resource_<i>_mc and Wallet_<i>_mc, three on its background) lists a recipe's costs only; outfits are owned, so it
 // stays empty. For an outfit with toggles it lists them: the part's title, SHOWN or HIDDEN. Y ("Edit parts") enters the
 // table: Up/Down pick a row, Select shows or hides it, Back or Y leave it; a click on a row toggles it.
-constexpr std::uintptr_t kRvaGearUpdateInformation = 0x0095AF20ull;  // UiMenuStateCampsiteGear::UpdateInformationWidget...
-constexpr std::uintptr_t kRvaGearButtonLegend = 0x00956120ull;       // UiMenuStateCampsiteGear::UpdateButtonLegend
-constexpr std::uintptr_t kRvaGearInputPressed = 0x0091A640ull;       // UiMenuStateCampsiteGear::OnInputActionPressed
-constexpr std::uintptr_t kRvaGearInputOn = 0x00917610ull;            // UiMenuStateCampsiteGear::OnInputActionOn
-constexpr std::uintptr_t kRvaGearProcess = 0x0093C140ull;            // UiMenuStateCampsiteGear::Process
-constexpr std::uintptr_t kRvaGearOnExit = 0x00912610ull;             // UiMenuStateCampsiteGear::OnExit
-constexpr std::uintptr_t kRvaGearOnUiSelect = 0x00930020ull;         // UiMenuStateCampsiteGear::OnUiSelect (the list's)
-constexpr std::uintptr_t kRvaGetLocalString = 0x008B3D30ull;         // MenuManager::GetLocalString(const char* key)
-constexpr std::uintptr_t kRvaGetContextbar = 0x008B38C0ull;          // UiMenuStateGeneric::GetContextbarWidget
-constexpr std::uintptr_t kRvaClearItems = 0x009799D0ull;             // UiWidgetContextbar::ClearItems
-constexpr std::uintptr_t kRvaAddItem = 0x00973000ull;                // UiWidgetContextbar::AddItem(int, const char*, ...)
-constexpr std::uintptr_t kRvaGfxSetMember = 0x00AF6A10ull;           // GFxValue::ObjectInterface::SetMember
-constexpr std::uintptr_t kRvaWidgetGetVariable = 0x0098A680ull;      // UiWidgetScaleform::GetVariable
-constexpr std::uintptr_t kRvaGearCategoryTypes = 0x00DB4088ull;      // int[6]: what the Gear menu's categories are
+const std::uintptr_t kRvaGearUpdateInformation = GameBuild::Rva(0x0095AF20ull);  // UiMenuStateCampsiteGear::UpdateInformationWidget...
+const std::uintptr_t kRvaGearButtonLegend = GameBuild::Rva(0x00956120ull);       // UiMenuStateCampsiteGear::UpdateButtonLegend
+const std::uintptr_t kRvaGearInputPressed = GameBuild::Rva(0x0091A640ull);       // UiMenuStateCampsiteGear::OnInputActionPressed
+const std::uintptr_t kRvaGearInputOn = GameBuild::Rva(0x00917610ull);            // UiMenuStateCampsiteGear::OnInputActionOn
+const std::uintptr_t kRvaGearProcess = GameBuild::Rva(0x0093C140ull);            // UiMenuStateCampsiteGear::Process
+const std::uintptr_t kRvaGearOnExit = GameBuild::Rva(0x00912610ull);             // UiMenuStateCampsiteGear::OnExit
+const std::uintptr_t kRvaGearOnUiSelect = GameBuild::Rva(0x00930020ull);         // UiMenuStateCampsiteGear::OnUiSelect (the list's)
+const std::uintptr_t kRvaGetLocalString = GameBuild::Rva(0x008B3D30ull);         // MenuManager::GetLocalString(const char* key)
+const std::uintptr_t kRvaGetContextbar = GameBuild::Rva(0x008B38C0ull);          // UiMenuStateGeneric::GetContextbarWidget
+const std::uintptr_t kRvaClearItems = GameBuild::Rva(0x009799D0ull);             // UiWidgetContextbar::ClearItems
+const std::uintptr_t kRvaAddItem = GameBuild::Rva(0x00973000ull);                // UiWidgetContextbar::AddItem(int, const char*, ...)
+const std::uintptr_t kRvaGfxSetMember = GameBuild::Rva(0x00AF6A10ull);           // GFxValue::ObjectInterface::SetMember
+const std::uintptr_t kRvaWidgetGetVariable = GameBuild::Rva(0x0098A680ull);      // UiWidgetScaleform::GetVariable
+const std::uintptr_t kRvaGearCategoryTypes = GameBuild::Rva(0x00DB4088ull);      // int[6]: what the Gear menu's categories are
 constexpr std::uint8_t kGearUpdateInformationSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
 constexpr std::uint8_t kGearButtonLegendSig[] = {0x40, 0x53, 0x57, 0x48, 0x83, 0xEC, 0x38, 0x48, 0x8B, 0xD9, 0xE8, 0x91, 0xD7, 0xF5, 0xFF, 0x48};
 constexpr std::uint8_t kGearInputPressedSig[] = {0x40, 0x55, 0x53, 0x57, 0x41, 0x56, 0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x58, 0x80, 0xB9, 0x38};
@@ -2832,9 +2832,9 @@ constexpr const char* kLabelShow = "Show part";
 constexpr const char* kLabelHide = "Hide part";
 constexpr const char* kLabelDone = "Done";
 
-constexpr std::uintptr_t kRvaIsMouseKeyboardStatus = 0x0066A660ull;   // CSCCF_Status_IsMouseKeyboard (reads the flag)
+const std::uintptr_t kRvaIsMouseKeyboardStatus = GameBuild::Rva(0x0066A660ull);   // CSCCF_Status_IsMouseKeyboard (reads the flag)
 constexpr std::uint8_t kIsMouseKeyboardStatusSig[] = {0x41, 0x8B, 0x10, 0x0F, 0xB6, 0x0D, 0x16, 0xC9, 0x94, 0x00, 0x41, 0x0F, 0xB7, 0x40, 0x0C, 0x83};
-constexpr std::uintptr_t kRvaUsingMouseKeyboard = 0x00FB6F80ull;      // u8: mouse & keyboard in use (InputDevice::Update)
+const std::uintptr_t kRvaUsingMouseKeyboard = GameBuild::Rva(0x00FB6F80ull);      // u8: mouse & keyboard in use (InputDevice::Update)
 
 constexpr int kBackgroundRows = 3;           // the table's background rows (Wallet_Hatching_0..2_mc)
 constexpr double kCompactScale = 0.9;        // more than three parts: two rows a background row, a little smaller
@@ -3884,7 +3884,7 @@ std::uintptr_t __fastcall HookGearOnUiSelect(void* state, void* a, void* b, void
 // the outfit's object gets a profile slot first (GiveSlot). Kept from it: the objects worn, being changed from and to
 // (+0x264 m_currentWornOutfit, +0x268 m_previousWornOutfit: object IDs; +0x270 the outfit being loaded), and the one
 // remembered as worn last.
-constexpr std::uintptr_t kRvaEquipSelected = 0x008E8F80ull;
+const std::uintptr_t kRvaEquipSelected = GameBuild::Rva(0x008E8F80ull);
 constexpr std::uint8_t kEquipSelectedSig[] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x56, 0x48, 0x83,
                                               0xEC, 0x40, 0x48, 0x63, 0x81, 0xF4, 0x01, 0x00, 0x00};
 constexpr std::ptrdiff_t kGearWornObject = 0x264;
@@ -4150,7 +4150,7 @@ void StartEarly() {
 // the user Instance's zone (Instance+0x80 -> ObjectZone+8 -> ObjectZoneSharedData+0x50) has to be listed. A new
 // object is in no list, so Lara stayed in the bind pose while aiming. When the game finds nothing for a new object,
 // the lookup is repeated as its base object (laracroft).
-constexpr std::uintptr_t kRvaHostedGraphParams = 0x001141A0ull;
+const std::uintptr_t kRvaHostedGraphParams = GameBuild::Rva(0x001141A0ull);
 constexpr std::uint8_t kHostedGraphParamsSig[] = {0x48, 0x89, 0x74, 0x24, 0x20, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57,
                                                   0x45, 0x33, 0xD2, 0x45, 0x33, 0xF6, 0x45, 0x8B, 0xF9, 0x41, 0x8B,
                                                   0xF0, 0x4C, 0x8B, 0xEA, 0x48, 0x85, 0xD2, 0x75, 0x0E};
@@ -4210,7 +4210,7 @@ void* __fastcall HookHostedGraphParams(void* manager, void* user, int type, unsi
 // the objects listing that zone as a base; a new object lists none of them, so it matched no branch and the selector
 // gave nothing: Lara's grunts were silent in the extra outfit slots (the grapple throw's sound has no selector). When
 // the game finds nothing for a new object, the pick is repeated as its base object. (The audio thread: lock-free.)
-constexpr std::uintptr_t kRvaSoundPlexSelectorPick = 0x0039C3B0ull;
+const std::uintptr_t kRvaSoundPlexSelectorPick = GameBuild::Rva(0x0039C3B0ull);
 constexpr std::uint8_t kSoundPlexSelectorPickSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48,
                                                       0x89, 0x74, 0x24, 0x18, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83,
                                                       0xEC, 0x20, 0x44, 0x8B, 0x71, 0x10, 0x45, 0x33, 0xFF};
@@ -4262,7 +4262,7 @@ void UpdateZoneAliases() {
 // its base object's entry (the original data stays untouched; the copy is pointed to from GameUnitData).
 // Loaded levels: the stream tracker array that STREAM_GetLevelWithID walks (0x2A0 per tracker: +0 level ID,
 // +4 state (& 0x7F == 2: loaded), +0x10 Level*).
-constexpr std::uintptr_t kRvaGetLevelWithId = 0x004215F0ull;   // STREAM_GetLevelWithID(int)
+const std::uintptr_t kRvaGetLevelWithId = GameBuild::Rva(0x004215F0ull);   // STREAM_GetLevelWithID(int)
 constexpr std::uint8_t kGetLevelWithIdSig[] = {0x4C, 0x8D, 0x15, 0xD9, 0xCC, 0x91, 0x02, 0x45, 0x33, 0xC0, 0x49, 0x8B,
                                                0xC2, 0x4C, 0x8D, 0x0D, 0xCC, 0x20, 0x92, 0x02, 0x0F, 0xB6, 0x50, 0x04,
                                                0x80, 0xE2, 0x7F, 0x80, 0xFA, 0x02};
@@ -4436,21 +4436,21 @@ struct CodeEdit {
 };
 // UIInfo::GetCharacterProfile(signed char): test cl, cl; js null; mov r8, [rip+...]; movsx eax, cl; movzx edx, byte
 // [r8+0x18]; cmp eax, edx; jge null; movsx rax, cl; imul rax, rax, 0xA8; add rax, [r8+0x10]; ret
-constexpr std::uintptr_t kRvaGetCharacterProfile = 0x8B3890;
+const std::uintptr_t kRvaGetCharacterProfile = GameBuild::Rva(0x8B3890);
 constexpr std::uint8_t kGetCharacterProfileSig[] = {0x84, 0xC9, 0x78, 0x23, 0x4C, 0x8B, 0x05, 0x85, 0xAE, 0x56, 0x02,
                                                     0x0F, 0xBE, 0xC1, 0x41, 0x0F, 0xB6, 0x50, 0x18, 0x3B, 0xC2, 0x7D,
                                                     0x10, 0x48, 0x0F, 0xBE, 0xC1, 0x48, 0x69, 0xC0, 0xA8, 0x00, 0x00,
                                                     0x00, 0x49, 0x03, 0x40, 0x10, 0xC3, 0x33, 0xC0, 0xC3};
 // UIInfo::GetFirstPlayerProfile / GetFirstPlayerProfileIndex: the same read inlined in a loop from 0 (+0x13: test al,
 // al; js; movsx ecx, al; cmp ecx, r8d; jge; movsx rcx, al).
-constexpr std::uintptr_t kRvaGetFirstPlayerProfile = 0x8B3AE0;
-constexpr std::uintptr_t kRvaGetFirstPlayerProfileIndex = 0x8B3B30;
+const std::uintptr_t kRvaGetFirstPlayerProfile = GameBuild::Rva(0x8B3AE0);
+const std::uintptr_t kRvaGetFirstPlayerProfileIndex = GameBuild::Rva(0x8B3B30);
 constexpr std::uint8_t kFirstPlayerProfileLoopSig[] = {0x84, 0xC0, 0x78, 0x19, 0x0F, 0xBE, 0xC8, 0x41, 0x3B, 0xC8,
                                                        0x7D, 0x11, 0x48, 0x0F, 0xBE, 0xC8, 0x48, 0x69, 0xD1, 0xA8};
 // NetPlayerInfo::RespawnAuthoritativePlayer: cmp r9b, 0xFF; jle (no new profile) -> je.
-constexpr std::uintptr_t kRvaRespawnProfileCheck = 0x58D3AE;
+const std::uintptr_t kRvaRespawnProfileCheck = GameBuild::Rva(0x58D3AE);
 constexpr std::uint8_t kRespawnProfileCheckSig[] = {0x41, 0x80, 0xF9, 0xFF, 0x7E, 0x46};
-constexpr CodeEdit kProfileEdits[] = {
+const CodeEdit kProfileEdits[] = {
     {kRvaGetCharacterProfile + 0x02, 2, {0x78, 0x23}, {0x90, 0x90}},                          // js null: gone
     {kRvaGetCharacterProfile + 0x0B, 3, {0x0F, 0xBE, 0xC1}, {0x0F, 0xB6, 0xC1}},              // movzx eax, cl
     {kRvaGetCharacterProfile + 0x17, 4, {0x48, 0x0F, 0xBE, 0xC1}, {0x48, 0x0F, 0xB6, 0xC1}},  // movzx rax, cl
@@ -4501,7 +4501,18 @@ void InstallProfilePatch() {
 }
 
 // (v0.9.455) The campsite's availability hooks (AlwaysAvailable), made whether mods are installed or not.
+// (v1.1.5) Only when the Outfits list can hold every outfit (OutfitMenuRows' table past the game's 32 rows): the game's
+// list keeps its rows in a u16[32] (UiMenuStateCampsiteGear +0x170) and every row past it is written over the fields
+// after it (its counts, its check mark, from row 40 its object-load callback). Without OutfitMenuRows (the EGS build:
+// its PopulateSkills compiled otherwise), every outfit made available made the list longer than 32: an EGS player's
+// game crashed in UpdateInformationWidget (retail 0x95B0BC: the selected row's entry +0x280, its outfit null, read at
+// +4 by 0x8FD84C) on the campsite's Outfits. There the outfits unlock as in the game.
 bool InstallAvailability() {
+    if (OutfitMenuRows::Capacity() <= 32) {
+        Log::Write("CustomOutfits: the campsite's Outfits list holds the game's 32 rows in this build; outfits unlock as in "
+                   "the game");
+        return false;
+    }
     if (GameBuild::VerifyBytes(kRvaHasDlcForOutfit, kHasDlcForOutfitSig, sizeof(kHasDlcForOutfitSig)))
         g_retailHasDlcForOutfit = reinterpret_cast<HasDlcForOutfitFn>(GameBuild::Base() + kRvaHasDlcForOutfit);
     const bool unlocked =

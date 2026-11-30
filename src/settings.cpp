@@ -137,6 +137,7 @@ void Load() {
     g_state.hideBodyGear = ReadBool("Gameplay", "HideBodyGear", false, path);
     g_state.hideQuiverStrap = ReadBool("Gameplay", "HideQuiverStrap", false, path);
     g_state.weaponSelectBottomLeft = ReadBool("Gameplay", "WeaponSelectBottomLeft", false, path);   // (v0.9.589)
+    g_state.flyNoclip = ReadBool("Gameplay", "FlyNoclip", true, path);   // (v1.1.18)
     g_state.weaponSelectSize = std::clamp(static_cast<int>(GetPrivateProfileIntA("Gameplay", "WeaponSelectSize", 65, path)),
                                           30, 100);   // (v0.9.590)
     g_state.noCutsceneOutfitChanges = ReadBool("Outfits", "NoCutsceneOutfitChanges", false, path);
@@ -171,11 +172,13 @@ void Load() {
     g_state.rtLampShadows = GetPrivateProfileIntA("Rendering", "RtLampShadows", 0, path) != 0;   // (v0.9.561)
     g_state.rtLampSoftness = std::clamp(ReadFloat("Rendering", "RtLampSoftness", 1.0f, path), 0.0f, 3.0f);   // (v0.9.564)
     g_state.rtSunShadows = GetPrivateProfileIntA("Rendering", "RtSunShadows", 0, path) != 0;   // (v0.9.570)
+    g_state.shadowCascadeBlend = GetPrivateProfileIntA("Rendering", "ShadowCascadeBlend", 1, path) != 0;   // (v1.1.11)
     g_state.skinScattering = ReadBool("Rendering", "SkinScattering", true, path);   // (v0.9.540)
     ReadString("Hair", "StrandLayout", "", g_state.hairStrandLayout, sizeof(g_state.hairStrandLayout), path);
     g_state.hairSimTempArray = std::clamp(static_cast<int>(GetPrivateProfileIntA("Hair", "SimTempArray", 0, path)), 0, 256);
     ReadString("Hair", "LockedMotionProfile", "", g_state.hairLockedMotionProfile,
                sizeof(g_state.hairLockedMotionProfile), path);   // (v0.9.586)
+    g_state.hairGroundCollision = GetPrivateProfileIntA("Hair", "GroundCollision", 1, path) != 0;   // (v1.1.14)
 }
 
 void Save() {
@@ -218,6 +221,7 @@ void Save() {
     WriteBool("Gameplay", "HideQuiverStrap", g_state.hideQuiverStrap, path);
     WriteBool("Gameplay", "WeaponSelectBottomLeft", g_state.weaponSelectBottomLeft, path);   // (v0.9.589)
     WriteInt("Gameplay", "WeaponSelectSize", g_state.weaponSelectSize, path);   // (v0.9.590)
+    WriteBool("Gameplay", "FlyNoclip", g_state.flyNoclip, path);   // (v1.1.18)
     WriteBool("Outfits", "NoCutsceneOutfitChanges", g_state.noCutsceneOutfitChanges, path);
     WriteBool("General", "ClothLevelCollision", g_state.clothLevelCollision, path);
     WriteBool("General", "FixCutsceneBonePositions", g_state.fixCutsceneBonePositions, path);
@@ -240,6 +244,7 @@ void Save() {
     WriteInt("Rendering", "RtLampShadows", g_state.rtLampShadows ? 1 : 0, path);   // (v0.9.561)
     WriteFloat("Rendering", "RtLampSoftness", g_state.rtLampSoftness, path);          // (v0.9.564)
     WriteInt("Rendering", "RtSunShadows", g_state.rtSunShadows ? 1 : 0, path);         // (v0.9.570)
+    WriteInt("Rendering", "ShadowCascadeBlend", g_state.shadowCascadeBlend ? 1 : 0, path);   // (v1.1.11)
     WritePrivateProfileStringA("Rendering", "SkinLighting", nullptr, path);   // (0.9.530 only, removed in 0.9.531)
     WritePrivateProfileStringA("Rendering", "HairShadows", nullptr, path);   // (v0.9.607: the switch removed)
     WriteBool("Rendering", "SkinScattering", g_state.skinScattering, path);
@@ -248,6 +253,7 @@ void Save() {
     WriteString("Hair", "StrandLayout", g_state.hairStrandLayout, path);
     WriteInt("Hair", "SimTempArray", g_state.hairSimTempArray, path);
     WriteString("Hair", "LockedMotionProfile", g_state.hairLockedMotionProfile, path);   // (v0.9.586)
+    WriteInt("Hair", "GroundCollision", g_state.hairGroundCollision ? 1 : 0, path);   // (v1.1.14)
 
     
     

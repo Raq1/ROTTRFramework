@@ -1,4 +1,6 @@
 #include "glow_color.h"
+#include "combat_air.h"
+#include "hotkeys.h"
 #include "game_build.h"
 #include "log.h"
 #include "zone_list.h"
@@ -27,7 +29,7 @@ namespace {
 // AGMiscSetColorNode::ProcessMsg(AGMessageType, void*): on Init (when m_outputOnInit, +0x24) or on Activate with its Set
 // input (+0x14 bit 0) it outputs m_In (+0x20, u32 colour, R in the low byte). The node copies m_In from its
 // dtp::SetColorNode when the graph is created, so the value is swapped in the node itself.
-constexpr std::uintptr_t kRvaSetColorProcessMsg = 0x00741260ull;
+const std::uintptr_t kRvaSetColorProcessMsg = GameBuild::Rva(0x00741260ull);
 constexpr std::uint8_t kSetColorProcessMsgSig[] = {0x85, 0xD2, 0x75, 0x07, 0x38, 0x51, 0x24, 0x75, 0x0D, 0xEB, 0x05,
                                                    0x83, 0xFA, 0x02, 0x75, 0x17, 0xF6, 0x41, 0x14, 0x01, 0x74, 0x11,
                                                    0x41, 0xB9, 0x06, 0x00, 0x00, 0x00, 0x4C, 0x8D, 0x41, 0x20};
@@ -36,10 +38,10 @@ constexpr std::uint32_t kGameBlue = 0x4BFB741Du;    // RGB 29, 116, 251
 constexpr std::uint32_t kGameAmber = 0x4B206DFBu;   // RGB 251, 109, 32
 
 // Lara's glowstick: her InventoryType 72 item
-constexpr std::uintptr_t kRvaLocalPlayer = 0x00403BF0ull;         // GetLocalPlayerInstance(u8)
-constexpr std::uintptr_t kRvaGetItemByType = 0x005E2570ull;       // InventoryComponent::GetItemByType(type, notReady)
-constexpr std::uintptr_t kRvaInventoryVtableLea = 0x005A43DEull;  // InventoryComponent ctor: lea rax,[vtable]
-constexpr std::uintptr_t kRvaInventoryVtable = 0x00D5A958ull;
+const std::uintptr_t kRvaLocalPlayer = GameBuild::Rva(0x00403BF0ull);         // GetLocalPlayerInstance(u8)
+const std::uintptr_t kRvaGetItemByType = GameBuild::Rva(0x005E2570ull);       // InventoryComponent::GetItemByType(type, notReady)
+const std::uintptr_t kRvaInventoryVtableLea = GameBuild::Rva(0x005A43DEull);  // InventoryComponent ctor: lea rax,[vtable]
+const std::uintptr_t kRvaInventoryVtable = GameBuild::Rva(0x00D5A958ull);
 constexpr std::uint8_t kLocalPlayerSig[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0xB6, 0xD9};
 constexpr std::uint8_t kGetItemByTypeSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89,
                                               0x74, 0x24, 0x18, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
@@ -51,7 +53,7 @@ constexpr int kGlowstickType = 72;
 // ObjectNetDataComponent (the glowstick's state variables): items count u32 +0x2D8, item array +0x2E0 (CheckValue
 // 0x5BCA10); NetDataItem_Float32 getter virtual +0x40; SetValue 0x528F60 takes dtp::ObjectNetData_Set
 // {u32 index +0, u8 dataType +4, data +8}.
-constexpr std::uintptr_t kRvaNetDataSetValue = 0x00528F60ull, kRvaNetDataCheckValue = 0x005BCA41ull;
+const std::uintptr_t kRvaNetDataSetValue = GameBuild::Rva(0x00528F60ull), kRvaNetDataCheckValue = GameBuild::Rva(0x005BCA41ull);
 constexpr std::uint8_t kSetValueSig[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x56, 0x57, 0x41,
                                          0x56, 0x48, 0x83, 0xEC, 0x70, 0x48, 0x8B, 0xF1, 0x48, 0x8B, 0xDA};
 constexpr std::uint8_t kSetValueItemsSig[] = {0x48, 0x8B, 0x86, 0xE0, 0x02, 0x00, 0x00};
@@ -67,9 +69,9 @@ constexpr const char* kIniSection = "GlowstickColour";
 
 // brightness: evGlowstickIntensity with an AGData_Any float, sent by name:
 // EventSystem::SendEvent(char*, Instance*, int size, void* data, u64)
-constexpr std::uintptr_t kRvaSendEvent = 0x007F94D0ull;
-constexpr std::uintptr_t kRvaEventSystemLoad = 0x005D1703ull;   // mov rcx,[EventSystem::s_instance] (VisionMode::Enable)
-constexpr std::uintptr_t kRvaSendEventCall = 0x005D1717ull;     // call SendEvent (same function)
+const std::uintptr_t kRvaSendEvent = GameBuild::Rva(0x007F94D0ull);
+const std::uintptr_t kRvaEventSystemLoad = GameBuild::Rva(0x005D1703ull);   // mov rcx,[EventSystem::s_instance] (VisionMode::Enable)
+const std::uintptr_t kRvaSendEventCall = GameBuild::Rva(0x005D1717ull);     // call SendEvent (same function)
 constexpr std::uint8_t kSendEventSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48,
                                           0x83, 0xEC, 0x40, 0x49, 0x8B, 0xF8, 0x48, 0x8B, 0xF1, 0x4C, 0x8B, 0xC2};
 constexpr std::uint8_t kMovRcxRipSig[] = {0x48, 0x8B, 0x0D};
@@ -84,10 +86,10 @@ constexpr std::uint8_t kCallSig[] = {0xE8};
 // DropItem(object id) (TR2 0x6072D0): the item's Item cleared with ItemActionType 1 (its owner let go: it falls where it
 // is), the item erased from the inventory. LoadItem(object id, count, slot, bool, bool) (TR2 0x63B1B0): the game gives a
 // missing item that way (1, -1, false, false; the item comes once its object has loaded).
-constexpr std::uintptr_t kRvaActivate = 0x005AB480ull;     // InventoryComponent::Activate(u32 object id)
+const std::uintptr_t kRvaActivate = GameBuild::Rva(0x005AB480ull);     // InventoryComponent::Activate(u32 object id)
 constexpr std::uint8_t kActivateSig[] = {0x44, 0x8B, 0xC2, 0x4C, 0x8B, 0xD1, 0x85, 0xD2, 0x74, 0x4C, 0x48, 0x83,
                                          0xB9, 0xC8, 0x02, 0x00, 0x00, 0x00, 0x74, 0x42, 0x33, 0xD2, 0x41, 0x8B};
-constexpr std::uintptr_t kRvaDeactivate = 0x005C7FF0ull;   // InventoryComponent::Deactivate(u32 object id, bool stow)
+const std::uintptr_t kRvaDeactivate = GameBuild::Rva(0x005C7FF0ull);   // InventoryComponent::Deactivate(u32 object id, bool stow)
 constexpr std::uint8_t kDeactivateSig[] = {0x85, 0xD2, 0x0F, 0x84, 0xDD, 0x00, 0x00, 0x00, 0x48, 0x89, 0x5C, 0x24,
                                            0x10, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48};
 // (v0.9.475) "On her belt" keeps it there: 0.9.474's Deactivate put it on her belt (state 3 -> 2) and the game took it
@@ -95,18 +97,18 @@ constexpr std::uint8_t kDeactivateSig[] = {0x85, 0xD2, 0x0F, 0x84, 0xDD, 0x00, 0
 // bool) (retail 0x605050, TR2 0x63B540; member +8 = the item instance) is hooked: while the stick is kept on her belt the
 // game's MakeReady of it is refused (logged with its caller), and should it come back to state 3 some other way it is
 // put on the belt again. "In her hand" and "Let go of it" end the keeping, and so does a new stick.
-constexpr std::uintptr_t kRvaMemberMakeReady = 0x00605050ull;
+const std::uintptr_t kRvaMemberMakeReady = GameBuild::Rva(0x00605050ull);
 constexpr std::uint8_t kMemberMakeReadySig[] = {0x40, 0x57, 0x41, 0x54, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x4C, 0x8B,
                                                 0xFA, 0x45, 0x0F, 0xB6, 0xE0, 0x8B, 0x51, 0x28, 0x48, 0x8B, 0xF9};
 constexpr std::size_t kMemberInstance = 0x08;
 constexpr ULONGLONG kBeltRetryMs = 500;
-constexpr std::uintptr_t kRvaToggleTorchMemberId = 0x00641AA3ull;   // mov ecx,[ComponentArrayID<InventoryMemberComponent>::s_id]
-constexpr std::uintptr_t kRvaMemberComponentId = 0x01101D04ull;
+const std::uintptr_t kRvaToggleTorchMemberId = GameBuild::Rva(0x00641AA3ull);   // mov ecx,[ComponentArrayID<InventoryMemberComponent>::s_id]
+const std::uintptr_t kRvaMemberComponentId = GameBuild::Rva(0x01101D04ull);
 constexpr std::uint8_t kMovEcxRipSig[] = {0x8B, 0x0D};
-constexpr std::uintptr_t kRvaDropItem = 0x005C89F0ull;
+const std::uintptr_t kRvaDropItem = GameBuild::Rva(0x005C89F0ull);
 constexpr std::uint8_t kDropItemSig[] = {0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x83,
                                          0xB9, 0xC8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xF1, 0x8B, 0xFA};
-constexpr std::uintptr_t kRvaLoadItem = 0x00604CC0ull;
+const std::uintptr_t kRvaLoadItem = GameBuild::Rva(0x00604CC0ull);
 constexpr std::uint8_t kLoadItemSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89,
                                          0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x41};
 // an item's object id: Instance +0x80 -> +8 -> +0x50 (NsPlayerBase::Inv_DropItem reads it so for DropItem)
@@ -179,6 +181,17 @@ ULONGLONG g_giveUntilMs = 0;         // a stick given: taken into her hand when 
 ULONGLONG g_litCheckAtMs = 0;        // after taking it: lit by then?
 void* g_litCheckItem = nullptr;
 ULONGLONG g_lastHoldSnapshotMs = 0;
+// (v1.1.9) "In her hand" with the stick on her belt: her own reach (the state control's default_to_glow_stick_equip,
+// which takes it with Item::MakeReady and holds it); Activate alone put it in her hand bone with no holding pose.
+std::atomic<void*> g_reachItem{nullptr};     // the stick her reach is asked for (null: none asked)
+std::atomic<ULONGLONG> g_reachUntilMs{0};    // Activate after this (the reach not come, or not done)
+std::atomic_bool g_reachTaken{false};        // its transition let through (by the game or forced)
+std::atomic_bool g_reachForced{false};
+ULONGLONG g_reachAskedMs = 0;
+std::mutex g_reachWhyMutex;
+std::string g_reachWhy;                      // the condition that failed, when forced
+constexpr ULONGLONG kReachWaitMs = 2500;     // for her state control to come to default (a put-away may still play)
+constexpr ULONGLONG kReachPlayMs = 2500;     // from the reach's start to the stick in her hand
 std::atomic<int> g_holdState{-1};    // her stick's m_state (-1 none, -2 not readable)
 std::atomic_bool g_holdLit{false};
 std::mutex g_holdStatusMutex;
@@ -628,6 +641,70 @@ void TakeIntoHand(void* inventory, void* stick, ULONGLONG now) {
     Log::Writef("GlowColor: the glowstick taken into her hand (Activate, object %u; state %d -> %d)", g_lastStickId, before, state);
 }
 
+// (v1.1.9) her own reach for the stick on her belt (or stowed): the state control's default_to_glow_stick_equip let
+// through (CombatAir's CheckConditions hook asks ReachTransition); Activate if it does not come
+void StartReach(void* inventory, void* stick, ULONGLONG now) {
+    g_beltItem.store(nullptr);
+    const int state = MemberState(stick);
+    if (state == 3 || state < 0 || !CombatAir::TransitionCheckActive()) {
+        TakeIntoHand(inventory, stick, now);
+        return;
+    }
+    g_reachTaken.store(false);
+    g_reachForced.store(false);
+    {
+        std::lock_guard<std::mutex> lock(g_reachWhyMutex);
+        g_reachWhy.clear();
+    }
+    g_reachAskedMs = now;
+    g_reachUntilMs.store(now + kReachWaitMs);
+    g_reachItem.store(stick);
+    SetHoldStatus("She reaches for it...");
+    Log::Writef("GlowColor: In her hand: her reach for the glowstick asked (object %u, state %d: %s)", ObjectIdOf(stick), state,
+                StateName(state));
+}
+
+void EndReach() {
+    g_reachItem.store(nullptr);
+    g_reachUntilMs.store(0);
+}
+
+// the reach asked: in her hand (her MakeReady), gone, or not come (Activate)
+void TickReach(void* inventory, void* stick, ULONGLONG now) {
+    void* reaching = g_reachItem.load();
+    if (!reaching) return;
+    if (reaching != stick) {
+        EndReach();
+        SetHoldStatus("Her glowstick went before she took it");
+        Log::Write("GlowColor: the glowstick her reach was for is gone (a new one, or none)");
+        return;
+    }
+    const int state = MemberState(stick);
+    std::string why;
+    {
+        std::lock_guard<std::mutex> lock(g_reachWhyMutex);
+        why = g_reachWhy;
+    }
+    if (state == 3) {
+        EndReach();
+        g_lastStickId = ObjectIdOf(stick);
+        g_litCheckAtMs = now + kLitCheckMs;
+        g_litCheckItem = stick;
+        SetHoldStatus("Taken into her hand");
+        Log::Writef("GlowColor: the glowstick taken into her hand by her own reach (%s; %.1f s)",
+                    g_reachForced.load() ? ("let through: " + (why.empty() ? std::string("its conditions failed") : why)).c_str()
+                                         : "the game's own",
+                    static_cast<double>(now - g_reachAskedMs) / 1000.0);
+        return;
+    }
+    if (now < g_reachUntilMs.load()) return;
+    EndReach();
+    Log::Writef("GlowColor: her reach %s within %.1f s (state %d%s%s): Activate instead",
+                g_reachTaken.load() ? "began but did not take the stick" : "did not begin",
+                static_cast<double>(now - g_reachAskedMs) / 1000.0, state, why.empty() ? "" : "; ", why.c_str());
+    TakeIntoHand(inventory, stick, now);
+}
+
 void TickHold(ULONGLONG now) {
     if (!g_canHold) return;
     const int request = g_holdRequest.exchange(0);
@@ -645,10 +722,11 @@ void TickHold(ULONGLONG now) {
         return;
     }
     void* stick = StickItem(inventory);
+    if (request) EndReach();   // (v1.1.9) a new request ends a reach asked
     if (request == static_cast<int>(HoldRequest::Hand)) {
         g_giveUntilMs = 0;
         if (stick) {
-            TakeIntoHand(inventory, stick, now);
+            StartReach(inventory, stick, now);
         } else {
             const std::uint32_t id = g_lastStickId ? g_lastStickId : GlowstickObjectId();
             if (!id) {
@@ -701,13 +779,14 @@ void TickHold(ULONGLONG now) {
     if (g_giveUntilMs) {
         if (stick) {
             g_giveUntilMs = 0;
-            TakeIntoHand(inventory, stick, now);
+            StartReach(inventory, stick, now);
         } else if (now > g_giveUntilMs) {
             g_giveUntilMs = 0;
             SetHoldStatus("The glowstick given did not come (10 s)");
             Log::Write("GlowColor: the glowstick given did not come within 10 s");
         }
     }
+    TickReach(inventory, stick, now);
     // taken out but not lit (the game lights it in its dark places): its brightness sent to light it
     if (g_litCheckAtMs && now >= g_litCheckAtMs) {
         g_litCheckAtMs = 0;
@@ -869,6 +948,14 @@ void Set(const Colour& colour, bool save) {
 }
 
 void TickGameThread() {
+    // (v1.1.7) the user's hotkeys: as the buttons (taken here either way: a press is never left for later)
+    const bool hand = Hotkeys::TakePress(Hotkeys::Action::GlowstickHand), belt = Hotkeys::TakePress(Hotkeys::Action::GlowstickBelt),
+               letGo = Hotkeys::TakePress(Hotkeys::Action::GlowstickLetGo);
+    if (g_canHold) {
+        if (hand) RequestHold(HoldRequest::Hand);
+        else if (belt) RequestHold(HoldRequest::Belt);
+        else if (letGo) RequestHold(HoldRequest::LetGo);
+    }
     if (!g_available || !g_canRefresh) return;
     const ULONGLONG now = GetTickCount64();
     TickColour(now);
@@ -887,6 +974,28 @@ bool HoldBackTransition(const char* name) {
     return true;
 }
 
+bool ReachPending() {
+    return g_reachItem.load(std::memory_order_relaxed) != nullptr && !g_reachTaken.load(std::memory_order_relaxed);
+}
+
+bool ReachWhyWanted() {
+    return ReachPending() && !g_reachForced.load(std::memory_order_relaxed);
+}
+
+bool ReachLetThrough(bool passed, const char* why) {
+    if (!ReachPending()) return false;
+    if (!passed && !g_reachForced.exchange(true)) {
+        std::lock_guard<std::mutex> lock(g_reachWhyMutex);
+        g_reachWhy = why ? why : "";
+    }
+    return true;
+}
+
+void ReachBegins() {
+    if (!g_reachItem.load() || g_reachTaken.exchange(true)) return;
+    g_reachUntilMs.store(GetTickCount64() + kReachPlayMs);
+}
+
 bool HoldAvailable() {
     return g_canHold;
 }
@@ -903,20 +1012,21 @@ void DrawHoldSection() {
         ImGui::TextDisabled("Unavailable: %s", g_available ? "unexpected game code" : g_status.c_str());
         return;
     }
-    if (ImGui::Button("In her hand")) RequestHold(HoldRequest::Hand);
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Lara takes her glowstick into her hand, anywhere (the game's own InventoryComponent::Activate).\n"
-                          "If she has none (let go, or a chapter without one), she is given one first.");
+    // (v1.1.8) each its own hotkey too, in the button (right click: set it; v1.1.7's rows of hotkey buttons gone)
+    if (Hotkeys::ActionButton("In her hand", Hotkeys::Action::GlowstickHand, "glowHand",
+                              "Lara takes her glowstick into her hand, anywhere (the game's own InventoryComponent::Activate).\n"
+                              "If she has none (let go, or a chapter without one), she is given one first."))
+        RequestHold(HoldRequest::Hand);
     ImGui::SameLine();
-    if (ImGui::Button("On her belt")) RequestHold(HoldRequest::Belt);
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Lara hangs her glowstick on her belt (its away marker), and it stays there:\n"
-                          "the game cannot take it out again until \"In her hand\" or \"Let go of it\".");
+    if (Hotkeys::ActionButton("On her belt", Hotkeys::Action::GlowstickBelt, "glowBelt",
+                              "Lara hangs her glowstick on her belt (its away marker), and it stays there:\n"
+                              "the game cannot take it out again until \"In her hand\" or \"Let go of it\"."))
+        RequestHold(HoldRequest::Belt);
     ImGui::SameLine();
-    if (ImGui::Button("Let go of it")) RequestHold(HoldRequest::LetGo);
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Lara lets go of her glowstick: it leaves her inventory and stays where it falls.\n"
-                          "\"In her hand\" gives her another.");
+    if (Hotkeys::ActionButton("Let go of it", Hotkeys::Action::GlowstickLetGo, "glowLetGo",
+                              "Lara lets go of her glowstick: it leaves her inventory and stays where it falls.\n"
+                              "\"In her hand\" gives her another."))
+        RequestHold(HoldRequest::LetGo);
     const int state = g_holdState.load();
     ImGui::TextDisabled("Her glowstick: %s%s", StateName(state), state >= 0 && g_holdLit.load() ? ", lit" : "");
     std::string status;

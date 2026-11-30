@@ -2,11 +2,11 @@
 
 ![ROTTRFramework's menu (F8) over the game](screenshots/header.webp)
 
-A mod framework for **Rise of the Tomb Raider** (PC, Steam; DX12 and DX11). It loads into the game as an `.asi` and adds an in-game menu (**F8**), new gameplay, modding tools for outfits, cutscenes and levels, and fixes for engine bugs.
+A mod framework for **Rise of the Tomb Raider** (PC: Steam, GOG and Epic Games Store; DX12 and DX11). It loads into the game as an `.asi` and adds an in-game menu (**F8**), new gameplay, modding tools for outfits, cutscenes and levels, and fixes for engine bugs.
 
-Current version: **1.0.0**
+Current version: **1.1.0**
 
-The tool has been tested with the latest Steam build. Older builds and Epic Games Store build are untested
+The tool has been tested with the latest Steam, GOG and Epic Games Store builds. Older builds are untested
 
 ## Features
 
@@ -16,10 +16,10 @@ Everything is in the in-game menu (**F8**) unless a hotkey or file is given.
 - **Invulnerability**, **Infinite health**, **Infinite ammo**, **Infinite resources**
 - **One-hit kill**: any damage is lethal to everything but Lara
 - **Moon jump**: much higher jumps
-- **Fly mode** (F2)
+- **Fly mode** (F2), through walls: Lara and the camera ignore the level's collision while she flies (Fly through walls)
 - **Kill Lara anytime** (F11, or the Kill Lara button) and a **Deathfade delay** (how long before the reload after a death)
 - **Player position**: read and set Lara's position
-- **Glowstick** (Glowstick tab): take the glowstick into Lara's hand anywhere, hang it on her belt or let go of it; any colour for it (and the flare) instead of the game's blue / amber, and a brightness of your own that the levels don't change (colour and brightness contributed)
+- **Glowstick** (Glowstick tab): take the glowstick into Lara's hand anywhere, hang it on her belt or let go of it (each with a hotkey of your own if you like); any colour for it (and the flare) instead of the game's blue / amber, and a brightness of your own that the levels don't change (colour and brightness contributed)
 - **Lock player input** (F5), for example while the free camera is on
 
 ### Combat and movement (Enhancements tab, Inventory tab)
@@ -29,7 +29,7 @@ Everything is in the in-game menu (**F8**) unless a hotkey or file is given.
 - **Weapon variants**: equip, unlock or remove any bow, pistol, SMG or shotgun variant
 - **Equipment** (Inventory > Equipment): give or take away any item of the campsite's Equipment list (quivers, pouches, satchel, rucksack, bandolier, rebreather, ascender, lock pick, ...)
 - **Air aim**: aim, shoot and use the combat stance while jumping or falling, faster shooting in the air, shooting during evades and on balance beams, arms that aim at the target
-- **Slow motion** button with its own world and Lara speeds and an optional Survival Instinct view, plus an **aim camera**
+- **Slow motion** button (a gamepad button, and a keyboard or mouse key of your own) with its own world and Lara speeds and an optional Survival Instinct view, plus an **aim camera**
 - **Acrobatics**: Black Widow-style flips on combat evades, an acrobatic chain on the roll, enemy shots that miss during rolls and evades, strafing (crouched near cover too) and an acrobatic climb-up
 - **Grapple kick**: zip to an enemy at range and finish with a kick
 - **Hand-to-hand combat**: chains of punches and kicks
@@ -70,11 +70,12 @@ Everything is in the in-game menu (**F8**) unless a hotkey or file is given.
 - **Light Editor**: edit the level's lights live (on/off, placement, shading, shadows, indirect lighting), duplicate them or add new ones
 - **Material Editor**: live material editing (parameters, textures, every constant), highlight a material by hovering, save as `.tr10material`
 - **PureHair Editor**: hair look, motion, strands and advanced settings; Lara's hair can be locked to one motion profile, whatever she does
-- **Cloth level collision**: cloth collides with the level
+- **PureHair against the level**: the hair collides with the level around it, as the cloth does (floors, steps, rocks, walls), instead of going through it
+- **Cloth level collision**: Lara's cloth collides with the level (floors, steps, rocks, walls); the level is given to the cloth's own simulation, so it stays smooth, strips too
 - **Cloth underwater settings**: the wet cloth configuration used underwater
 
 ### Outfits and mods
-- **Outfit switch** (Outfits menu, or F9 for the next outfit), with search and per-outfit part toggles
+- **Outfit switch** (Outfits menu, or F9 for the next outfit; F10 reloads the one worn), with search and per-outfit part toggles
 - **No cutscene outfit changes**: the story keeps your outfit on
 - **Custom outfits** from `ROTTRFramework\outfits\` (`.ini` files, folders or `.zip` packages, `mod.json` toggles for mesh parts). Outfits with new models are built into `bigfile._mod.rottrframework.000.000.tiger`
 - **Mods** from `ROTTRFramework\mods\` (a folder with `mod.json`, or a `.zip`), as the ROTTR Modding Suite makes and installs them; mods still in the game folder's old `mods\` folder are read too
@@ -92,6 +93,7 @@ Everything is in the in-game menu (**F8**) unless a hotkey or file is given.
 - **Larger blendshape buffer** (10 MB → 64 MB by default) with an overflow guard: no corrupted faces on large models in cutscenes
 - **PureHair strand layouts** PH64, PH128 and PH256
 - **DX12 renderer fix**: stops black terrain, faces and trees with tessellation on (a bug in the game itself, seen on NVIDIA drivers 572 and later)
+- **Resolution Modifier** (the game's Options > Display): in fullscreen too, and from 50% to 200% of the selected resolution (above 100%: the game renders more pixels than the screen has, for sharper detail), its percentage shown on the slider
 - **DLAA**: DLSS at full resolution, used only for anti-aliasing: an entry of the game's own Options > Display > DLSS list (Off, DLAA, Quality, Balanced, Performance, Ultra Performance), switched at once like the others
 - **Graphics past the game's options** (Enhancements > Graphics): LOD and foliage LOD distance, sun shadow distance and sharpness, larger shadow maps for each light, softer lamp shadows, contact shadows, ray-traced lamp and sun shadows (DirectX Raytracing), fog distance, the hair's self-shadow distance (its flicker), and the skin's subsurface scattering in gameplay, not only in cutscenes
 - **Faster loading**: skips the intro logos, speeds up startup, level loads and the main menu's loads (on by default)
@@ -123,8 +125,10 @@ Everything is in the in-game menu (**F8**) unless a hotkey or file is given.
 | F7 | Depth of field |
 | F8 | Menu (Shift+F8: keep it on screen while you play) |
 | F9 | Next outfit |
+| F10 | Reload the current outfit (Lara respawns in it where she stands) |
 | F11 | Kill Lara |
 | Up / Down / Left / Right | LaraFM: play / pause / previous track / next track (in play) |
+| Your own | The glowstick in her hand / on her belt / let go, and the slow motion: set in F8 > Glowstick (right click the action's own button, then press the key; its key shows in the button) and F8 > Enhancements > Air aim & slow motion (click the hotkey's button, then press the key); kept in `ROTTRFramework.ini` [Hotkeys] |
 
 ## Install
 
@@ -150,10 +154,12 @@ Most options are in the F8 menu, which writes them to `ROTTRFramework.ini`. Some
 | `[Rendering]` | `LodDistance` | `1` | How far detailed models are kept (x0.5 to x8) |
 | `[Rendering]` | `ShadowDistance` | `1` | How far the sun casts shadows: its last shadow cascade's end and the objects' own shadow ranges (x0.5 to x8) |
 | `[Rendering]` | `ShadowSharpness` | `1` | Sharper sun shadows close by: its nearest cascades cover less ground (x1 to x4) |
+| `[Rendering]` | `ShadowCascadeBlend` | `1` | The sun's shadow cascades fade into each other (no line where the shadows turn softer); `0`: the game's own |
 | `[Rendering]` | `FogDistance` | `1` | Where the distance fog starts and ends (x0.5 to x4) |
 | `[Rendering]` | `HairSelfShadowOffset` | `8` | Keeps Lara's hair from shadowing itself (its flicker) while it still shadows her and the ground (0 to 64; 0: the game's own) |
 | `[Hair]` | `StrandLayout` | *(empty)* | PureHair strand layout: `Stock`, `PH64`, `PH128` or `PH256` |
 | `[Hair]` | `LockedMotionProfile` | *(empty)* | The hair motion profile (its name) Lara's hair always uses; empty: the game chooses |
+| `[Hair]` | `GroundCollision` | `1` | The hair collides with the level around it (PureHair Editor > Level) |
 | `[Draw]` | `WireframeStyle` | `0` | Draw wireframe: 0 the lines over the game's picture, 1 lines only (flat surfaces) |
 | `[Draw]` | `WireframeColor` / `WireframeBackground` | `0.35 0.85 1 1` / `0.08 0.08 0.09` | The lines' colour and opacity / Lines only's surfaces (linear, before the game's exposure) |
 | `[Draw]` | `WireframeSeeThrough` / `WireframeBackFaces` | `0` | The lines of hidden surfaces too / of back-facing triangles too |
@@ -168,6 +174,7 @@ Most options are in the F8 menu, which writes them to `ROTTRFramework.ini`. Some
 | `[Gameplay]` | `HideBodyGear` / `HideQuiverStrap` | `0` | Draw groups 46-48 (bandolier, rucksack, satchel) / 12 (quiver strap) not drawn |
 | `[Gameplay]` | `WeaponSelectBottomLeft` | `0` | The HUD's weapon select at the bottom left |
 | `[Gameplay]` | `WeaponSelectSize` | `65` | Its size there, percent of the game's (30 to 100) |
+| `[Gameplay]` | `FlyNoclip` | `1` | Fly mode (F2) goes through walls: Lara's collision and the camera's off while she flies |
 | `[LaraFM]` | `Volume` | `0.8` | LaraFM's volume (0 to 1) |
 | `[LaraFM]` | `RadioEffect` | `1` | How much it sounds like a radio (0: the music as it is) |
 | `[LaraFM]` | `Shuffle` | `1` | Next picks a random track |
@@ -176,7 +183,7 @@ Most options are in the F8 menu, which writes them to `ROTTRFramework.ini`. Some
 | `[LaraFM]` | `UnderwaterVolume` | `1` | How loud the muffled music is (0.25 to 1.5) |
 | `[LaraFM]` | `PlayInCutscenes` | `1` | The music goes on during cutscenes (0: paused until the cutscene ends) |
 
-`BlendShapeBufferMB` and the `[Hair]` settings (but `LockedMotionProfile`) are read once at startup, so changes to them take effect the next time the game starts.
+`BlendShapeBufferMB` and the `[Hair]` settings (but `LockedMotionProfile` and `GroundCollision`) are read once at startup, so changes to them take effect the next time the game starts.
 
 ## Build
 
@@ -205,7 +212,9 @@ The outputs are copied into `package\`.
 
 ## Game version
 
-The framework targets the current Steam build of `ROTTR.exe`. Before it patches the game, it checks the game's code at that place; if the code is different, the feature stays off and the menu shows it as unavailable instead of patching the wrong place.
+The framework targets the current Steam build of `ROTTR.exe`, and since 1.1.0 also the GOG build and the Epic Games Store build (each its own compile of the game, with its code at other places). It finds the game's addresses in the GOG build by byte pattern and takes the Epic Games Store build's from a table made for it (`src/game_patterns.inc`, made by `tools/patterns/make_patterns.py`); the log's "Game build:" lines say which build it found and anything not found there. Before it patches the game, it checks the game's code at that place; if the code is different, the feature stays off and the menu shows it as unavailable instead of patching the wrong place.
+
+What is off outside Steam: the Steam save cache (Steam only). In the Epic Games Store build, also the outfit menu's extra rows (its menu code is different). The Epic Games Store build has been checked offline against its `ROTTR.exe` and played with the framework (DirectX 11).
 
 ## Credits
 

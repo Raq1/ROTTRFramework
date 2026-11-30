@@ -17,20 +17,20 @@
 namespace {
 // LoadSharedResources: mov r8d, 0xA00000 / mov rdx, rbx / mov rcx, rax / call TransientGPUBuffer::TransientGPUBuffer
 // followed by the store to CommonRenderDevice+0x1FB98 (the blendshape output buffer).
-constexpr std::uintptr_t kRvaBlendShapeBufferSize = 0x002B80B9ull;
+const std::uintptr_t kRvaBlendShapeBufferSize = GameBuild::Rva(0x002B80B9ull);
 constexpr std::uint8_t kBlendShapeBufferSizeBytes[] = {
     0x41, 0xB8, 0x00, 0x00, 0xA0, 0x00,   // mov r8d, 0xA00000
     0x48, 0x8B, 0xD3,                     // mov rdx, rbx
     0x48, 0x8B, 0xC8,                     // mov rcx, rax
     0xE8, 0x36, 0xAA, 0xFD, 0xFF          // call 0x292B00 (TransientGPUBuffer ctor)
 };
-constexpr std::uintptr_t kRvaBlendShapeBufferStore = 0x002B80D4ull;
+const std::uintptr_t kRvaBlendShapeBufferStore = GameBuild::Rva(0x002B80D4ull);
 constexpr std::uint8_t kBlendShapeBufferStoreBytes[] = {
     0x48, 0x89, 0x83, 0x98, 0xFB, 0x01, 0x00   // mov [rbx+0x1FB98], rax
 };
 
 // TransientGPUBuffer::Alloc(uint32_t* outOffset, uint32_t size) -> bool
-constexpr std::uintptr_t kRvaTransientAlloc = 0x00296170ull;
+const std::uintptr_t kRvaTransientAlloc = GameBuild::Rva(0x00296170ull);
 constexpr std::uint8_t kTransientAllocBytes[] = {
     0x4C, 0x8B, 0xCA,                 // mov r9, rdx
     0x41, 0x8B, 0xC0,                 // mov eax, r8d
@@ -42,9 +42,9 @@ constexpr std::uint8_t kTransientAllocBytes[] = {
 };
 
 // CommonRenderModelInstance::DrawEx per-mesh blendshape allocation (return address after the call).
-constexpr std::uintptr_t kRvaDrawExAllocCall = 0x00278839ull;
+const std::uintptr_t kRvaDrawExAllocCall = GameBuild::Rva(0x00278839ull);
 constexpr std::uint8_t kDrawExAllocCallBytes[] = {0xE8, 0x32, 0xD9, 0x01, 0x00};
-constexpr std::uintptr_t kRvaDrawExAllocReturn = kRvaDrawExAllocCall + 5u;
+const std::uintptr_t kRvaDrawExAllocReturn = kRvaDrawExAllocCall + 5u;
 
 // Destruction guard (v0.9.304). A CommonRenderModel whose asynchronous creation is still queued when it is destroyed
 // has it cancelled: ~CommonRenderModel (0x293690) calls the render device's queue removal (0x2BC750(queue, &model->
@@ -54,14 +54,14 @@ constexpr std::uintptr_t kRvaDrawExAllocReturn = kRvaDrawExAllocCall + 5u;
 // swap loading and dropping a model quickly) still holds the raw offset there and the game crashed reading it. After a
 // successful removal from the destructor, the meshes whose +0x38 is still an offset (below the data base) get 0, which
 // the loop skips: nothing was created for them.
-constexpr std::uintptr_t kRvaRenderQueueRemove = 0x002BC750ull;
+const std::uintptr_t kRvaRenderQueueRemove = GameBuild::Rva(0x002BC750ull);
 constexpr std::uint8_t kRenderQueueRemoveSig[] = {
     0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xEC,0x20,0x48,0x8D,0x99,0x00,0x00,0x01,0x00,
     0x48,0x8B,0xF1,0x48,0x8B,0xCB,0x48,0x8B,0xFA};
-constexpr std::uintptr_t kRvaModelDtorRemoveCall = 0x002936D5ull;  // lea rdx,[r14+18h] / call remove / test al,al
+const std::uintptr_t kRvaModelDtorRemoveCall = GameBuild::Rva(0x002936D5ull);  // lea rdx,[r14+18h] / call remove / test al,al
 constexpr std::uint8_t kModelDtorRemoveCallSig[] = {0x49,0x8D,0x56,0x18,0xE8,0x72,0x90,0x02,0x00,0x84,0xC0};
-constexpr std::uintptr_t kRvaModelDtorRemoveReturn = 0x002936DEull;
-constexpr std::uintptr_t kRvaModelDtorMeshLoop = 0x002937A2ull;    // mov rax,[rdi+38h] / mov [rdi+18h],r15 / test / je
+const std::uintptr_t kRvaModelDtorRemoveReturn = GameBuild::Rva(0x002936DEull);
+const std::uintptr_t kRvaModelDtorMeshLoop = GameBuild::Rva(0x002937A2ull);    // mov rax,[rdi+38h] / mov [rdi+18h],r15 / test / je
 constexpr std::uint8_t kModelDtorMeshLoopSig[] = {0x48,0x8B,0x47,0x38,0x4C,0x89,0x7F,0x18,0x48,0x85,0xC0,0x74,0x43};
 constexpr std::size_t kModelDataBase = 0x50, kModelMeshCount = 0x68, kModelMeshes = 0x70;
 constexpr std::size_t kMeshStride = 0x50, kMeshBlendShapes = 0x38;
@@ -199,6 +199,7 @@ Stats GetStats() {
 }
 
 bool Install() {
+    if (!GameBuild::IsSupportedRetail()) return false;   // (v1.1.0) an address of this file not found in this build
     const std::uintptr_t base = GameBuild::Base();
     if (!base) return false;
 

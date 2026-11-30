@@ -16,42 +16,42 @@
 namespace Dlaa {
 namespace {
 // --- retail code (checked before hooking) ---
-constexpr std::uintptr_t kRvaConvertScreenToRenderRes = 0x00CB52C0ull;
+const std::uintptr_t kRvaConvertScreenToRenderRes = GameBuild::Rva(0x00CB52C0ull);
 constexpr std::uint8_t kConvertSig[] = {0x4C, 0x89, 0x4C, 0x24, 0x20, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41,
                                         0x56, 0x41, 0x57, 0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x68, 0x4C, 0x8D, 0x79, 0x70,
                                         0x48, 0x8B, 0xF1, 0x49, 0x8B, 0xCF, 0x49, 0x8B, 0xD9, 0x4D, 0x8B, 0xE0};
-constexpr std::uintptr_t kRvaGetDisplaySettings = 0x00C82660ull;   // NxAppImpl::GetDisplaySettings
+const std::uintptr_t kRvaGetDisplaySettings = GameBuild::Rva(0x00C82660ull);   // NxAppImpl::GetDisplaySettings
 constexpr std::uint8_t kGetDisplaySettingsSig[] = {0x48, 0x8D, 0x81, 0x1C, 0x05, 0x00, 0x00, 0xC3};
-constexpr std::uintptr_t kRvaUpdateState = 0x00CB7140ull;          // NxDLSSImpl::UpdateState
+const std::uintptr_t kRvaUpdateState = GameBuild::Rva(0x00CB7140ull);          // NxDLSSImpl::UpdateState
 constexpr std::uint8_t kUpdateStateSig[] = {0x44, 0x89, 0x4C, 0x24, 0x20, 0x44, 0x89, 0x44, 0x24, 0x18, 0x48, 0x89, 0x54,
                                             0x24, 0x10, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x48, 0x83,
                                             0xEC, 0x58, 0x48, 0x8D, 0x41, 0x70};
-constexpr std::uintptr_t kRvaInitDlss = 0x00CB59C0ull;             // NxDLSSImpl::InitDLSS (checked: its read below)
+const std::uintptr_t kRvaInitDlss = GameBuild::Rva(0x00CB59C0ull);             // NxDLSSImpl::InitDLSS (checked: its read below)
 constexpr std::uint8_t kInitDlssSig[] = {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x78, 0x20, 0x41, 0x54, 0x41, 0x56, 0x41,
                                          0x57, 0x48, 0x83, 0xEC, 0x50, 0x80, 0x79, 0x09, 0x00, 0x45, 0x8B, 0xF9};
 // the two reads of the setting that pick NGX's quality: the instructions after their GetDisplaySettings calls
-constexpr std::uintptr_t kRvaUpdateStateRead = 0x00CB71B3ull;      // mov edx, [rax+90h]
+const std::uintptr_t kRvaUpdateStateRead = GameBuild::Rva(0x00CB71B3ull);      // mov edx, [rax+90h]
 constexpr std::uint8_t kUpdateStateReadSig[] = {0x8B, 0x90, 0x90, 0x00, 0x00, 0x00};
-constexpr std::uintptr_t kRvaInitDlssRead = 0x00CB5A05ull;         // xor ebp, ebp; mov esi, 1; mov r9d, [rax+90h]
+const std::uintptr_t kRvaInitDlssRead = GameBuild::Rva(0x00CB5A05ull);         // xor ebp, ebp; mov esi, 1; mov r9d, [rax+90h]
 constexpr std::uint8_t kInitDlssReadSig[] = {0x33, 0xED, 0xBE, 0x01, 0x00, 0x00, 0x00, 0x44, 0x8B, 0x88, 0x90, 0x00, 0x00, 0x00};
-constexpr std::uintptr_t kRvaSupportsRead = 0x00CB69D4ull;         // ResolutionSupportsDLSS's: mov r10d, [rax+90h]
+const std::uintptr_t kRvaSupportsRead = GameBuild::Rva(0x00CB69D4ull);         // ResolutionSupportsDLSS's: mov r10d, [rax+90h]
 constexpr std::uint8_t kSupportsReadSig[] = {0x44, 0x8B, 0x90, 0x90, 0x00, 0x00, 0x00};
-constexpr std::uintptr_t kRvaNxAppGetApp = 0x00C5FD20ull;          // NxApp_GetApp
+const std::uintptr_t kRvaNxAppGetApp = GameBuild::Rva(0x00C5FD20ull);          // NxApp_GetApp
 constexpr std::uint8_t kNxAppGetAppSig[] = {0x48, 0x8B, 0x05, 0x49, 0xC2, 0x20, 0x02, 0x48, 0x8B, 0x00, 0xC3};
-constexpr std::uintptr_t kRvaFillDlssOption = 0x008EA410ull;       // UiMenuStateNixxesOptionsScreenDisplay::FillDLSSOption
+const std::uintptr_t kRvaFillDlssOption = GameBuild::Rva(0x008EA410ull);       // UiMenuStateNixxesOptionsScreenDisplay::FillDLSSOption
 constexpr std::uint8_t kFillDlssOptionSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x48, 0x89,
                                                0x7C, 0x24, 0x18, 0x4C, 0x89, 0x74, 0x24, 0x20, 0x55, 0x48, 0x8D, 0x6C,
                                                0x24, 0xA9, 0x48, 0x81, 0xEC, 0x90, 0x00, 0x00};
-constexpr std::uintptr_t kRvaFillDlssIndexWrite = 0x008EA65Bull;   // mov eax, [rsi+90h]; mov [r14+40h], eax
+const std::uintptr_t kRvaFillDlssIndexWrite = GameBuild::Rva(0x008EA65Bull);   // mov eax, [rsi+90h]; mov [r14+40h], eax
 constexpr std::uint8_t kFillDlssIndexWriteSig[] = {0x8B, 0x86, 0x90, 0x00, 0x00, 0x00, 0x41, 0x89, 0x46, 0x40};
-constexpr std::uintptr_t kRvaStepperChanged = 0x00926AC0ull;       // ...ScreenDisplay::OnOptionStepperValueChanged
+const std::uintptr_t kRvaStepperChanged = GameBuild::Rva(0x00926AC0ull);       // ...ScreenDisplay::OnOptionStepperValueChanged
 constexpr std::uint8_t kStepperChangedSig[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x01,
                                                0x48, 0x8B, 0xDA, 0xBA, 0x02, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xF9, 0xFF, 0x90,
                                                0xC0, 0x00, 0x00, 0x00, 0x48, 0x8B};
-constexpr std::uintptr_t kRvaStepperDlssCase = 0x00926C60ull;      // mov rax, [rdi+1F8h]; mov rcx, rdi; mov [rax+90h], r8d
+const std::uintptr_t kRvaStepperDlssCase = GameBuild::Rva(0x00926C60ull);      // mov rax, [rdi+1F8h]; mov rcx, rdi; mov [rax+90h], r8d
 constexpr std::uint8_t kStepperDlssCaseSig[] = {0x48, 0x8B, 0x87, 0xF8, 0x01, 0x00, 0x00, 0x48, 0x8B, 0xCF,
                                                 0x44, 0x89, 0x80, 0x90, 0x00, 0x00, 0x00};
-constexpr std::uintptr_t kRvaItemValuePushBack = 0x00969770ull;    // cdc::ArrayImpl<ItemValue>::push_back
+const std::uintptr_t kRvaItemValuePushBack = GameBuild::Rva(0x00969770ull);    // cdc::ArrayImpl<ItemValue>::push_back
 constexpr std::uint8_t kItemValuePushBackSig[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x57,
                                                   0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x48, 0x8B, 0xF2, 0x8B, 0x09};
 

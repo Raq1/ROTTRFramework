@@ -1,4 +1,5 @@
 #include "combat_air.h"
+#include "hotkeys.h"
 #include "instance_anim.h"
 #include "acro.h"
 #include "brawl.h"
@@ -101,66 +102,66 @@
 // Combat_ButtonInitiatedAdrenalineEnabled is set, which Lara's SC never does) does not dilate time.
 
 namespace {
-constexpr std::uintptr_t kRvaScPropertyGetBool        = 0x00708C60ull; // SCPROPERTY_GetBool(SCPropertyData*, SCAgent*)
-constexpr std::uintptr_t kRvaSpatialProbeHit          = 0x006BFBE0ull; // CSCCF_SpatialProbeHit(SCAgent*, SCCondMemory*, SCConditionData*)
-constexpr std::uintptr_t kRvaCheckConditions          = 0x006D2570ull; // SCAgent::CheckConditions(SCTransitionData*)
-constexpr std::uintptr_t kRvaGetCondProperty          = 0x006DC520ull; // GetSCCondProperty_WithContextHack(SCConditionData*)
-constexpr std::uintptr_t kRvaSymbolCStr               = 0x003921A0ull; // cdc::Symbol::c_str
-constexpr std::uintptr_t kRvaSetAnimGraphGoal         = 0x0011C580ull; // cdc::AnimComponentV2::SetAnimGraphGoal(type, value)
-constexpr std::uintptr_t kRvaGoalMovesetPropFunction  = 0x006C6B30ull; // SCPropFunction_SetAnimGraph_Goal_Moveset
-constexpr std::uintptr_t kRvaTimeDilationRequestCtor  = 0x00483B90ull; // TimeDilationRequest::TimeDilationRequest
-constexpr std::uintptr_t kRvaTimeDilationRequest      = 0x00497AF0ull; // TimeDilationManager::Request
-constexpr std::uintptr_t kRvaTimeDilationCancel       = 0x004865B0ull; // TimeDilationManager::CancelRequest
-constexpr std::uintptr_t kRvaSetTimeDilationManager   = 0x006A947Full; // lea rcx,[ms_timeDilationManager] (PSCPF_SetTimeDilation)
-constexpr std::uintptr_t kRvaInventoryPauseScId      = 0x006D3245ull; // mov ecx,[ComponentArrayID<StateControlComponent>::s_id]
-constexpr std::uintptr_t kRvaGetLocalPlayerInstance   = 0x00403BF0ull;
-constexpr std::uintptr_t kRvaPlayerComponentId        = 0x010FAA90ull; // ComponentArrayID<PlayerComponent>::s_id
-constexpr std::uintptr_t kRvaDoTransition             = 0x006D8060ull; // SCAgent::DoTransition(SCTransitionData*)
-constexpr std::uintptr_t kRvaSteeringProcess          = 0x0083F260ull; // PlayerSteering::Process
-constexpr std::uintptr_t kRvaSteeringSetTargetDir     = 0x00850570ull; // PlayerSteering::SetTargetDir(Vector3*)
-constexpr std::uintptr_t kRvaSteeringSetTurnParams    = 0x00850F50ull; // PlayerSteering::SetTurnParameters
-constexpr std::uintptr_t kRvaCameraForward            = 0x0014A680ull; // CameraManager::GetActiveCamera_Forward(out, id)
+const std::uintptr_t kRvaScPropertyGetBool        = GameBuild::Rva(0x00708C60ull); // SCPROPERTY_GetBool(SCPropertyData*, SCAgent*)
+const std::uintptr_t kRvaSpatialProbeHit          = GameBuild::Rva(0x006BFBE0ull); // CSCCF_SpatialProbeHit(SCAgent*, SCCondMemory*, SCConditionData*)
+const std::uintptr_t kRvaCheckConditions          = GameBuild::Rva(0x006D2570ull); // SCAgent::CheckConditions(SCTransitionData*)
+const std::uintptr_t kRvaGetCondProperty          = GameBuild::Rva(0x006DC520ull); // GetSCCondProperty_WithContextHack(SCConditionData*)
+const std::uintptr_t kRvaSymbolCStr               = GameBuild::Rva(0x003921A0ull); // cdc::Symbol::c_str
+const std::uintptr_t kRvaSetAnimGraphGoal         = GameBuild::Rva(0x0011C580ull); // cdc::AnimComponentV2::SetAnimGraphGoal(type, value)
+const std::uintptr_t kRvaGoalMovesetPropFunction  = GameBuild::Rva(0x006C6B30ull); // SCPropFunction_SetAnimGraph_Goal_Moveset
+const std::uintptr_t kRvaTimeDilationRequestCtor  = GameBuild::Rva(0x00483B90ull); // TimeDilationRequest::TimeDilationRequest
+const std::uintptr_t kRvaTimeDilationRequest      = GameBuild::Rva(0x00497AF0ull); // TimeDilationManager::Request
+const std::uintptr_t kRvaTimeDilationCancel       = GameBuild::Rva(0x004865B0ull); // TimeDilationManager::CancelRequest
+const std::uintptr_t kRvaSetTimeDilationManager   = GameBuild::Rva(0x006A947Full); // lea rcx,[ms_timeDilationManager] (PSCPF_SetTimeDilation)
+const std::uintptr_t kRvaInventoryPauseScId      = GameBuild::Rva(0x006D3245ull); // mov ecx,[ComponentArrayID<StateControlComponent>::s_id]
+const std::uintptr_t kRvaGetLocalPlayerInstance   = GameBuild::Rva(0x00403BF0ull);
+const std::uintptr_t kRvaPlayerComponentId        = GameBuild::Rva(0x010FAA90ull); // ComponentArrayID<PlayerComponent>::s_id
+const std::uintptr_t kRvaDoTransition             = GameBuild::Rva(0x006D8060ull); // SCAgent::DoTransition(SCTransitionData*)
+const std::uintptr_t kRvaSteeringProcess          = GameBuild::Rva(0x0083F260ull); // PlayerSteering::Process
+const std::uintptr_t kRvaSteeringSetTargetDir     = GameBuild::Rva(0x00850570ull); // PlayerSteering::SetTargetDir(Vector3*)
+const std::uintptr_t kRvaSteeringSetTurnParams    = GameBuild::Rva(0x00850F50ull); // PlayerSteering::SetTurnParameters
+const std::uintptr_t kRvaCameraForward            = GameBuild::Rva(0x0014A680ull); // CameraManager::GetActiveCamera_Forward(out, id)
 // cdc::AnimBuildTransforms(Instance*, u32 count, AnimSegment* segs, Segment* skeleton, Matrix* out) (TR2 0x140119BA0):
 // the final pose's local transforms to bone matrices; out[-1] is the root's parent (the instance's world matrix).
-constexpr std::uintptr_t kRvaAnimBuildTransforms      = 0x00107400ull;
-constexpr std::uintptr_t kRvaCameraManagerLoad        = 0x006B7258ull; // mov rcx,[m_pCameraManager] (PSCAF_P_Turn_CameraDir)
-constexpr std::uintptr_t kRvaCameraForwardCall        = 0x006B72ADull; // call GetActiveCamera_Forward (same function)
-constexpr std::uintptr_t kRvaSendEventByName          = 0x007F94D0ull; // EventSystem::SendEvent(char*, Instance*, int, void*, u64)
-constexpr std::uintptr_t kRvaEventSystemLoad          = 0x005D1703ull; // mov rcx,[EventSystem::s_instance] (VisionMode::Enable)
-constexpr std::uintptr_t kRvaSendEventCall            = 0x005D1717ull; // call SendEvent "evVisionSoundFadeIn" (same function)
-constexpr std::uintptr_t kRvaSetAccurateAim           = 0x006B6D20ull; // PSCPF_SetAccurateAim(SCAgent*, SCPropertyData*)
-constexpr std::uintptr_t kRvaGetPropertyData          = 0x006DC000ull; // (StateControlComponent*, u16) -> current SCPropertyData*
-constexpr std::uintptr_t kRvaVisionEnable             = 0x005D1380ull; // VisionMode::Enable(Instance*, eVisionMode, float)
-constexpr std::uintptr_t kRvaVisionDisable            = 0x005CDB80ull; // VisionMode::Disable(Instance*)
-constexpr std::uintptr_t kRvaVisionInstanceLoad       = 0x005F4EA9ull; // mov rcx,[VisionMode::mInstance] (VisionModeListener)
-constexpr std::uintptr_t kRvaVisionEnableJump         = 0x005F4EBAull; // jmp VisionMode::Enable (same listener)
-constexpr std::uintptr_t kRvaInstinctHighlight        = 0x005D2260ull; // SurvivalInstinctComponent::EnableHighlight(Instance*)
-constexpr std::uintptr_t kRvaAsymInstinctHighlight    = 0x005D2200ull; // AsymmetricSurvivalInstinctComponent::EnableHighlight
-constexpr std::uintptr_t kRvaAddAsymComponents        = 0x005ABE30ull; // VisionMode::AddAsymetricComponents (per frame)
-constexpr std::uintptr_t kRvaNotifyDialogueContext    = 0x005594C0ull; // DialogueManager::NotifyDialogueContext(char*)
-constexpr std::uintptr_t kRvaAvoidClippingAiming      = 0x00714360ull; // _Combat_AvoidWeaponClipping_Aiming(SCAgent*)
-constexpr std::uintptr_t kRvaAvoidClippingProcess     = 0x00693000ull; // PSCAF_P_Combat_AvoidWeaponClipping (calls it)
+const std::uintptr_t kRvaAnimBuildTransforms      = GameBuild::Rva(0x00107400ull);
+const std::uintptr_t kRvaCameraManagerLoad        = GameBuild::Rva(0x006B7258ull); // mov rcx,[m_pCameraManager] (PSCAF_P_Turn_CameraDir)
+const std::uintptr_t kRvaCameraForwardCall        = GameBuild::Rva(0x006B72ADull); // call GetActiveCamera_Forward (same function)
+const std::uintptr_t kRvaSendEventByName          = GameBuild::Rva(0x007F94D0ull); // EventSystem::SendEvent(char*, Instance*, int, void*, u64)
+const std::uintptr_t kRvaEventSystemLoad          = GameBuild::Rva(0x005D1703ull); // mov rcx,[EventSystem::s_instance] (VisionMode::Enable)
+const std::uintptr_t kRvaSendEventCall            = GameBuild::Rva(0x005D1717ull); // call SendEvent "evVisionSoundFadeIn" (same function)
+const std::uintptr_t kRvaSetAccurateAim           = GameBuild::Rva(0x006B6D20ull); // PSCPF_SetAccurateAim(SCAgent*, SCPropertyData*)
+const std::uintptr_t kRvaGetPropertyData          = GameBuild::Rva(0x006DC000ull); // (StateControlComponent*, u16) -> current SCPropertyData*
+const std::uintptr_t kRvaVisionEnable             = GameBuild::Rva(0x005D1380ull); // VisionMode::Enable(Instance*, eVisionMode, float)
+const std::uintptr_t kRvaVisionDisable            = GameBuild::Rva(0x005CDB80ull); // VisionMode::Disable(Instance*)
+const std::uintptr_t kRvaVisionInstanceLoad       = GameBuild::Rva(0x005F4EA9ull); // mov rcx,[VisionMode::mInstance] (VisionModeListener)
+const std::uintptr_t kRvaVisionEnableJump         = GameBuild::Rva(0x005F4EBAull); // jmp VisionMode::Enable (same listener)
+const std::uintptr_t kRvaInstinctHighlight        = GameBuild::Rva(0x005D2260ull); // SurvivalInstinctComponent::EnableHighlight(Instance*)
+const std::uintptr_t kRvaAsymInstinctHighlight    = GameBuild::Rva(0x005D2200ull); // AsymmetricSurvivalInstinctComponent::EnableHighlight
+const std::uintptr_t kRvaAddAsymComponents        = GameBuild::Rva(0x005ABE30ull); // VisionMode::AddAsymetricComponents (per frame)
+const std::uintptr_t kRvaNotifyDialogueContext    = GameBuild::Rva(0x005594C0ull); // DialogueManager::NotifyDialogueContext(char*)
+const std::uintptr_t kRvaAvoidClippingAiming      = GameBuild::Rva(0x00714360ull); // _Combat_AvoidWeaponClipping_Aiming(SCAgent*)
+const std::uintptr_t kRvaAvoidClippingProcess     = GameBuild::Rva(0x00693000ull); // PSCAF_P_Combat_AvoidWeaponClipping (calls it)
 // PROJECTILE_FireInstant(ProjectileComponent::Properties*, SingleFireDataBlock*, TraceFireData*, bool): an instant bullet
 // (TR2 0x1406467E0; one caller, WeaponComponent::FireSingle, ignores the result). SingleFireDataBlock: +0 weapon, +8
 // owner, +0x10 target instance handles (Instance +0x118, checked below); TraceFireData: +0 start, +0x10 end (Vector4),
 // +0x20 max range; the trace (PROJECTILE_TraceFire 0x613400) runs inside with the owner ignored.
-constexpr std::uintptr_t kRvaFireInstant              = 0x006102F0ull;
-constexpr std::uintptr_t kRvaFireInstantOwnerCheck    = 0x00610358ull; // cmp [r13+118h],rcx: owner handle vs Instance +0x118
+const std::uintptr_t kRvaFireInstant              = GameBuild::Rva(0x006102F0ull);
+const std::uintptr_t kRvaFireInstantOwnerCheck    = GameBuild::Rva(0x00610358ull); // cmp [r13+118h],rcx: owner handle vs Instance +0x118
 // Enemy guns fire FX projectiles (PROJECTILE_FireFxProjectile: particles that fly and collide; no enemy bullet went
 // through FireInstant in the v0.9.242 test). The FX system asks FxGameFilterCollisions(Instance* owner, bool, bool,
 // bool, bool filterAllies, bool skip, LineProbeResult*) whether a particle's hit counts (the game lets its allies' shots
 // pass); the stored pointer [0x141A7A880] is called from the particle collision code (0x31DBCF, 0x3285ED, 0x329379).
-constexpr std::uintptr_t kRvaFxFilterCollisions        = 0x00489B30ull;
+const std::uintptr_t kRvaFxFilterCollisions        = GameBuild::Rva(0x00489B30ull);
 // cdc::HealthComponent::ApplyDamage(DamageData*) -> bool (health +8 = its Instance; DamageData +0 damage, +4 type,
 // +0x60 attacker handle, +0xB2 bit field: bit 8 causedByMeleeAttack).
-constexpr std::uintptr_t kRvaApplyDamage               = 0x0022A0D0ull;
+const std::uintptr_t kRvaApplyDamage               = GameBuild::Rva(0x0022A0D0ull);
 // Aim camera (TR2 names; retail offsets checked in ResetToDefaults 0x7E2FC0 and in the function below).
-constexpr std::uintptr_t kRvaAimCamDo3Point           = 0x007C65B0ull; // AimCameraController::Do3PointInterpolations(float, int)
-constexpr std::uintptr_t kRvaAimCamLeaMid             = 0x007C664Aull; // lea rdi,[rbx+620h]  (m_midPoint)
-constexpr std::uintptr_t kRvaAimCamLeaLow             = 0x007C66A8ull; // lea rdi,[rbx+710h]  (m_lowPoint)
-constexpr std::uintptr_t kRvaAimCamLeaHigh            = 0x007C67DEull; // lea rsi,[rbx+530h]  (m_highPoint)
-constexpr std::uintptr_t kRvaAimCamDollyClamp         = 0x007C6E5Aull; // movss xmm0,[rbx+234h] (m_dollyMax), then [rbx+238h]
-constexpr std::uintptr_t kRvaAimCamDollyStore         = 0x007C6E88ull; // movss [rbx+300h],xmm0 (clamped target dolly)
+const std::uintptr_t kRvaAimCamDo3Point           = GameBuild::Rva(0x007C65B0ull); // AimCameraController::Do3PointInterpolations(float, int)
+const std::uintptr_t kRvaAimCamLeaMid             = GameBuild::Rva(0x007C664Aull); // lea rdi,[rbx+620h]  (m_midPoint)
+const std::uintptr_t kRvaAimCamLeaLow             = GameBuild::Rva(0x007C66A8ull); // lea rdi,[rbx+710h]  (m_lowPoint)
+const std::uintptr_t kRvaAimCamLeaHigh            = GameBuild::Rva(0x007C67DEull); // lea rsi,[rbx+530h]  (m_highPoint)
+const std::uintptr_t kRvaAimCamDollyClamp         = GameBuild::Rva(0x007C6E5Aull); // movss xmm0,[rbx+234h] (m_dollyMax), then [rbx+238h]
+const std::uintptr_t kRvaAimCamDollyStore         = GameBuild::Rva(0x007C6E88ull); // movss [rbx+300h],xmm0 (clamped target dolly)
 
 constexpr std::uint8_t kScPropertyGetBoolSig[] = {
     0x40,0x53,0x48,0x83,0xEC,0x20,0x48,0x0F,0xBF,0x41,0x02,0x45,0x32,0xC9,0x48,0x8B,0xDA,0x48,0x8B,0xD1,
@@ -1628,8 +1629,99 @@ bool GlowstickHeldBack(void* agent, const std::uint8_t* transition) {
     return GlowColor::HoldBackTransition(name);
 }
 
+// (v1.1.9) The first of a transition's conditions that fails, as SCAgent::CheckConditions stops at it (for the log).
+void FirstFailedCondition(void* agent, const std::uint8_t* transition, char* out, std::size_t size) {
+    out[0] = '\0';
+    if (!g_getCondProperty) return;
+    const std::uint16_t count = *reinterpret_cast<const std::uint16_t*>(transition + kTransitionNumConditions);
+    auto* conditions = *reinterpret_cast<const std::uint8_t* const*>(transition + kTransitionConditions);
+    if (!conditions || count == 0 || count > 40) return;
+    constexpr int kTableEntries = static_cast<int>((0x1D340 - kAgentConditionTable) / kConditionEntrySize);
+    for (std::uint16_t i = 0; i < count; ++i) {
+        const std::uint8_t* condition = conditions + static_cast<std::size_t>(i) * kConditionSize;
+        const int property = static_cast<std::int16_t>(g_getCondProperty(condition));
+        bool passed = false;
+        if (property >= 0 && property < kTableEntries) {
+            auto* entry = static_cast<std::uint8_t*>(agent) + kAgentConditionTable + static_cast<std::size_t>(property) * kConditionEntrySize;
+            auto fn = *reinterpret_cast<ConditionFn*>(entry + kConditionEntryFunction);
+            bool faulted = false;
+            passed = fn && CallCondition(fn, agent, entry + kConditionEntryMemory, condition, faulted);
+            if (faulted) return;
+        }
+        if (passed) continue;
+        const std::int32_t context = *reinterpret_cast<const std::int32_t*>(condition + kConditionContext);
+        const std::int16_t raw = *reinterpret_cast<const std::int16_t*>(condition + kConditionProperty);
+        const std::int32_t value = *reinterpret_cast<const std::int32_t*>(condition + kConditionValue);
+        const char* symbol = nullptr;
+        if (context >= kContextNamedValueBoolean && context <= kContextNamedValueBoolean + 4 && g_symbolCStr) {
+            const std::uint16_t id = static_cast<std::uint16_t>(raw);
+            symbol = g_symbolCStr(&id);
+        }
+        std::snprintf(out, size, "condition %u of %u: context %d, property %d%s%s%s, value %d%s", static_cast<unsigned>(i),
+                      static_cast<unsigned>(count), context, static_cast<int>(raw), symbol ? " '" : "", symbol ? symbol : "",
+                      symbol ? "'" : "", value, (condition[kConditionFlags] & 1) != 0 ? " NOT" : "");
+        return;
+    }
+}
+
+// (v1.1.9) Lara's default_to_glow_stick_equip while GlowColor asks for her reach ("In her hand"): let through, its
+// conditions failed or not (the game wants the stick out only in its dark places).
+bool GlowstickReach(void* agent, const std::uint8_t* transition, bool passed) {
+    if (!GlowColor::ReachPending() || !agent || !transition) return false;
+    char why[200];
+    why[0] = '\0';
+#if defined(_MSC_VER)
+    __try {
+#endif
+        if (*reinterpret_cast<void**>(static_cast<std::uint8_t*>(agent) + kAgentInstance) != g_laraInstance.load(std::memory_order_relaxed))
+            return false;
+        const char* name = *reinterpret_cast<const char* const*>(transition + kTransitionName);
+        if (!name || std::strcmp(name, "default_to_glow_stick_equip") != 0) return false;
+        if (!passed && GlowColor::ReachWhyWanted()) FirstFailedCondition(agent, transition, why, sizeof(why));
+#if defined(_MSC_VER)
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+#endif
+    if (!GlowColor::ReachLetThrough(passed, why)) return false;
+    if (!g_traceAvailable) GlowColor::ReachBegins();   // (no DoTransition hook: counted from here)
+    return true;
+}
+
+// (v1.1.9) Lara's state changes by a glowstick transition: logged (the first 60), and her reach's start told to GlowColor.
+void NoteGlowstickTransition(void* agent, const std::uint8_t* transition) {
+    static std::atomic<std::uint32_t> s_logged{0};
+    if (!agent || !transition) return;
+    char line[256];
+    line[0] = '\0';
+    bool reach = false;
+#if defined(_MSC_VER)
+    __try {
+#endif
+        const auto* a = static_cast<const std::uint8_t*>(agent);
+        if (*reinterpret_cast<void* const*>(a + kAgentInstance) != g_laraInstance.load(std::memory_order_relaxed)) return;
+        const char* via = *reinterpret_cast<const char* const*>(transition + kTransitionName);
+        if (!via || !std::strstr(via, "glow_stick")) return;
+        reach = std::strcmp(via, "default_to_glow_stick_equip") == 0 || std::strcmp(via, "default_to_glow_stick_spawned") == 0;
+        if (s_logged.load(std::memory_order_relaxed) < 60) {
+            const std::uint8_t* to = TransitionTarget(a, transition);
+            const char* agentName = AgentDebugName(*reinterpret_cast<const std::uint8_t* const*>(a + kAgentData));
+            const char* toName = to ? StateDebugName(to) : nullptr;
+            std::snprintf(line, sizeof(line), "%.24s: %.48s -> %.48s via '%.64s'", agentName ? agentName : "?", StateName(a),
+                          to ? (toName ? toName : "(unnamed)") : "(same state)", via);
+        }
+#if defined(_MSC_VER)
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return;
+    }
+#endif
+    if (reach) GlowColor::ReachBegins();
+    if (line[0] && s_logged.fetch_add(1, std::memory_order_relaxed) < 60) Log::Detailf("GlowColor: Lara's state control: %s", line);
+}
+
 bool __fastcall HookCheckConditions(void* agent, const std::uint8_t* transition) {
     const bool passed = g_originalCheckConditions(agent, transition);
+    if (GlowstickReach(agent, transition, passed) && !passed) return true;  // (v1.1.9) "In her hand": her own reach
     if (!passed && Grapple::ForceTransition(agent, transition)) return true;  // grapple kick armed in a jump
     if (!passed && Brawl::ForceTransition(agent, transition)) return true;    // hand-to-hand: the chain's next strike
     if (passed && !Acro::AllowTransition(agent, transition)) return false;  // roll chain: wait for the landing
@@ -2289,6 +2381,7 @@ bool CameraAimDirection(void* instance, float* dir) {
 
 // Every state change of any agent: the roll chain, hand-to-hand and grapple kick see Lara's.
 void __fastcall HookDoTransition(void* agent, const std::uint8_t* transition) {
+    NoteGlowstickTransition(agent, transition);  // (v1.1.9) the glowstick's states: logged; her reach begins
     Acro::OnStateTransition(agent, transition);  // roll chain: picks the clip before the state's animation starts
     Brawl::OnStateTransition(agent, transition); // hand-to-hand: a melee push state after an X press
     // Hand-to-hand: the change the brawl forced goes to the chain's next melee state (runs the original itself).
@@ -3136,6 +3229,8 @@ void TickUnsafe() {
 
     // Slow motion.
     if (!g_slowAvailable) return;
+    // (v1.1.7) its key of the user's own (Hotkeys): the same as the pad's button (taken either way: never left for later)
+    const bool keyPressed = Hotkeys::TakePress(Hotkeys::Action::SlowMotion) && inputOpen;
     if (g_slowActive && (!g_slowEnabled.load(std::memory_order_relaxed) || instance != g_slowInstance)) {
         StopSlowMotion(instance != g_slowInstance ? "player changed" : "switched off");
         return;
@@ -3146,8 +3241,9 @@ void TickUnsafe() {
     }
     const WORD mask = kSlowButtons[std::clamp(g_slowButton.load(std::memory_order_relaxed), 0,
                                               static_cast<int>(SlowButton::Count) - 1)].mask;
-    const bool down = connected && inputOpen && (pad.Gamepad.wButtons & mask) != 0;
-    const bool pressed = down && (g_padButtonsWas & mask) == 0;
+    const bool padDown = connected && inputOpen && (pad.Gamepad.wButtons & mask) != 0;
+    const bool down = padDown || (inputOpen && Hotkeys::Held(Hotkeys::Action::SlowMotion));
+    const bool pressed = (padDown && (g_padButtonsWas & mask) == 0) || keyPressed;
     g_padButtonsWas = connected ? pad.Gamepad.wButtons : 0;
 
     // Only while aiming: the button starts it only with aim held, and letting go of aim ends it.
@@ -3687,6 +3783,13 @@ void DrawPlayerSection() {
             }
             ImGui::EndCombo();
         }
+        // (v1.1.7) a key or mouse button of your own as well
+        Hotkeys::Edit(Hotkeys::Action::SlowMotion, "slowKey", 170.0f * scale);
+        ImGui::SameLine();
+        ImGui::TextUnformatted("Keyboard / mouse");
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("A key (or the mouse's middle or side button) that works as the gamepad button does: held or\n"
+                              "pressed, as set below. Click the button on the left, then press the key.");
         bool onlyAiming = g_slowOnlyAiming.load();
         if (ImGui::Checkbox("Only while aiming", &onlyAiming)) {
             g_slowOnlyAiming.store(onlyAiming);
@@ -3812,6 +3915,10 @@ void* LaraPrimaryAgent() {
 
 bool TransitionHookActive() {
     return g_traceAvailable;
+}
+
+bool TransitionCheckActive() {
+    return g_drawCheckAvailable;
 }
 
 bool JumpButtonHeld() {
